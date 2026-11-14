@@ -1,5 +1,9 @@
 # DAC 2027 论文
 
+## 中文稿措辞审阅（2026-11-14）
+
+中文正文改为直接陈述硬件实现与结果，并明确采用 DP-Puzzle 自建的面积模型、计算负载模型和联合模型。LLMCompass 保留在相关工作中。第 V 章用已有解析联合搜索的实现概述替代旧实验计划，四配比图表继续采用满利用率的理想计算口径。正文由 `make -C paper pdf` 生成。此次审阅的本地红字对照版在 `paper/build/main-defense-review.pdf`，红字标记修改前建议删减或改写的原句。
+
 ## 英文主稿同步（2026-11-13）
 
 [dp_puzzle.tex](dp_puzzle.tex) 已按当前中文稿同步摘要与六章正文，沿用其公式、图表和研究范围。英文稿使用 9 pt IEEE 双栏模板。运行 `make -C paper -f Makefile.en` 生成 `paper/build/dp_puzzle.pdf`，运行 `make -C paper -f Makefile.en check` 核对章节、源稿引用、公式和表格数据。英文摘要采用正文已有结果，区分九配比硬件表征与四配比负载参考。
