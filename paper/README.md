@@ -4,13 +4,13 @@
 
 按作者要求，论文已恢复到 `paper/dp-microarchitecture` 的创建点 `f61eaf3`，恢复提交为 `0594f56`。原第三章结构与原图表组织保留，后续按章节审阅后再继续修改。
 
-**当前审阅第三章，并补充第二章配比定义。** 配比统一为 16 位浮点:8 位浮点:4 位浮点，以 MXFP8/MXFP4 代表后两类峰值；TF32 和 INT8 的单 DP 能力分别固定为 16 位浮点的 1/2 和 2 倍。第三章保留五小节结构，补充基础乘法器路由和 Q/E/QE 专用化，重点说明 E 类的定点幅值、窄归约、尺度有效数乘法与公共输出接口。第二章仍以工业配比和研究动机结尾。
+**当前审阅第四章“硬件评估与配比分析”。** 按基线内部面积、dimK 规模选择、已有设计 PPA、九配比面积与功耗组织，保留 Insight 1/2/3。采用 dimK=16 的 T8H16Q32E64 基线，引用四条 dimK 面积、十二个功耗测点及九配比的 27 个功耗点。相关工作比较表保留原形态并移除 MPICC。全部绘图由作者控制，本轮只插入已有图，未修改图源或绘图脚本。
 
 第二章反馈修订：按短论文要求删除引言末尾的章节安排与背景末尾的后文预告。工业配比动机明确为产品资源决策、面向未来模型优化的低精度能力布局，以及以电路成本分析支撑配比选择。
 
-[第一章源文](sections/01_introduction.tex) · [第二章源文](sections/02_background.tex) · [第三章源文](sections/03_architecture.tex) · [逐章计划与改动审计](references/notes/chapter_review_20261115.md) · [本轮审阅 PDF](build/chapter-review/main.pdf)
+[第四章源文](sections/04_evaluation.tex) · [dimK 原始数据及复算](data/dimk/README.md) · [相关工作比较表](tables/related_ppa.tex) · [逐章计划与改动审计](references/notes/chapter_review_20261115.md) · [本轮审阅 PDF](build/chapter-review/main.pdf)
 
-第四至第五章、摘要和结论目前仍是恢复后的原稿，旧 DSE 内容尚未逐章删改；当前 PDF 用于第三章审阅。英文稿未改。前两轮重构可从 `80e9400`、`d7f4892` 查询，其本地 PDF 保存在 `build/microarchitecture/main.pdf`，不作为当前稿件。
+原第五章 DSE 已删除，评估直接接结论；引言中相关研究范围声明和结论已同步到电路级结果。作者在本轮期间更新了摘要，保留其工作区版本，摘要中的负载分析声明留待单独审阅；本轮只提交关键词调整。阵列面积/功耗约束与 Pareto 分析尚待进一步设计，方法草案放在审阅记录，不作为完成结果写入论文。第二、三章正文和英文稿未改。当前中文稿为 7 页正文加 1 页参考文献，仍需后续整体压缩；原功耗图跨栏排版后标注偏小，留待作者调整图。前两轮重构可从 `80e9400`、`d7f4892` 查询，其本地 PDF `build/microarchitecture/main.pdf` 不作为当前稿件。
 
 在 `paper/` 下执行 `latexmk -xelatex -outdir=build/chapter-review -interaction=nonstopmode -halt-on-error -file-line-error main.tex` 生成审阅稿。
 
@@ -211,4 +211,4 @@ make test
 
 新绘制和修改的论文图使用项目绘图规范。单栏 `figure` 宽度不超过 `\columnwidth`，图名和模型、符号、颜色、子图含义及比较条件写入 LaTeX 图注。合图可在面板中标 `(a)`、`(b)`，独立面板使用 `\subfloat` 编号。当前两张负载三角图上下排在同一栏，使用已有 PNG 和绘图代码。架构图保留作者素材与空缺图位。[论文绘图技能](../.skill/academic-figures/SKILL.md)
 
-相关工作比较使用原生 LaTeX 双表：`tables/related_features.tex` 是精度/功能勾选矩阵；`tables/related_ppa.tex` 按工作分列、按精度分行列出实现条件和效率。两表包含五项相关工作及本设计，采用跨栏表格保持文字可读性，不作为图片插入。数值来源与换算见 `references/notes/dp_comparison.md`。
+相关工作比较使用原生 LaTeX 双表：`tables/related_features.tex` 是精度/功能勾选矩阵；`tables/related_ppa.tex` 按工作分列、按精度分行列出实现条件和效率。当前两表包含 Ten-Four、MXDOTP、FPnew、TransDot 及本设计，采用跨栏表格。数值来源与换算见 `references/notes/dp_comparison.md`。

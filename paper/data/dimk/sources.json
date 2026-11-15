@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "source_commit": "9d0f834",
+  "files": {
+    "area_csv": {
+      "path": "hw/dc_syn/records/native_k_20261115.csv",
+      "sha256": "e82631e2b5111d0358bbc822a21f3229704892a9705bd768344d91f5a3e8b6ce",
+      "local_copy": "area_raw.csv"
+    },
+    "power_csv": {
+      "path": "hw/power/records/native_k_20261115.csv",
+      "sha256": "f45a77470d41f8644145fb22111e12d93d63ae58924d6074a476965f8d2e3329",
+      "local_copy": "power_raw.csv"
+    },
+    "dc_audit": {
+      "path": "hw/dc_syn/records/native_k_20261115.json",
+      "sha256": "e037c97214b9f5c24035a3adfd00c4270da8b9a59b2242e17715d17ecfde7c53"
+    },
+    "power_audit": {
+      "path": "hw/power/records/native_k_20261115.json",
+      "sha256": "e78dc488c1daa555b7b291f0ed9252c0173c0a874f7c1477ea7ca2924dc32db7"
+    }
+  },
+  "experiment": {
+    "dim_k_definition": "native BF16/FP16 dot-product K per independent request",
+    "dim_k": [
+      4,
+      8,
+      16,
+      32
+    ],
+    "baseline_dim_k": 16,
+    "precision_throughput_ratio": "1:2:4",
+    "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c",
+    "pvt": {
+      "corner": "TT",
+      "voltage_v": 0.7,
+      "temperature_c": 85
+    },
+    "frequency_hz": 1000000000.0,
+    "ii_cycles": 1,
+    "latency_cycles": 8,
+    "ops_per_mac": 2,
+    "clock_gating": true,
+    "dc_constraint_id": "dp-mixed-l8-1000mhz-incremental",
+    "scope": "single DP, post-synthesis, pre-CTS/pre-route",
+    "power_workload": "Qwen3-8B MLP down_proj; same samples and C; native-K prefixes",
+    "power_window": {
+      "name": "dp-qwen8b-middle512-v1",
+      "first_source_index": 256,
+      "end_source_index_exclusive": 768,
+      "cycles": 512,
+      "frequency_hz": 1000000000,
+      "duration_ns": 512,
+      "issue_policy": "1024 independent transactions, once each, II=1",
+      "boundary": "same clock phase before driving transactions 256 and 768",
+      "pipeline": "includes steady-state in-flight transactions; not output-ID filtering"
+    },
+    "dc_versions": [
+      "X-2025.06"
+    ],
+    "vcs_versions": [
+      "X-2025.06-1_Full64"
+    ],
+    "power_compiler_versions": [
+      "X-2025.06"
+    ]
+  },
+  "baseline_power_source": {
+    "source": "hw/power/records/v19_six_architectures_20261110.csv",
+    "sha256": "7affcb37099b37245873fa7e14f09fe572c7131eac2713dc2de12fae418aec4f"
+  }
+}

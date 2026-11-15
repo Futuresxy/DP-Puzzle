@@ -92,3 +92,9 @@ MPICC 原表截图来源指纹：用户附件 `codex-clipboard-91872e90-c763-4d8
 按用户最新要求，表5删除原值及竖线，只保留12 nm代理效率，恢复精度名称与数值同行的紧凑排版。Ten-Four两种配置以Q8 / Q16顺序列示。表注说明14 nm代理、延迟缩放及原始实现条件；CSV/JSON继续保留原值以便核查，换算方法及数值不变。
 
 同日进一步精简第五章：移除baseline逐功能功耗占比文字及功耗分布子图，面积分布改为独立单图；六DP总功耗对比、功耗测量方法和能效数据仍保留。原始图片与测量数据未删除。
+
+## 第四章逐章修订（2026-11-15）
+
+活跃 PPA 表只比较 Ten-Four v3、MXDOTP、FPnew 和 TransDot，撤下 MPICC 列，保留其历史原始输入。`normalize_table.py` 的 DISPLAY_WORKS 控制展示列，审计数值和 DeepScaleTool 换算未变。表已由第四章插入；Ten-Four 采用本地 tenfour.pdf v3 的全格式 Q8/Q16 两档。
+
+本轮重新核对 [MXDOTP 表 III](https://arxiv.org/html/2505.13159v1#S4.T3)、[FPnew 标称条件表 IV](https://arxiv.org/html/2007.01530v1#S5.T4) 和 [TransDot 表 II](https://arxiv.org/html/2605.07245v1#S3.T2)。TransDot 是布局后结果，FP4 为不带组尺度的 DPA；本文对应数字标为 MXFP4，不混称相同格式实测。MXDOTP 的面效 5.524 高于本文基线 3.959 TFLOP/s/mm²，本文能效 4.000 高于其 2.035 TFLOP/s/W，正文保留这一权衡。Ten-Four 的 3.01–3.10 倍面效比较为已有工艺代理计算，不是同库复现结果。
