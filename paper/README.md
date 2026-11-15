@@ -2,15 +2,15 @@
 
 ## 当前逐章审阅稿（2026-11-15）
 
-按作者要求，论文已恢复到 `paper/dp-microarchitecture` 的创建点 `f61eaf3`，恢复提交为 `0594f56`。原第三章与原图表组织完整保留，后续按章节审阅后再继续修改。
+按作者要求，论文已恢复到 `paper/dp-microarchitecture` 的创建点 `f61eaf3`，恢复提交为 `0594f56`。原第三章结构与原图表组织保留，后续按章节审阅后再继续修改。
 
-**第一章已确认，第二章待审阅。** 第二章依次为张量组织、微缩放格式、多精度资源复用、工业配比与研究动机。资源复用按乘法/加法共享、多格式及整数/浮点共享、C 累加位置展开；依据 4-way FP8 原文简述前置与后置累加，并说明 FP4 窄通路和尺度有效数融合对本文后置 C 选择的影响。工业配比仍放在最后。后续芯片层分析采用引言确定的 30% 基线计算面积占比。
+**当前审阅第三章，并补充第二章配比定义。** 配比统一为 16 位浮点:8 位浮点:4 位浮点，以 MXFP8/MXFP4 代表后两类峰值；TF32 和 INT8 的单 DP 能力分别固定为 16 位浮点的 1/2 和 2 倍。第三章保留五小节结构，补充基础乘法器路由和 Q/E/QE 专用化，重点说明 E 类的定点幅值、窄归约、尺度有效数乘法与公共输出接口。第二章仍以工业配比和研究动机结尾。
 
 第二章反馈修订：按短论文要求删除引言末尾的章节安排与背景末尾的后文预告。工业配比动机明确为产品资源决策、面向未来模型优化的低精度能力布局，以及以电路成本分析支撑配比选择。
 
-[第一章源文](sections/01_introduction.tex) · [第二章源文](sections/02_background.tex) · [逐章计划与改动审计](references/notes/chapter_review_20261115.md) · [本轮审阅 PDF](build/chapter-review/main.pdf)
+[第一章源文](sections/01_introduction.tex) · [第二章源文](sections/02_background.tex) · [第三章源文](sections/03_architecture.tex) · [逐章计划与改动审计](references/notes/chapter_review_20261115.md) · [本轮审阅 PDF](build/chapter-review/main.pdf)
 
-第三至第五章、摘要和结论目前仍是恢复后的原稿，旧 DSE 内容尚未逐章删改；当前 PDF 用于第二章审阅。英文稿未改。前两轮重构可从 `80e9400`、`d7f4892` 查询，其本地 PDF 保存在 `build/microarchitecture/main.pdf`，不作为当前稿件。
+第四至第五章、摘要和结论目前仍是恢复后的原稿，旧 DSE 内容尚未逐章删改；当前 PDF 用于第三章审阅。英文稿未改。前两轮重构可从 `80e9400`、`d7f4892` 查询，其本地 PDF 保存在 `build/microarchitecture/main.pdf`，不作为当前稿件。
 
 在 `paper/` 下执行 `latexmk -xelatex -outdir=build/chapter-review -interaction=nonstopmode -halt-on-error -file-line-error main.tex` 生成审阅稿。
 
