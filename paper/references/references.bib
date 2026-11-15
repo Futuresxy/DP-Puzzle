@@ -34,10 +34,9 @@
 @inproceedings{burgess2019bfloat16,
   author        = {Burgess, Neil and Milanovic, Jelena and Stephens, Nigel and Monachopoulos, Konstantinos and Mansell, David},
   title         = {{Bfloat16} Processing for Neural Networks},
-  booktitle     = {Proc. IEEE Symposium on Computer Arithmetic (ARITH)},
+  booktitle     = {2019 IEEE 26th Symposium on Computer Arithmetic (ARITH)},
   year          = {2019},
   pages         = {88--91},
-  doi           = {10.1109/ARITH.2019.00022},
   publisher     = {IEEE}
 }
 
@@ -157,12 +156,16 @@
   archivePrefix = {arXiv}
 }
 
-@inproceedings{xie2025mmasim,
-  author = {Peichen Xie and Shuotao Xu and Yang Wang and Fan Yang and Mao Yang},
-  title = {Bit-Accurate Modeling of {GPU} Matrix Multiply-Accumulate Units: Demystifying Numerical Discrepancy and Accuracy},
-  booktitle = {Proc. IEEE/ACM International Symposium on Microarchitecture (MICRO)},
-  year = {2026},
-  url = {https://arxiv.org/abs/2511.10909v3}
+@misc{xie2025mmasim,
+  author        = {Xie, Peichen and Xu, Shuotao and Wang, Yang and Yang, Fan and Yang, Mao},
+  title         = {Bit-Accurate Modeling of {GPU} Matrix Multiply-Accumulate Units: Demystifying Numerical Discrepancy and Accuracy},
+  year          = {2025},
+  howpublished  = {arXiv preprint arXiv:2511.10909},
+  doi           = {10.48550/arXiv.2511.10909},
+  url           = {https://arxiv.org/abs/2511.10909v3},
+  eprint        = {2511.10909},
+  archivePrefix = {arXiv},
+  note          = {Version 3, revised Sep. 28, 2026}
 }
 
 @inproceedings{huangMPICCMultiplePrecisionInterCombined2025,
@@ -356,26 +359,20 @@
   url = {https://arxiv.org/abs/2512.00053v2}
 }
 
-@inproceedings{islamoglu2025mxdotp,
+@misc{islamoglu2025mxdotp,
   author = {Gamze {\.{I}}slamo{\u{g}}lu and Luca Bertaccini and Arpan Suravi Prasad and Francesco Conti and Angelo Garofalo and Luca Benini},
   title = {{MXDOTP}: A {RISC-V ISA} Extension for Enabling Microscaling ({MX}) Floating-Point Dot Products},
-  booktitle = {Proc. IEEE International Conference on Application-specific Systems, Architectures and Processors (ASAP)},
   year = {2025},
-  pages = {81--84},
-  doi = {10.1109/ASAP65064.2025.00021},
+  howpublished = {arXiv:2505.13159v1},
   url = {https://arxiv.org/abs/2505.13159v1}
 }
 
-@article{mach2020fpnew,
+@misc{mach2020fpnew,
   author = {Stefan Mach and Fabian Schuiki and Florian Zaruba and Luca Benini},
-  title = {{FPnew}: An Open-Source Multiformat Floating-Point Unit Architecture for Energy-Proportional Transprecision Computing},
-  journal = {IEEE Transactions on Very Large Scale Integration (VLSI) Systems},
-  volume = {29},
-  number = {4},
-  pages = {774--787},
-  year = {2021},
-  doi = {10.1109/TVLSI.2020.3044752},
-  url = {https://arxiv.org/abs/2007.01530}
+  title = {{FPnew}: An Open-Source Multi-Format Floating-Point Unit Architecture for Energy-Proportional Transprecision Computing},
+  year = {2020},
+  howpublished = {arXiv:2007.01530v1},
+  url = {https://arxiv.org/abs/2007.01530v1}
 }
 
 @misc{nvidia2026tmem,
@@ -429,58 +426,4 @@
   booktitle = {Proceedings of the 51st Annual International Symposium on Computer Architecture},
   year = {2024},
   url = {https://github.com/PrincetonUniversity/LLMCompass}
-}
-
-
-% Foundational arithmetic and tensor organization; checked against primary sources 2026-11-15.
-@article{sohn2016dotproduct,
-  author = {Jongwook Sohn and Earl E. Swartzlander},
-  title = {A Fused Floating-Point Four-Term Dot Product Unit},
-  journal = {IEEE Transactions on Circuits and Systems I: Regular Papers},
-  year = {2016},
-  volume = {63},
-  number = {3},
-  pages = {370--378},
-  doi = {10.1109/TCSI.2016.2525042}
-}
-
-@article{zhang2019mixedfma,
-  author = {Hao Zhang and Dongdong Chen and Seok-Bum Ko},
-  title = {Efficient Multiple-Precision Floating-Point Fused Multiply-Add with Mixed-Precision Support},
-  journal = {IEEE Transactions on Computers},
-  year = {2019},
-  volume = {68},
-  number = {7},
-  pages = {1035--1048},
-  doi = {10.1109/TC.2019.2895031}
-}
-
-@inproceedings{bertaccini2022exsdotp,
-  author = {Luca Bertaccini and Gianna Paulin and Tim Fischer and Stefan Mach and Luca Benini},
-  title = {{MiniFloat-NN} and {ExSdotp}: An {ISA} Extension and a Modular Open Hardware Unit for Low-Precision Training on {RISC-V} Cores},
-  booktitle = {Proc. IEEE Symposium on Computer Arithmetic (ARITH)},
-  year = {2022},
-  pages = {1--8},
-  doi = {10.1109/ARITH54963.2022.00010},
-  url = {https://arxiv.org/abs/2207.03192}
-}
-
-@inproceedings{cuyckens2026mxdatapaths,
-  author = {Stef Cuyckens and Xiaoling Yi and Robin Geens and Joren Dumoulin and Martin Wiesner and Chao Fang and Marian Verhelst},
-  title = {Precision-Scalable Microscaling Datapaths with Optimized Reduction Tree for Efficient {NPU} Integration},
-  booktitle = {Proc. Asia and South Pacific Design Automation Conference (ASP-DAC)},
-  year = {2026},
-  pages = {611--617},
-  doi = {10.1109/ASP-DAC66049.2026.11420756},
-  url = {https://arxiv.org/abs/2511.06313}
-}
-
-@inproceedings{raihan2019tensorcore,
-  author = {Md Aamir Raihan and Negar Goli and Tor M. Aamodt},
-  title = {Modeling Deep Learning Accelerator Enabled {GPUs}},
-  booktitle = {Proc. IEEE International Symposium on Performance Analysis of Systems and Software (ISPASS)},
-  year = {2019},
-  pages = {79--92},
-  doi = {10.1109/ISPASS.2019.00016},
-  url = {https://arxiv.org/abs/1811.08309}
 }

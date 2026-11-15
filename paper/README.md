@@ -1,36 +1,5 @@
 # DAC 2027 论文
 
-## 当前微架构稿（2026-11-15）
-
-`paper/dp-microarchitecture` 分支的中文入口为 [main.tex](main.tex)，题为 **DP-Puzzle: A Composable Dot-Product Microarchitecture for Multi-Precision Throughput Scaling**。主线是多精度算力配比：共享基础 DP → 专用 Group 组合 → 同工况面积/功耗成本 → 固定面积峰值与配比取舍。学习作者提供的 Ten-Four v3 在“构件、数据通路、流水、实现”方面的写作方式；横向比较集中于相关工作和评估，采用 Ten-Four、TransDot、MXDOTP。
-
-| 章节 | 源文件 | 内容 |
-| --- | --- | --- |
-| I | `sections/01_introduction.tex` | 格式覆盖与算力配比、共享边界、三项贡献 |
-| II | `sections/02_background.tex` | 多精度算术、融合点积、原生块缩放、张量组织与配置维度 |
-| III | `sections/03_architecture.tex` | Lane–Group–DP 基础组织、内部表示与公共接口 |
-| IV | `sections/03_composition.tex` | Q/E/QE 专用化、九种配比与共享累加 |
-| V | `sections/04_evaluation.tex` | 三项基础工作比较 → baseline 面积拆解 → 配比成本与收益 → 固定面积取舍 |
-| VI | `sections/06_conclusion.tex` | 多精度配比的电路成本与部署结论 |
-
-引用优先使用正式学术论文与公开书目信息。FPnew、MXDOTP 和 MMA 数值模型改用正式发表出处，保留原 citation key；新增或补回融合点积、混合精度 FMA、ExSdotp、MX 归约与张量核研究。Synopsys 工具、Qwen3 功耗输入直接在方法中说明，不作为研究贡献文献。格式标准和厂商原始格式定义保留必要引用。模型技术报告只在没有对应正式论文且确有引用必要时使用，标题和类型保持真实。MPICC 从当前中文比较中移除，历史 BibTeX 与旧稿保留。
-
-```bash
-python3 paper/scripts/analyze_dp_ratios.py
-python3 paper/data/H16Q32E64_area/plot_baseline_paper.py  # 需 Matplotlib
-make -C paper pdf
-```
-
-九配比采用 `hw/data/dp_latest_area_power_20261112.csv` 的 27 个同工况点；模型参数与派生指标见 `data/evidence/microarchitecture_20261115.json`。基础对比表 `tables/closest_dp_ppa.tex` 与来源记录 `data/evidence/closest_dp_20261115.json` 由同一脚本生成。Ten-Four 使用已说明的工艺代理面效，TransDot/MXDOTP 保留原生条件；未报告的指标留空。
-
-[baseline 面积图及数据说明](data/H16Q32E64_area/README.md) 使用作者指定 PNG 的原始数据导出单栏矢量 PDF，最大单项为乘法（24.1%）。正文随后分析专用组和公共后端如何影响新增容量的成本。原有九配比面积/功耗图与作者总架构图保留。
-
-本轮证据与引用取舍见 [写作审计](references/notes/style_and_related_work_20261115.md)。[此前 Ten-Four 证据记录](references/notes/tenfour_baseline_20261115.md) 和旧表 `tenfour_mechanisms.tex`、`tenfour_baseline.tex`、`related_features.tex`、`related_ppa.tex` 保留为历史材料，当前正文不输入这些表。原始测量与完整推理/DSE 历史材料未改。
-
-**英文 `dp_puzzle.tex` 仍为此前 DSE 稿，尚未同步本轮结构。** 当前独立复算使用上述命令；`make check`、`make reproduce` 属于历史负载分析入口。
-
-审阅版：[build/microarchitecture/main.pdf](build/microarchitecture/main.pdf)，正文 6 页、参考文献 1 页，共 21 项活跃引用。采用独立构建目录避免编辑器竞争；在 `paper/` 下执行 `latexmk -xelatex -outdir=build/microarchitecture -interaction=nonstopmode -halt-on-error -file-line-error main.tex` 重建。
-
 ## 中文稿措辞审阅（2026-11-14）
 
 中文正文改为直接陈述硬件实现与结果，并明确采用 DP-Puzzle 自建的面积模型、计算负载模型和联合模型。LLMCompass 保留在相关工作中。第 V 章用已有解析联合搜索的实现概述替代旧实验计划，四配比图表继续采用满利用率的理想计算口径。正文由 `make -C paper pdf` 生成。此次审阅的本地红字对照版在 `paper/build/main-defense-review.pdf`，红字标记修改前建议删减或改写的原句。

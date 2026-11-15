@@ -2,22 +2,6 @@
 
 [area.csv](area.csv) 每种架构七行，共 42 行，单位为 µm²。环图用分项面积之和计算总面积与占比。
 
-## 中文微架构稿中的 baseline 图（2026-11-15）
-
-正文采用 [baseline 矢量 PDF](../../figures/v19_six/v19_dp_top_area_functions.pdf)，由 [plot_baseline_paper.py](plot_baseline_paper.py) 从相同 CSV 的 `dp_top` 七行重绘。作者指定的原 PNG 保留；类别、数值、配色及顺序相同，图例改为适合 IEEE 单栏的两列，采用嵌入的 STIXGeneral 字体。没有把 PNG 包装成 PDF。
-
-乘法 24.1467%、加法/累加 21.8418%、对齐/移位 17.0672%，合计 63.0558%；解包、指数、对齐合计 44.2773%。分项总和 16165.122048 µm²，与 DC 总面积 16165.122154 µm² 的差为原始单元打印精度残差。分类包含对应数据通路寄存器，每个叶单元计一次；原分类边界见提交 `0582ed5` 中的 `paper/data/H16Q32E64_area/v19_six/README.md`。正文用这些结果解释配比扩展的成本来源，不将分类占比当作消融收益。
-
-在带 Matplotlib 的 Python 环境运行：
-
-```sh
-python3 paper/data/H16Q32E64_area/plot_baseline_paper.py
-```
-
-本次使用 `/tmp/dp-paper-venv/bin/python`；PDF 元数据记录 CSV 的 SHA-256。仅输出 baseline PDF，不覆盖原六张 PNG 或数据。
-
-## 原六种架构图
-
 [三种 DP 的面积横向比较](../../figures/v19_six/v19_dp_area_comparison.png)统一用 `dp_top` 的七类面积之和作为分母。每条柱保留原七类及配色，右侧是整颗 DP 相对基线的面积。从仓库根目录运行：
 
 ```sh
