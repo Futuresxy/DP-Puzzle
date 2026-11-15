@@ -1,11 +1,19 @@
-@techreport{ocpmx2023,
+@ARTICLE{VentusTVLSI2025,
+  author={Li, Jingzhou and Yu, Fangfei and Ma, Mingyuan and Liu, Wei and Wang, Yuhan and Wu, Hualin and He, Hu},
+  journal={IEEE Trans. Very Large Scale Integr. (VLSI) Syst.},
+  title={{RISC-V}-Based {GPGPU} With Vector Capabilities for High-Performance Computing},
+  year={2025},
+  volume={33},
+  number={8},
+  pages={2239-2251},
+  keywords={Vectors;Instruction sets;Registers;Graphics processing units;Computer architecture;Hardware;Vector processors;Single instruction multiple data;Field programmable gate arrays;High performance computing;General-purpose graphics processing unit (GPGPU);high-performance computing;open-source design;RISC-V;vector},
+  doi={10.1109/TVLSI.2025.3574427}}
+@manual{ocpmx2023,
   author        = {{Open Compute Project}},
-  title         = {{OCP Microscaling Formats (MX) Specification}},
-  institution   = {Open Compute Project},
+  title         = {{OCP Microscaling Formats (MX) Specification, Version 1.0}},
   year          = {2023},
   month         = sep,
-  number        = {Version 1.0},
-  url           = {https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf}
+  url           = {https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf},
 }
 
 @misc{hifloat4,
@@ -13,7 +21,7 @@
   title         = {{HiFloat4} Format for Language Model Inference},
   year          = {2026},
   month         = feb,
-  howpublished  = {arXiv preprint arXiv:2602.11287},
+  howpublished  = {arXiv:2602.11287},
   doi           = {10.48550/arXiv.2602.11287},
   url           = {https://arxiv.org/abs/2602.11287},
   eprint        = {2602.11287},
@@ -26,7 +34,8 @@
   year          = {2025},
   month         = jun,
   howpublished  = {NVIDIA Technical Blog},
-  url           = {https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/}
+  url           = {https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/},
+  note = {Accessed: Nov. 15, 2026. [Online]. Available: \url{https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/}}
 }
 
 % TODO: 原 URL 当前重定向到分类页；保留原始记录，正式引用前需补有效页面或换用 Ampere 白皮书。
@@ -34,51 +43,52 @@
 @inproceedings{burgess2019bfloat16,
   author        = {Burgess, Neil and Milanovic, Jelena and Stephens, Nigel and Monachopoulos, Konstantinos and Mansell, David},
   title         = {{Bfloat16} Processing for Neural Networks},
-  booktitle     = {2019 IEEE 26th Symposium on Computer Arithmetic (ARITH)},
+  booktitle     = {Proc. IEEE Symp. Comput. Arithmetic (ARITH)},
   year          = {2019},
   pages         = {88--91},
-  publisher     = {IEEE}
 }
 
+% Source audit for nvidiahgx: Accessed Nov. 12, 2026
 @misc{nvidiahgx,
   author        = {{NVIDIA}},
   title         = {{NVIDIA HGX}: Specifications},
   url           = {https://www.nvidia.com/en-us/data-center/hgx/},
-  note          = {Accessed Nov. 12, 2026}
+  note = {Accessed: Nov. 15, 2026. [Online]. Available: \url{https://www.nvidia.com/en-us/data-center/hgx/}}
 }
 
+% Source audit for nvidiaverarubin: Single Rubin GPU; dense FP16/BF16, FP8/FP6 training, and NVFP4 training specifications; accessed Nov. 12, 2026
 @misc{nvidiaverarubin,
   author        = {{NVIDIA}},
   title         = {{NVIDIA Vera Rubin NVL72}: Specifications},
   year          = {2026},
   url           = {https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/},
-  note          = {Single Rubin GPU; dense FP16/BF16, FP8/FP6 training, and NVFP4 training specifications; accessed Nov. 12, 2026}
+  note = {Accessed: Nov. 15, 2026. [Online]. Available: \url{https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/}}
 }
 
-@misc{amdmi455x,
+% Source audit for amdmi455x: Accessed Oct. 5, 2026; July 2026 brochure, p. 1
+@manual{amdmi455x,
   author        = {{AMD}},
-  title         = {{AMD Instinct MI455X GPU} Brochure},
+  title         = {{AMD Instinct MI455X GPU} Datasheet},
   year          = {2026},
   month         = jul,
   url           = {https://www.amd.com/content/dam/amd/en/documents/products/accelerators/instinct/amd-instinct-mi455x_brochure.pdf},
-  note          = {Accessed Oct. 5, 2026; July 2026 brochure, p. 1}
+  number = {PID 5158303}
 }
 
-@misc{amdmi355x,
+% Source audit for amdmi355x: Accessed Oct. 22, 2026
+@manual{amdmi355x,
   author        = {{AMD}},
-  title         = {{AMD Instinct MI355X GPU}: Datasheet},
+  title         = {{AMD Instinct MI355X GPU} Datasheet},
   year          = {2025},
   url           = {https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/product-briefs/amd-instinct-mi355x-gpu-brochure.pdf},
-  note          = {Accessed Oct. 22, 2026}
 }
 
-@techreport{huawei950,
+% Source audit for huawei950: In Chinese; Table 3-1, PDF pp. 13--14; accessed Oct. 22, 2026
+@manual{huawei950,
   author        = {{Huawei}},
-  title         = {{Ascend 950 NPU} Architecture Whitepaper},
-  institution   = {Huawei},
+  title         = {{Ascend 950 NPU} Architecture White Paper},
   year          = {2026},
   url           = {https://public-download.obs.cn-east-2.myhuaweicloud.com/ascend/%E6%98%87%E8%85%BE950%20NPU%E6%9E%B6%E6%9E%84%E7%99%BD%E7%9A%AE%E4%B9%A6.pdf},
-  note          = {In Chinese; Table 3-1, PDF pp. 13--14; accessed Oct. 22, 2026}
 }
 
 % 该文字稿用于引用路线图时间，不作为 960PR 三档峰值的原始规格来源。
@@ -98,13 +108,14 @@
   CTLuse_forced_etal     = {yes},
   CTLmax_names_forced_etal = {6},
   CTLnames_show_etal     = {1},
-  CTLdash_repeated_names = {no}
+  CTLdash_repeated_names = {no},
+  CTLuse_url = {no}
 }
 
 @inproceedings{paretomac2025,
   author        = {Brian Crafton and Xiaochen Peng and Xiaoyu Sun and Ashwin Lele and Bo Zhang and Win-San Khwa and Kerem Akarvardar},
   title         = {Finding the Pareto Frontier of Low-Precision Data Formats and {MAC} Architecture for {LLM} Inference},
-  booktitle     = {Proc. Design Automation Conference (DAC)},
+  booktitle     = {Proc. Design Autom. Conf. (DAC)},
   year          = {2025},
   doi           = {10.1109/DAC63849.2025.11132989},
   url           = {https://doi.org/10.1109/DAC63849.2025.11132989}
@@ -115,7 +126,7 @@
   title         = {{MX-Like Tensor Core} for {LLM} Inference with {NPU} Integration via Hardware-Software Co-Design Exploration},
   year          = {2026},
   month         = oct,
-  howpublished  = {arXiv preprint arXiv:2610.26083},
+  howpublished  = {arXiv:2610.26083},
   doi           = {10.48550/arXiv.2610.26083},
   url           = {https://arxiv.org/abs/2610.26083},
   eprint        = {2610.26083},
@@ -135,7 +146,7 @@
 @inproceedings{bitfusion2018,
   author        = {Hardik Sharma and Jongse Park and Naveen Suda and Liangzhen Lai and Benson Chau and Joon Kyung Kim and Vikas Chandra and Hadi Esmaeilzadeh},
   title         = {{Bit Fusion}: Bit-Level Dynamically Composable Architecture for Accelerating Deep Neural Network},
-  booktitle     = {Proc. ISCA},
+  booktitle     = {Proc. Int. Symp. Comput. Archit. (ISCA)},
   year          = {2018},
   pages         = {764--775},
   doi           = {10.1109/ISCA.2018.00069},
@@ -147,7 +158,7 @@
 @inproceedings{transdot2026,
   author        = {Jiayi Wang and Maohua Nie and Sin-Chen Lin and C.-J. Richard Shi and Ang Li},
   title         = {{TransDot}: An Area-efficient Reconfigurable Floating-Point Unit for Trans-Precision Dot-Product Accumulation for {FPGA AI} Engines},
-  booktitle     = {Proc. FCCM},
+  booktitle     = {Proc. IEEE Symp. Field-Programmable Custom Comput. Mach. (FCCM)},
   year          = {2026},
   pages         = {171--175},
   doi           = {10.1109/FCCM68464.2026.00034},
@@ -156,16 +167,16 @@
   archivePrefix = {arXiv}
 }
 
+% Source audit for xie2025mmasim: Version 3, revised Sep. 28, 2026
 @misc{xie2025mmasim,
   author        = {Xie, Peichen and Xu, Shuotao and Wang, Yang and Yang, Fan and Yang, Mao},
   title         = {Bit-Accurate Modeling of {GPU} Matrix Multiply-Accumulate Units: Demystifying Numerical Discrepancy and Accuracy},
-  year          = {2025},
-  howpublished  = {arXiv preprint arXiv:2511.10909},
+  year          = {2026},
+  howpublished  = {arXiv:2511.10909v3},
   doi           = {10.48550/arXiv.2511.10909},
   url           = {https://arxiv.org/abs/2511.10909v3},
   eprint        = {2511.10909},
   archivePrefix = {arXiv},
-  note          = {Version 3, revised Sep. 28, 2026}
 }
 
 @inproceedings{huangMPICCMultiplePrecisionInterCombined2025,
@@ -185,11 +196,10 @@
 @inproceedings{lutzFusedFP84Way2024,
   author        = {Lutz, David R. and Saini, Anisha and Kroes, Mairin and Elmer, Thomas and Valsaraju, Harsha},
   title         = {Fused {FP8} 4-Way Dot Product with Scaling and {FP32} Accumulation},
-  booktitle     = {2024 IEEE 31st Symposium on Computer Arithmetic (ARITH)},
+  booktitle     = {Proc. IEEE Symp. Comput. Arithmetic (ARITH)},
   year          = {2024},
   month         = jun,
   pages         = {40--47},
-  publisher     = {IEEE},
   doi           = {10.1109/ARITH61463.2024.00016},
   url           = {https://ieeexplore.ieee.org/document/10579354/}
 }
@@ -200,7 +210,7 @@
   author        = {Jiayi Wang and Kearnan Bishop and Ang Li},
   title         = {{MFSA}: A Multi-Format Systolic Array with Native Micro Scaling Support},
   year          = {2026},
-  howpublished  = {arXiv preprint arXiv:2610.19645},
+  howpublished  = {arXiv:2610.19645},
   doi           = {10.48550/arXiv.2610.19645},
   url           = {https://arxiv.org/abs/2610.19645},
   eprint        = {2610.19645},
@@ -218,11 +228,10 @@
 @inproceedings{parkMultimode8KMACHWutilizationaware2022,
   author        = {Park, Jun-Seok and Park, Changsoo and Kwon, Suknam and Kim, Hyeong-Seok and Jeon, Taeho and Kang, Yesung and Lee, Heonsoo and Lee, Dongwoo and Kim, James and Lee, YoungJong and Park, Sangkyu and Jang, Jun-Woo and Ha, SangHyuck and Kim, MinSeong and Bang, Jihoon and Lim, Suk Hwan and Kang, Inyup},
   title         = {A Multi-Mode {8K-MAC HW}-Utilization-Aware Neural Processing Unit with a Unified Multi-Precision Datapath in 4nm Flagship Mobile {SoC}},
-  booktitle     = {Proc. ISSCC},
+  booktitle     = {Proc. IEEE Int. Solid-State Circuits Conf. (ISSCC)},
   year          = {2022},
   month         = feb,
   pages         = {246--248},
-  publisher     = {IEEE},
   doi           = {10.1109/ISSCC42614.2022.9731639},
   url           = {https://ieeexplore.ieee.org/document/9731639/}
 }
@@ -341,12 +350,12 @@
   url = {https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/tree/b5968e9190ef611bbf34a7229255be88a0e937c1}
 }
 
+% Source audit for deepseekv41source: Secs. 2.3 and 3.2; accompanying inference sources at revision 314113f; accessed Nov. 4, 2026
 @techreport{deepseekv41source,
   author = {{DeepSeek-AI}},
   title = {{DeepSeek-V4.1-Flash}: Pushing the Limits of {KV} Cache Compression},
   institution = {DeepSeek-AI},
   year = {2026},
-  note = {Secs. 2.3 and 3.2; accompanying inference sources at revision 314113f; accessed Nov. 4, 2026},
   url = {https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/314113f8a7dadb388215396ba5fbee2c610a04d6/DeepSeek_V41_Tech_Report.pdf}
 }
 
@@ -362,7 +371,7 @@
 @inproceedings{islamoglu2025mxdotp,
   author = {Gamze {\.{I}}slamo{\u{g}}lu and Luca Bertaccini and Arpan Suravi Prasad and Francesco Conti and Angelo Garofalo and Luca Benini},
   title = {{MXDOTP}: A {RISC-V ISA} Extension for Enabling Microscaling ({MX}) Floating-Point Dot Products},
-  booktitle = {Proc. IEEE International Conference on Application-specific Systems, Architectures and Processors (ASAP)},
+  booktitle = {Proc. IEEE Int. Conf. Appl.-Specific Syst., Archit. Processors (ASAP)},
   year = {2025},
   pages = {81--84},
   doi = {10.1109/ASAP65064.2025.00021},
@@ -372,7 +381,7 @@
 @article{mach2020fpnew,
   author = {Stefan Mach and Fabian Schuiki and Florian Zaruba and Luca Benini},
   title = {{FPnew}: An Open-Source Multiformat Floating-Point Unit Architecture for Energy-Proportional Transprecision Computing},
-  journal = {IEEE Transactions on Very Large Scale Integration (VLSI) Systems},
+  journal = {IEEE Trans. Very Large Scale Integr. (VLSI) Syst.},
   year = {2021},
   volume = {29},
   number = {4},
@@ -419,10 +428,72 @@
 @inproceedings{sarangi2021deepscaletool,
   author = {Satyabrata Sarangi and Bevan Baas},
   title = {{DeepScaleTool}: A Tool for the Accurate Estimation of Technology Scaling in the Deep-Submicron Era},
-  booktitle = {2021 IEEE International Symposium on Circuits and Systems (ISCAS)},
+  booktitle = {Proc. IEEE Int. Symp. Circuits Syst. (ISCAS)},
   year = {2021},
   doi = {10.1109/ISCAS51556.2021.9401196},
   url = {https://arxiv.org/abs/2102.10195}
+}
+
+% Background additions: primary publication metadata checked 2026-11-15.
+@inproceedings{rouhani2023sharedmicroexponents,
+  author        = {Rouhani, Bita and Zhao, Ritchie and Elango, Venmugil and Shafipour, Rasoul and Hall, Mathew and Mesmakhosroshahi, Maral and More, Ankit and Melnick, Levi and Golub, Maximilian and Varatkar, Girish and Shao, Lei and Kolhe, Gaurav and Melts, Dimitry and Klar, Jasmine and L'Heureux, Renee and Perry, Matt and Burger, Doug and Chung, Eric and Deng, Zhaoxia and Naghshineh, Sam and Park, Jongsoo and Naumov, Maxim},
+  title         = {With Shared Microexponents, A Little Shifting Goes a Long Way},
+  booktitle     = {Proc. Int. Symp. Comput. Archit. (ISCA)},
+  year          = {2023},
+  doi           = {10.1145/3579371.3589351},
+  url           = {https://arxiv.org/abs/2302.08007}
+}
+
+@misc{rouhani2023microscaling,
+  author        = {Darvish Rouhani, Bita and Zhao, Ritchie and More, Ankit and Hall, Mathew and Khodamoradi, Alireza and Deng, Summer and Choudhary, Dhruv and Cornea, Marius and Dellinger, Eric and Denolf, Kristof and Stosic, Dusan and Elango, Venmugil and Golub, Maximilian and Heinecke, Alexander and James-Roxby, Phil and Jani, Dharmesh and Kolhe, Gaurav and Langhammer, Martin and Li, Ada and Melnick, Levi and Mesmakhosroshahi, Maral and Rodriguez, Andres and Schulte, Michael and Shafipour, Rasoul and Shao, Lei and Siu, Michael and Dubey, Pradeep and Micikevicius, Paulius and Naumov, Maxim and Verrilli, Colin and Wittig, Ralph and Burger, Doug and Chung, Eric},
+  title         = {Microscaling Data Formats for Deep Learning},
+  year          = {2023},
+  howpublished  = {arXiv:2310.10537},
+  doi           = {10.48550/arXiv.2310.10537},
+  url           = {https://arxiv.org/abs/2310.10537},
+  eprint        = {2310.10537},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{bertaccini2022minifloat,
+  author        = {Bertaccini, Luca and Paulin, Gianna and Fischer, Tim and Mach, Stefan and Benini, Luca},
+  title         = {{MiniFloat-NN} and {ExSdotp}: An {ISA} Extension and a Modular Open Hardware Unit for Low-Precision Training on {RISC-V} Cores},
+  booktitle     = {Proc. IEEE Symp. Comput. Arithmetic (ARITH)},
+  year          = {2022},
+  pages         = {1--8},
+  doi           = {10.1109/ARITH54963.2022.00010},
+  url           = {https://arxiv.org/abs/2207.03192}
+}
+
+@inproceedings{abdelaziz2021overheads,
+  author        = {Abdel-Aziz, Hamzah and Shafiee, Ali and Shin, Jong Hoon and Pedram, Ardavan and Hassoun, Joseph H.},
+  title         = {Rethinking Floating Point Overheads for Mixed Precision {DNN} Accelerators},
+  booktitle     = {Proc. Mach. Learn. Syst. (MLSys)},
+  volume        = {3},
+  year          = {2021},
+  url           = {https://proceedings.mlsys.org/paper_files/paper/2021/hash/e96c462898b47600c6f0b1c40979e8ca-Abstract.html}
+}
+
+@article{sun2023tensorcores,
+  author        = {Sun, Wei and Li, Ang and Geng, Tong and Stuijk, Sander and Corporaal, Henk},
+  title         = {Dissecting Tensor Cores via Microbenchmarks: Latency, Throughput and Numeric Behaviors},
+  journal       = {IEEE Trans. Parallel Distrib. Syst.},
+  volume        = {34},
+  number        = {1},
+  pages         = {246--261},
+  year          = {2023},
+  doi           = {10.1109/TPDS.2022.3217824},
+  url           = {https://arxiv.org/abs/2206.02874}
+}
+
+@inproceedings{tine2021vortex,
+  author        = {Tine, Blaise and Yalamarthy, Krishna Praveen and Elsabbagh, Fares and Kim, Hyesoon},
+  title         = {{Vortex}: Extending the {RISC-V ISA} for {GPGPU} and {3D}-Graphics},
+  booktitle     = {Proc. IEEE/ACM Int. Symp. Microarchit. (MICRO)},
+  year          = {2021},
+  pages         = {754--766},
+  doi           = {10.1145/3466752.3480128},
+  url           = {https://vortex.cc.gatech.edu/publications/vortex_micro21_final.pdf}
 }
 
 % Official project citation checked 2026-11-12; no simulation integration claimed.

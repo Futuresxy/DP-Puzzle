@@ -27,11 +27,11 @@ make -C paper clean     # 清理当前辅助产物
 
 采用 XeLaTeX、IEEEtran 10 pt 双栏模板，配置位于 `.latexmkrc`。VS Code 可打开 `paper/paper.code-workspace`，编辑 `main.tex`，用 LaTeX Workshop 预览 `build/main.pdf`。SyncTeX 支持源码与 PDF 双向定位。
 
-[当前中文 PDF](build/main.pdf) 是唯一现行中文预览。旧 `chapter-review`、`microarchitecture` 及其他编译历史目录已清理。当前为 7 页正文加 1 页参考文献，最终投稿前仍需压缩正文。
+[当前中文 PDF](build/main.pdf) 是唯一现行中文预览。旧 `chapter-review`、`microarchitecture` 及其他编译历史目录已清理。当前为 8 页正文加 1 页参考文献，最终投稿前仍需压缩正文。TABLE I 位于第一页右栏顶部；九配比面积图和功耗图共用跨栏浮动块，位于第四章分析区域。
 
 ## 逐章修改与英文同步
 
-作者将从第二章背景开始，逐章修改中文，再同步到英文单文件 [dp_puzzle.tex](dp_puzzle.tex)。本轮只完成文件合并，英文未翻译或更新，当前仍有历史 DSE 内容和中英差异。摘要也保留作者当前版本，留待对应审阅阶段统一范围。
+作者将从第二章背景开始，逐章修改中文，再同步到英文单文件 [dp_puzzle.tex](dp_puzzle.tex)。当前已按作者要求补充第二至四章的相关工作与实现论据：背景按数值格式、点积阵列、通路复用和工业配比组织；第三章补充尺度块与物理 Group 的映射；第四章保留原始实验数值并补充比较依据。英文未同步，当前仍有历史 DSE 内容和中英差异。摘要保留作者当前版本，留待对应审阅阶段统一范围。
 
 修改一章时，在 `main.tex` 与 `dp_puzzle.tex` 中定位同名 `REVIEW PAIR` 标记。完成该章翻译后可执行：
 
@@ -48,6 +48,7 @@ make -C paper -f Makefile.en check PYTHON=python3.11
 
 - `figures/`：保留作者已有图片。所有绘图由作者控制，不自动新画、重绘或转换；图注在 `main.tex` 编辑。
 - `references/references.bib`：统一书目，保留外部 BibTeX 资源。
+- 参考文献使用 IEEEtran：正式论文保留出版信息，标准、数据手册与报告按类型呈现；原始 URL/DOI 留在 BibTeX，网页条目显示在线地址。中文末页使用 `\IEEEtriggeratref{15}` 平衡双栏，增删引用后检查其位置。
 - `data/dimk/`：四档原生点积长度的原始面积、十二个功耗点及复算脚本。
 - `data/DP_area_power/dp_latest_area_power_20261112.csv`：九配比分析采用其中 H16 的 27 个功耗点。
 - `data/process_normalization/`：比较表的原始输入、工艺代理结果及归一化脚本。显式运行 `normalize_table.py` 只更新 `main.tex` 中两处生成数值块，不生成独立表格文件。
@@ -56,3 +57,5 @@ make -C paper -f Makefile.en check PYTHON=python3.11
 历史实验数据与脚本保留。旧表格源码可从 Git 历史查阅；历史实验脚本显式运行时将临时 LaTeX 表写入 `build/legacy-tables/`，不作为独立论文源文件维护。普通编译不会运行实验或绘图。
 
 [逐章审阅记录](references/notes/chapter_review_20261115.md) · [单文件迁移记录](references/notes/single_source_20261115.md) · [比较数据来源](references/notes/dp_comparison.md)
+
+[背景与实现论据补充、书目整理](references/notes/background_evidence_20261115.md)
