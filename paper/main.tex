@@ -65,6 +65,33 @@
 \label{sec:introduction}
 FP8 和 FP4 降低了大语言模型推理的数据搬运与矩阵计算成本。微缩放格式通过组内共享缩放因子扩大低位宽数据的表示范围~\cite{ocpmx2023,nvidia2024nvfp4,hifloat4}。DeepSeek-V4 的专家以 MXFP4 存储权重，稀疏注意力索引器的 QK 点积采用 MXFP4~\cite{deepseekv4}。参考推理实现将 FP4 专家权重转为 FP8，与 FP8 激活值相乘~\cite{deepseekv4flashsource}。同一模型中的不同计算因而可以采用不同精度。硬件在增强低精度通路的同时，还需保留 BF16、FP16 等较高精度的计算能力。
 
+% BEGIN INLINE TABLE: related_features
+% Scope: reported formats; MX element-only support is explicitly distinguished.
+% 当前栏顶部保留摘要，表格浮动到第一页右栏顶部。
+\suppressfloats[t]
+\begin{table}[t]
+\centering
+\caption{精度支持与组合式配比配置能力。}
+\label{tab:related_features}
+\begingroup\footnotesize\setlength{\tabcolsep}{1pt}
+\def\Y{$\checkmark$}\def\N{$\times$}\def\E{$\triangle$}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}l*{10}{c}@{}}\toprule
+Design & TF32 & FP16 & BF16 & \shortstack{MX\\FP8} & \shortstack{MX\\FP6} & \shortstack{MX\\FP4} & INT8 & \shortstack{NV\\FP4} & HiF4 & \shortstack{Ratio\\comp.} \\\midrule
+Ten-Four~\cite{rout2026tenfourv3} & \Y & \Y & \Y & \Y & \N & \N & \Y & \N & \N & --- \\
+MXDOTP~\cite{islamoglu2025mxdotp} & \N & \N & \N & \Y & \N & \N & \N & \N & \N & --- \\
+FPnew~\cite{mach2020fpnew} & \N & \Y & \Y & \E & \N & \N & \N & \N & \N & --- \\
+TransDot~\cite{transdot2026} & \N & \Y & \N & \E & \N & \E & \N & \N & \N & --- \\
+\midrule
+DP-Puzzle & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y \\
+\bottomrule\end{tabular*}
+\par\smallskip
+\parbox{\columnwidth}{\raggedright
+$\checkmark$: supported; $\times$: absent in the reported configuration; $\triangle$: element arithmetic supported, integrated MX scaling not established; ---: not reported.
+Ratio comp.: varying throughput ratios by adding specialized low-precision Groups within a shared DP. FPnew uses SIMD FMA.}
+\endgroup
+\end{table}
+% END INLINE TABLE: related_features
+
 固定输入位宽下，低精度通路可接收更多元素，形成常见的 BF16:MXFP8:MXFP4 峰值算力配比 $1:2:4$。表~\ref{tab:vendor_ratios} 显示，商用芯片也采用其他配比，定向提高 4 位算力，或同时增强 8 位和 4 位算力。芯片的计算资源在设计阶段确定，而模型与量化方案在硬件部署后仍会持续演进。硬件设计周期与模型精度迁移节奏的差异，要求芯片提前配置不同精度的计算容量。单核低精度通路扩张会占用面积预算，影响可部署核心数及各精度的芯片总算力。因此，分析低精度算力增长所需的面积和功耗，可以为不同配比的硬件选择提供依据。
 
 Ten-Four 研究多精度点积的通路共享~\cite{rout2026tenfourv3}。MX-Like 联合探索量化格式、模型质量和硬件成本~\cite{zhao2026mxlike}。本文固定处理器支持的格式集合，以各精度的峰值算力配比为设计变量，考察不同配比的实现方式及其硬件成本。对于由同构点积单元构成的 TensorCore，各精度的单元吞吐决定阵列的峰值配比。以点积单元为共同基础，可以在统一的架构与实现条件下比较配比变化的代价，为面积约束下的阵列配比选择提供单元级成本依据。
@@ -126,30 +153,6 @@ d=c+\sum_{j=0}^{G-1}X_j^{(A)}X_j^{(B)}
 
 \textbf{多格式与整数/浮点共享。} FPnew 通过可配置格式切片支持 FP16、BF16 等格式及 SIMD FMA~\cite{mach2020fpnew}；TransDot 复用乘法部分积与可分区移位器，支持 FP16/FP8/FP4 点积~\cite{transdot2026}。Ten-Four 为 TF32、FP16/BF16、FP8 和整数点积共享归约与累加后端~\cite{rout2026tenfourv3}。MXDOTP 将 E4M3/E5M2 转换到共同内部表示，在八项点积通路中融合 MX 尺度并累加到 FP32~\cite{islamoglu2025mxdotp}。表~\ref{tab:related_features} 汇总代表性实现的格式支持与配比配置能力。
 
-% BEGIN INLINE TABLE: related_features
-% Scope: reported formats; MX element-only support is explicitly distinguished.
-\begin{table}[t]
-\centering
-\caption{精度支持与组合式配比配置能力。}
-\label{tab:related_features}
-\begingroup\footnotesize\setlength{\tabcolsep}{1pt}
-\def\Y{$\checkmark$}\def\N{$\times$}\def\E{$\triangle$}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}l*{10}{c}@{}}\toprule
-Design & TF32 & FP16 & BF16 & \shortstack{MX\\FP8} & \shortstack{MX\\FP6} & \shortstack{MX\\FP4} & INT8 & \shortstack{NV\\FP4} & HiF4 & \shortstack{Ratio\\comp.} \\\midrule
-Ten-Four~\cite{rout2026tenfourv3} & \Y & \Y & \Y & \Y & \N & \N & \Y & \N & \N & --- \\
-MXDOTP~\cite{islamoglu2025mxdotp} & \N & \N & \N & \Y & \N & \N & \N & \N & \N & --- \\
-FPnew~\cite{mach2020fpnew} & \N & \Y & \Y & \E & \N & \N & \N & \N & \N & --- \\
-TransDot~\cite{transdot2026} & \N & \Y & \N & \E & \N & \E & \N & \N & \N & --- \\
-\midrule
-DP-Puzzle & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y \\
-\bottomrule\end{tabular*}
-\par\smallskip
-\parbox{\columnwidth}{\raggedright
-$\checkmark$: supported; $\times$: absent in the reported configuration; $\triangle$: element arithmetic supported, integrated MX scaling not established; ---: not reported.
-Ratio comp.: varying throughput ratios by adding specialized low-precision Groups within a shared DP. FPnew uses SIMD FMA.}
-\endgroup
-\end{table}
-% END INLINE TABLE: related_features
 
 \textbf{累加项 $C$ 的位置。} Lutz 等针对 FP8 四路点积给出前置与后置累加两种范式：前者将 $C$ 与乘积按共同锚点对齐并融合，后者先形成缩放点积，再接入 FP32 加法器完成累加~\cite{lutzFusedFP84Way2024}。Ten-Four 也在流水前段引入 $C$，用于 FP8 及更高精度的点积~\cite{rout2026tenfourv3}。对于 FP4，较窄的元素指数范围适合先进行窄位宽组内归约，前置 FP32 的 $C$ 会引入更宽的对齐与累加需求。NVFP4 的 E4M3 组尺度还包含有效数，需要将两侧尺度的有效数乘积融入组点积；HiF4 的 E6M2 尺度也有相同需求。因此，本文将 $C$ 延迟至组尺度融合之后，再与各组部分和对齐累加，以保留低精度前端的窄通路组织。
 
