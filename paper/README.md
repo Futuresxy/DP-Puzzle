@@ -35,6 +35,8 @@ make -C paper clean     # 清理当前辅助产物
 
 2026-11-16 已将作者当前中文第一、二章逐段同步到英文，保留章节组织、公式、引用和表格数据，并采用一句一行的正文源码。使用 `.skill/deepseek_translate` 与 `chinese-academic-translation` 技能，并按 `academic-humanizer` 复核。两章的中英结构核对、语言检查及编译通过；[英文 PDF](build/dp_puzzle.pdf) 中 TABLE I 位于第一页右栏。为避免重复标签，第三章原峰值公式改为引用第二章的同一公式，其余内容未重译。英文摘要、第三章及后续内容仍有历史 DSE 叙述，待对应章节同步；当前整稿为 7 页正文加 1 页参考文献，尚非最终投稿稿。详见[翻译审阅记录](references/notes/translation_i_ii_20261116.md)。
 
+同日按作者反馈，中文第四章末尾已恢复固定面积下的核心部署与芯片峰值分析，英文对应小节同步更新。30% 标定基线 DP 计算面积占比，候选保持每核外围面积不变；九配比表同时列出整核面积、整数核心数和 BF16/MXFP8/MXFP4 峰值。中文仍由第四章直接进入结论；英文其余历史 DSE 内容待逐章同步。[恢复说明](references/notes/fixed_area_restore_20261116.md) · [解析数据与复算](data/fixed_area/README.md)。
+
 修改一章时，在 `main.tex` 与 `dp_puzzle.tex` 中定位同名 `REVIEW PAIR` 标记。完成该章翻译后可执行：
 
 ```bash
@@ -54,6 +56,7 @@ make -C paper -f Makefile.en check PYTHON=python3.11
 - 参考文献使用原版 IEEEtran，保留标准作者缩写及会议/期刊简称。正式论文显示卷期、页码和 DOI；IEEEtran 1.14 不直接读取 `doi`，因此 `note` 同步输出可点击 DOI，原字段继续保留。作者稿链接保存在 `archiveurl`。规范、手册、报告和网页通过 `url` 原生显示在线地址，`CTLuse_url=yes`；预印本保留年份、arXiv 编号和链接，不补造卷期。中文末页使用 `\IEEEtriggeratref{15}` 平衡双栏，增删引用后检查其位置。不得为了压缩篇幅隐藏必要的出版信息。
 - `data/dimk/`：四档原生点积长度的原始面积、十二个功耗点及复算脚本。
 - `data/DP_area_power/dp_latest_area_power_20261112.csv`：九配比分析采用其中 H16 的 27 个功耗点。
+- `data/fixed_area/`：九配比固定面积部署的 JSON/CSV 和只复算、不绘图的入口；`analyze.py --check` 核对中英主稿的内联数值表。
 - `data/process_normalization/`：比较表的原始输入、工艺代理结果及归一化脚本。显式运行 `normalize_table.py` 只更新 `main.tex` 中两处生成数值块，不生成独立表格文件。
 - `template/`：LaTeX 模板及来源；`submission/`：投稿要求和 AI 使用记录。
 

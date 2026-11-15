@@ -459,32 +459,103 @@ Fig.~\ref{fig:ratio9_costs} compares DP area and mode-specific total power. Rela
 \label{fig:ratio9_costs}
 \end{figure}
 
-\subsection{From DP Area to Chip Throughput}
+\subsection{Core Count and Chip Throughput Under a Fixed Area Budget}
 \label{sec:k4_area}
+% BEGIN FIXED AREA ANALYSIS
 
-Candidate $j$ has DP area $a_j$ and $q$ arrays of $m_j\times n_j$ DPs per core. We estimate tensor-core compute area as
+Translating per-DP throughput gains into chip throughput requires accounting for the number of deployable cores.
+We fix the array organization across candidates, with $q$ arrays of $m\times n$ DPs per core, and define $d=qmn$.
+For candidate $j$, each DP has area $a_j$, giving a per-core DP compute area of
 \begin{equation}
-A_{T,j}=q m_j n_j a_j
+A_{T,j}=d a_j.
 \label{eq:tensor_area_model}
 \end{equation}
-and leave array interconnect and control overhead for calibration. Let $\alpha$ be the baseline tensor-core fraction of core area and $N_0$ its core count. Then
+We use $1:2:4$ as the baseline and set its DP compute fraction of core area to $\alpha=0.30$.
+The remaining area forms the per-core overhead $A_O$.
+A reference deployment of $N_0$ baseline cores defines the common budget:
 \begin{equation}
-A_{C,0}=\frac{A_{T,0}}{\alpha},\quad
-A_O=A_{C,0}-A_{T,0},\quad
-A_{\mathrm{bud}}=N_0A_{C,0}.
+\begin{aligned}
+A_{C,0}&=\frac{A_{T,0}}{\alpha},\qquad
+A_O=(1-\alpha)A_{C,0},\\
+A_{\mathrm{bud}}&=N_0A_{C,0}.
+\end{aligned}
 \label{eq:k4_area_definition}
 \end{equation}
-The reference uses $N_0=36$ and $\alpha=0.30$. With fixed per-core overhead $A_O$, the model fits
+This budget covers the chip area available to compute cores.
+With fixed chip-level overhead $A_{\mathrm{fixed}}$, it becomes $A_{\mathrm{bud}}=A_{\mathrm{chip}}-A_{\mathrm{fixed}}$.
+The 30\% fraction calibrates the baseline; all candidates retain the same per-core overhead.
+Let $r_j=a_j/a_0$.
+Candidate core area and deployable core count are
 \begin{equation}
-N_j=\left\lfloor\frac{A_{\mathrm{bud}}}{A_O+A_{T,j}}\right\rfloor.
+\begin{aligned}
+A_{C,j}&=A_O+A_{T,j}\\
+       &=A_{C,0}\bigl[(1-\alpha)+\alpha r_j\bigr],\\
+N_j&=\left\lfloor\frac{A_{\mathrm{bud}}}{A_{C,j}}\right\rfloor
+   =\left\lfloor\frac{N_0}{(1-\alpha)+\alpha r_j}\right\rfloor.
+\end{aligned}
 \label{eq:core_area_budget}
 \end{equation}
-The budget represents an equivalent pool of cores. For native length $K_{j,p}$ and initiation interval $I_{j,p}$, chip peak throughput in mode $p$ is
+DP expansion increases core area in proportion to the compute fraction.
+The resulting integer core count constrains chip throughput.
+
+At precision $p$, let $K_{j,p}$ be the native dot-product length and $I_{j,p}$ the initiation interval.
+With sufficient input supply and exclusive use of the shared datapaths, chip peak throughput is
 \begin{equation}
-C_{j,p}=\frac{2f q m_jn_j N_jK_{j,p}}{I_{j,p}}.
+C_{j,p}=\frac{2fdN_jK_{j,p}}{I_{j,p}}.
 \label{eq:k4_capacity_power}
 \end{equation}
-Here $n_j$ counts array columns and $N_j$ counts cores. Each peak assumes exclusive use of shared datapaths.
+All modes have $I_{j,p}=1$, so throughput relative to the baseline at the same precision is
+\begin{equation}
+\frac{C_{j,p}}{C_{0,p}}=\frac{N_j}{N_0}\frac{K_{j,p}}{K_{0,p}}.
+\label{eq:fixed_area_peak_gain}
+\end{equation}
+This relation combines the change in per-DP parallelism with the change in core count.
+The reference uses $d=256$ DPs per core, $N_0=36$, and $f=1$~GHz.
+Baseline core area is 13.794~mm$^2$, including 9.656~mm$^2$ of fixed overhead.
+The common budget is 496.59~mm$^2$.
+Table~\ref{tab:fixed_area_ratios} lists the estimated integer core counts and per-precision peaks for all nine ratios.
+
+% BEGIN INLINE TABLE: fixed_area_ratios
+\begin{table}[t]
+\centering
+\caption{Estimated deployment under a fixed area budget: $\alpha=0.30$, 256 DPs per core, and a 496.59~mm$^2$ budget. $A_C$ is in mm$^2$; per-precision peaks are in TFLOP/s.}
+\label{tab:fixed_area_ratios}
+\label{tab:k4_absolute}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Ratio & $A_C$ & $N_j$ & BF16 & MXFP8 & MXFP4 \\
+\midrule
+% BEGIN FIXED AREA ROWS
+$1:2:4$ & 13.794 & 36 & 294.9 & 589.8 & 1179.6 \\
+$1:2:6$ & 14.485 & 34 & 278.5 & 557.1 & 1671.2 \\
+$1:2:8$ & 15.185 & 32 & 262.1 & 524.3 & 2097.2 \\
+$1:2:12$ & 16.471 & 30 & 245.8 & 491.5 & 2949.1 \\
+$1:2:16$ & 17.257 & 28 & 229.4 & 458.8 & 3670.0 \\
+$1:4:4$ & 15.804 & 31 & 254.0 & 1015.8 & 1015.8 \\
+$1:4:8$ & 16.617 & 29 & 237.6 & 950.3 & 1900.5 \\
+$1:6:12$ & 19.444 & 25 & 204.8 & 1228.8 & 2457.6 \\
+$1:8:16$ & 21.669 & 22 & 180.2 & 1441.8 & 2883.6 \\
+% END FIXED AREA ROWS
+\bottomrule
+\end{tabular*}
+\endgroup
+\end{table}
+% END INLINE TABLE: fixed_area_ratios
+
+$1:2:8$ and $1:4:8$ provide the same E throughput per DP.
+The smaller area of $1:2:8$ permits 32 cores, compared with 29 for $1:4:8$.
+Their MXFP4 chip peaks are 2097.2 and 1900.5~TFLOP/s, a 10.34\% advantage for $1:2:8$.
+The $1:4:8$ design provides higher MXFP8 throughput.
+The $1:2:16$ design quadruples per-DP E throughput but reduces the core count from 36 to 28.
+Its chip-level E peak reaches $3.11\times$ the baseline, while H/Q peaks fall by 22.22\%.
+The $1:8:16$ design fits 22 cores.
+Its Q/E chip peaks reach $2.44\times$ the baseline, while its H peak falls by 38.89\%.
+Thus, ratio selection determines both per-core capacity at each precision and the number of deployable cores.
+Per-DP low-precision gains must be weighed against the loss of high-precision capacity from fewer cores.
+% END FIXED AREA ANALYSIS
 
 \subsection{Equal Array Size and Equal Input Bandwidth}
 \label{sec:ratio_bandwidth}
@@ -578,23 +649,7 @@ T_j^{\mathrm{ideal}}&=F\sum_p\frac{x_p}{C_{j,p}},
 \end{align}
 Here $P_{j,p}^{\mathrm{active}}$ is aggregate active power for the deployed DPs in mode $p$. The energy boundary covers only those DPs during active computation.
 
-\begin{table}[t]
-\centering
-\caption{Equal-area reference deployment for four ratios. $A_C$ in mm$^2$, $n$ in cores, $C$ in TFLOP/s, and $P$ in W of active DP power}
-\label{tab:k4_absolute}
-\begingroup\footnotesize\setlength{\tabcolsep}{3pt}
-% Generated by scripts/reproduce.py.
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrcc@{}}\toprule
-Ratio & $A_C$ & $n$ & $C_H/C_Q/C_E$ & $P_H/P_Q/P_E$ \\\midrule
-$1:2:4$ & 13.794 & 36 & 294.9/589.8/1179.6 & 141.3/147.5/103.2 \\
-$1:2:6$ & 14.485 & 34 & 278.5/557.1/1671.2 & 136.1/142.3/125.5 \\
-$1:2:8$ & 15.185 & 32 & 262.1/524.3/2097.2 & 130.2/136.2/144.1 \\
-$1:4:8$ & 16.617 & 29 & 237.6/950.3/1900.5 & 116.9/213.7/152.7 \\
-\bottomrule\end{tabular*}
-\endgroup
-\end{table}
-
-The four ratios deploy 36, 34, 32, and 29 cores (Table~\ref{tab:k4_absolute}). Both $1:2:8$ and $1:4:8$ have the same per-DP E throughput. The lower unit cost of $1:2:8$ raises aggregate E throughput to 2097.2~TFLOP/s versus 1900.5~TFLOP/s for $1:4:8$. The latter raises Q throughput to 950.3~TFLOP/s and lowers H throughput from 294.9 to 237.6~TFLOP/s relative to $1:2:4$. Low-precision time savings must offset the cost of reduced high-precision capacity.
+Table~\ref{tab:k4_absolute} provides the hardware deployment and peak throughputs used for these four-ratio comparisons.
 
 We sweep 5,151 H/Q/E workload mixes at one-percentage-point intervals. At fixed $F$, \eqref{eq:k4_time} and \eqref{eq:k4_energy} are linear in the shares, so equal-cost boundaries are straight lines. The region sizes in Fig.~\ref{fig:k4_time_prefill} are fractions of the scanned workload space. They describe four ratios under ideal utilization. Workloads with identical shares can differ in execution time once matrix shapes are included.
 
