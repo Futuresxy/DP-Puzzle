@@ -34,11 +34,13 @@ d=c+\sum_{j=0}^{G-1}X_j^{(A)}X_j^{(B)}
 \subsection{多精度资源复用与配比实现}
 \label{sec:datapath_sharing}
 
-Bit Fusion 通过移位加法组合 2 位 BitBrick，实现不同位宽的整数乘法~\cite{bitfusion2018}。三星 Park 等在同一乘法器中支持一次 FP16 有效数乘法、两项 INT8 点积或四项 INT4 点积，并共享后续加法树与累加器~\cite{parkMultimode8KMACHWutilizationaware2022}。
+\textbf{乘法与加法资源复用。} Bit Fusion 通过移位加法组合 2 位 BitBrick，实现不同位宽的整数乘法~\cite{bitfusion2018}。三星 Park 等在同一乘法器中支持一次 FP16 有效数乘法、两项 INT8 点积或四项 INT4 点积，并将各模式的局部结果送入共享加法树与累加器~\cite{parkMultimode8KMACHWutilizationaware2022}。这种组织同时复用乘积生成与后端归约资源。
 
-浮点通路的复用还涉及对齐与归约。FPnew 通过可配置格式切片和窄通路支持混合精度及 SIMD FMA~\cite{mach2020fpnew}；TransDot 通过多模式乘法器和可分区移位器共享算术资源~\cite{transdot2026}。Ten-Four 将浮点和整数点积接入共享流水，集成 MX 尺度处理与活动通道门控~\cite{rout2026tenfourv3}。MXDOTP 则在八项 MXFP8 点积通路中融合尺度并累加到 FP32~\cite{islamoglu2025mxdotp}。表~\ref{tab:related_features} 汇总代表性实现的格式支持与配比配置能力。
+\textbf{多格式与整数/浮点共享。} FPnew 通过可配置格式切片支持 FP16、BF16 等格式及 SIMD FMA~\cite{mach2020fpnew}；TransDot 复用乘法部分积与可分区移位器，支持 FP16/FP8/FP4 点积~\cite{transdot2026}。Ten-Four 为 TF32、FP16/BF16、FP8 和整数点积共享归约与累加后端~\cite{rout2026tenfourv3}。MXDOTP 将 E4M3/E5M2 转换到共同内部表示，在八项点积通路中融合 MX 尺度并累加到 FP32~\cite{islamoglu2025mxdotp}。表~\ref{tab:related_features} 汇总代表性实现的格式支持与配比配置能力。
 
 \input{tables/related_features.tex}
+
+\textbf{累加项 $C$ 的位置。} Lutz 等针对 FP8 四路点积给出前置与后置累加两种范式：前者将 $C$ 与乘积按共同锚点对齐并融合，后者先形成缩放点积，再接入 FP32 加法器完成累加~\cite{lutzFusedFP84Way2024}。Ten-Four 也在流水前段引入 $C$，用于 FP8 及更高精度的点积~\cite{rout2026tenfourv3}。对于 FP4，较窄的元素指数范围适合先进行窄位宽组内归约，前置 FP32 的 $C$ 会引入更宽的对齐与累加需求。NVFP4 的 E4M3 组尺度还包含有效数，需要将两侧尺度的有效数乘积融入组点积；HiF4 的 E6M2 尺度也有相同需求。因此，本文将 $C$ 延迟至组尺度融合之后，再与各组部分和对齐累加，以保留低精度前端的窄通路组织。
 
 Crafton 等研究低精度格式与 MAC 架构的成本权衡~\cite{paretomac2025}，MX-Like 联合评估尺度及权重、激活格式的数值质量与硬件成本~\cite{zhao2026mxlike}。在给定格式集合后，各精度计算资源的分配进一步决定算力配比及其硬件代价。
 
