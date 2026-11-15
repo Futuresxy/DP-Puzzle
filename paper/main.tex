@@ -1,5 +1,7 @@
 % !TeX program = latexmk
-% Chinese review manuscript; English master and submission source: dp_puzzle.tex.
+% 中文单文件审阅稿；英文稿为 dp_puzzle.tex，按章节逐步同步。
+% 全文和表格直接在本文件编辑；图片位于 figures/，书目位于 references/。
+% REVIEW PAIR 的 .tex 名称仅为中英章节对应标记，不引用外部文件。
 % Engine and output directory are set by .latexmkrc (XeLaTeX, build/).
 \RequirePackage[T1]{fontenc}
 \documentclass[conference,10pt,letterpaper]{IEEEtran}
@@ -41,23 +43,467 @@
 \bstctlcite{DPBSTcontrol}
 \maketitle
 
-\input{sections/00_abstract}
+% ======================================================================
+% 摘要与关键词
+% ======================================================================
+% BEGIN REVIEW PAIR: 00_abstract.tex
+\begin{abstract}
+当前MXFP8、MXFP4等微缩格式在大型语言模型中得到了越来越广泛的应用。工业界主流的AI计算芯片摒弃了等比例增加所有数据精度算力的传统路线，通过额外增加低精度的峰值算力，来满足未来模型越来越大的低精度计算需求。然而，选择不同算力配比的硬件成本和由此带来的工作负载收益仍缺乏系统性的评估。为了填补这一空白，我们提出了DP-Puzzle，一种支持多精度算力配比的点击单元设计。该框架将不同算力配比的电路级面积和功耗成本与大模型的工作负载与潜在的量化精度迁移相结合。在计算核心的总面积约束下，DP-Puzzle评估了9种算力配比候选设计的计算延迟和能耗,为面向基于工作负载的AI芯片算力配比选择提供了参考依据。
 
-\input{sections/01_introduction}
 
-\input{sections/02_background}
+\end{abstract}
+\begin{IEEEkeywords}
+多精度算力配比，组合式点积单元，资源复用，张量计算，面积与功耗
+\end{IEEEkeywords}
+% END REVIEW PAIR: 00_abstract.tex
 
-\input{sections/03_architecture}
+% ======================================================================
+% 第一章：引言
+% ======================================================================
+% BEGIN REVIEW PAIR: 01_introduction.tex
+\section{引言}
+\label{sec:introduction}
+FP8 和 FP4 降低了大语言模型推理的数据搬运与矩阵计算成本。微缩放格式通过组内共享缩放因子扩大低位宽数据的表示范围~\cite{ocpmx2023,nvidia2024nvfp4,hifloat4}。DeepSeek-V4 的专家以 MXFP4 存储权重，稀疏注意力索引器的 QK 点积采用 MXFP4~\cite{deepseekv4}。参考推理实现将 FP4 专家权重转为 FP8，与 FP8 激活值相乘~\cite{deepseekv4flashsource}。同一模型中的不同计算因而可以采用不同精度。硬件在增强低精度通路的同时，还需保留 BF16、FP16 等较高精度的计算能力。
 
-\input{sections/04_evaluation}
+固定输入位宽下，低精度通路可接收更多元素，形成常见的 BF16:MXFP8:MXFP4 峰值算力配比 $1:2:4$。表~\ref{tab:vendor_ratios} 显示，商用芯片也采用其他配比，定向提高 4 位算力，或同时增强 8 位和 4 位算力。芯片的计算资源在设计阶段确定，而模型与量化方案在硬件部署后仍会持续演进。硬件设计周期与模型精度迁移节奏的差异，要求芯片提前配置不同精度的计算容量。单核低精度通路扩张会占用面积预算，影响可部署核心数及各精度的芯片总算力。因此，分析低精度算力增长所需的面积和功耗，可以为不同配比的硬件选择提供依据。
 
-\input{sections/06_conclusion}
+Ten-Four 研究多精度点积的通路共享~\cite{rout2026tenfourv3}。MX-Like 联合探索量化格式、模型质量和硬件成本~\cite{zhao2026mxlike}。本文固定处理器支持的格式集合，以各精度的峰值算力配比为设计变量，考察不同配比的实现方式及其硬件成本。对于由同构点积单元构成的 TensorCore，各精度的单元吞吐决定阵列的峰值配比。以点积单元为共同基础，可以在统一的架构与实现条件下比较配比变化的代价，为面积约束下的阵列配比选择提供单元级成本依据。
 
+这一设计需要兼顾多格式支持、数值精度与资源复用。不同格式的有效数位宽、指数范围和缩放粒度不同，共享数据通路需要协调乘积表示、对齐、累加与舍入。增加低精度容量时，还需要减少重复的格式处理和输出逻辑，并控制未参与通路的切换功耗。DP-Puzzle 采用可组合的 Lane--Group--DP 组织，在基础通路中复用多精度算术资源，通过统一部分和接口连接低精度专用 Group。基础组保留完整精度能力，扩展组独立增加目标精度的吞吐，并共用最终累加与输出处理。
+
+本文的主要贡献如下：
+\begin{enumerate}
+\item \textbf{资源复用的多精度点积架构。} 复用解包、乘积处理、对齐和累加通路，支持 TF32、BF16、FP16、MXFP8/6/4、NVFP4、HiF4 和 INT8。通过分层数值表示与尺度融合连接不同格式，并统一处理累加和输出舍入。
+\item \textbf{面向算力配比的组合式实现。} 在共享基础组上组合 Q、E 和 Q/E 专用 Group，实现九种算力配比。专用通路裁剪非目标格式的处理资源，共享后端减少重复硬件，按精度门控抑制非参与通路的活动。
+\item \textbf{算力增长与硬件成本的量化分析。} 通过同工况综合和门级活动功耗分析，比较原生点积长度和不同配比的面积、功耗与单位算力成本，揭示整体扩宽、单精度增配与双精度共享的硬件代价。
+\end{enumerate}
+% END REVIEW PAIR: 01_introduction.tex
+
+% ======================================================================
+% 第二章：背景与相关工作
+% ======================================================================
+% BEGIN REVIEW PAIR: 02_background.tex
+\section{背景与相关工作}
+\label{sec:background}
+
+\subsection{基于点积单元的张量计算组织}
+\label{sec:tensor_organization}
+
+矩阵乘累加 $D=C+AB$ 的每个输出对应一条沿 $K$ 维归约的点积。基于点积单元（DP）的张量阵列沿 $M/N$ 维并行生成输出，DP 内则并行处理多个乘积，经对齐和归约后共享规格化与舍入后端~\cite{lutzFusedFP84Way2024}。Ten-Four 将此类单元组织为二维阵列并集成到 GPGPU Tensor Core，展示了从融合点积到矩阵计算的实现路径~\cite{rout2026tenfourv3}。本文将这一层级的张量计算阵列称为 TensorCore。
+
+设一个 DP 在精度模式 $p$ 下，每次请求处理 $K_p$ 个乘积，启动间隔为 $\mathrm{II}_p$，则其峰值吞吐为 $K_p/\mathrm{II}_p$ MAC/cycle（1 MAC 计 2 OP）。$K_p$ 表示单次请求的原生点积长度，共享 DP 按请求选择一种精度模式。扩大 $K_p$ 增加同一输出的归约并行度；增加 $M/N$ 方向的 DP 数量则增加并行输出及其累加状态。对于各模式采用相同频率和启动间隔的同构阵列，各精度的峰值配比由单个 DP 的 $K_p$ 配比决定。因此，可以从 DP 内部的乘法通路、归约网络与累加后端出发，研究 TensorCore 的多精度算力配比及其实现成本。
+
+本文的算力配比按 16 位浮点（BF16/FP16）、8 位浮点（MXFP8）、4 位浮点（MXFP4、NVFP4、HiF4）的顺序表示，三类分别简称 H、Q、E。各模式单独运行时的峰值以 16 位算力归一化，因此 $1:2:4$ 表示 8 位和 4 位峰值分别为 16 位的两倍和四倍。后文以 MXFP8、MXFP4 分别代表 8 位和 4 位峰值，配比仅描述这三类浮点算力之间的关系。
+
+在本文的 DP 基础配置中，TF32 峰值为 16 位浮点的一半，INT8 峰值固定为其两倍，均按一次 MAC 计两次运算。增配分析以 MXFP8、MXFP4 所代表的低精度算力增长为变量，TF32、16 位浮点及 INT8 的单 DP 计算能力保持固定。
+
+\subsection{微缩放格式与点积定义}
+\label{sec:formats}
+
+BF16/FP16 以逐元素指数和有效数编码数值~\cite{burgess2019bfloat16}。微缩放格式将一组元素表示为 $x_{j,i}=X_jP_{j,i}$，其中 $X_j$ 是共享尺度，$P_{j,i}$ 是低位宽元素的解码值。OCP MXFP8/6/4 每 32 个元素共享一个 E8M0 尺度~\cite{ocpmx2023}；NVFP4 每 16 个 E2M1 元素共享一个 E4M3 尺度，并在张量层引入 FP32 缩放~\cite{nvidia2024nvfp4}；HiF4 每 64 个元素使用一个无符号 E6M2 基础尺度，并在每 8、4 个元素上分别配置一位微指数~\cite{hifloat4}。因此，同为 4 位的格式也可能需要不同的解包、尺度融合及数据传输逻辑。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fp_format.png}
+\caption{元素编码与组级缩放元数据~\cite{ocpmx2023,nvidia2024nvfp4,hifloat4}。字段标注为位宽，$g$ 为缩放组大小。}
+\label{fig:fpformats}
+\end{figure}
+
+对两路具有相同分组边界的输入，将 $L$ 项乘积划分为 $G=\lceil L/g\rceil$ 组，末组补零。依据 OCP MX 的组级点积语义，加入累加输入 $c$ 可得~\cite{ocpmx2023}
+\begin{equation}
+d=c+\sum_{j=0}^{G-1}X_j^{(A)}X_j^{(B)}
+\underbrace{\sum_{i=0}^{g-1}P_{j,i}^{(A)}P_{j,i}^{(B)}}_{q_j}.
+\label{eq:blockdot}
+\end{equation}
+其中 $q_j$ 是组内点积；HiF4 的局部微指数可计入 $P_{j,i}$，无组尺度的格式则令 $X_j^{(A)}=X_j^{(B)}=1$。完整 NVFP4 算子另行处理张量级缩放。该表示可先归约元素乘积，再融合组尺度，为分层通路共享提供算术依据。
+
+不同尺度编码也决定了不同的硬件需求。E8M0 尺度可通过指数相加融合，E4M3 和 E6M2 尺度还需要处理有效数乘法。多精度 DP 因而需要协调元素乘法、指数对齐、组内归约和尺度融合，使不同格式的部分和汇入共同的累加后端。
+
+\subsection{多精度资源复用与配比实现}
+\label{sec:datapath_sharing}
+
+\textbf{乘法与加法资源复用。} Bit Fusion 通过移位加法组合 2 位 BitBrick，实现不同位宽的整数乘法~\cite{bitfusion2018}。三星 Park 等在同一乘法器中支持一次 FP16 有效数乘法、两项 INT8 点积或四项 INT4 点积，并将各模式的局部结果送入共享加法树与累加器~\cite{parkMultimode8KMACHWutilizationaware2022}。这种组织同时复用乘积生成与后端归约资源。
+
+\textbf{多格式与整数/浮点共享。} FPnew 通过可配置格式切片支持 FP16、BF16 等格式及 SIMD FMA~\cite{mach2020fpnew}；TransDot 复用乘法部分积与可分区移位器，支持 FP16/FP8/FP4 点积~\cite{transdot2026}。Ten-Four 为 TF32、FP16/BF16、FP8 和整数点积共享归约与累加后端~\cite{rout2026tenfourv3}。MXDOTP 将 E4M3/E5M2 转换到共同内部表示，在八项点积通路中融合 MX 尺度并累加到 FP32~\cite{islamoglu2025mxdotp}。表~\ref{tab:related_features} 汇总代表性实现的格式支持与配比配置能力。
+
+% BEGIN INLINE TABLE: related_features
+% Scope: reported formats; MX element-only support is explicitly distinguished.
+\begin{table}[t]
+\centering
+\caption{精度支持与组合式配比配置能力。}
+\label{tab:related_features}
+\begingroup\footnotesize\setlength{\tabcolsep}{1pt}
+\def\Y{$\checkmark$}\def\N{$\times$}\def\E{$\triangle$}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}l*{10}{c}@{}}\toprule
+Design & TF32 & FP16 & BF16 & \shortstack{MX\\FP8} & \shortstack{MX\\FP6} & \shortstack{MX\\FP4} & INT8 & \shortstack{NV\\FP4} & HiF4 & \shortstack{Ratio\\comp.} \\\midrule
+Ten-Four~\cite{rout2026tenfourv3} & \Y & \Y & \Y & \Y & \N & \N & \Y & \N & \N & --- \\
+MXDOTP~\cite{islamoglu2025mxdotp} & \N & \N & \N & \Y & \N & \N & \N & \N & \N & --- \\
+FPnew~\cite{mach2020fpnew} & \N & \Y & \Y & \E & \N & \N & \N & \N & \N & --- \\
+TransDot~\cite{transdot2026} & \N & \Y & \N & \E & \N & \E & \N & \N & \N & --- \\
+\midrule
+DP-Puzzle & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y \\
+\bottomrule\end{tabular*}
+\par\smallskip
+\parbox{\columnwidth}{\raggedright
+$\checkmark$: supported; $\times$: absent in the reported configuration; $\triangle$: element arithmetic supported, integrated MX scaling not established; ---: not reported.
+Ratio comp.: varying throughput ratios by adding specialized low-precision Groups within a shared DP. FPnew uses SIMD FMA.}
+\endgroup
+\end{table}
+% END INLINE TABLE: related_features
+
+\textbf{累加项 $C$ 的位置。} Lutz 等针对 FP8 四路点积给出前置与后置累加两种范式：前者将 $C$ 与乘积按共同锚点对齐并融合，后者先形成缩放点积，再接入 FP32 加法器完成累加~\cite{lutzFusedFP84Way2024}。Ten-Four 也在流水前段引入 $C$，用于 FP8 及更高精度的点积~\cite{rout2026tenfourv3}。对于 FP4，较窄的元素指数范围适合先进行窄位宽组内归约，前置 FP32 的 $C$ 会引入更宽的对齐与累加需求。NVFP4 的 E4M3 组尺度还包含有效数，需要将两侧尺度的有效数乘积融入组点积；HiF4 的 E6M2 尺度也有相同需求。因此，本文将 $C$ 延迟至组尺度融合之后，再与各组部分和对齐累加，以保留低精度前端的窄通路组织。
+
+Crafton 等研究低精度格式与 MAC 架构的成本权衡~\cite{paretomac2025}，MX-Like 联合评估尺度及权重、激活格式的数值质量与硬件成本~\cite{zhao2026mxlike}。在给定格式集合后，各精度计算资源的分配进一步决定算力配比及其硬件代价。
+
+\subsection{工业界的算力配比选择与研究动机}
+\label{sec:commercial_ratios}
+\label{sec:ratio_motivation}
+
+表~\ref{tab:vendor_ratios} 给出代表性芯片的单芯片稠密矩阵峰值。相较于 B200，B300 保持 16 位和 8 位峰值吞吐，并将 4 位峰值从 9.000 提高至 13.500\,PFLOP/s。MI455X 同时提高 8 位和 4 位相对于 16 位的峰值吞吐。这些定向增强低精度能力的产品选择表明，算力配比已成为工业界 AI 芯片分配计算资源、确定产品能力的重要设计决策。
+
+\begin{table}[t]
+\centering
+\caption{代表性芯片的公开稠密矩阵峰值（PFLOP/s）。配比按 16 位归一化，规格末位舍入造成的偏差忽略。}
+\label{tab:vendor_ratios}
+\begingroup\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrl@{}}\toprule
+芯片 & 16 位 & 8 位 & 4 位 & 配比 \\\midrule
+B200 SXM~\cite{nvidiahgx} & 2.250 & 4.500 & 9.000 & $1:2:4$ \\
+MI355X~\cite{amdmi355x} & 2.517 & 5.033 & 10.066 & $1:2:4$ \\
+Ascend 950PR~\cite{huawei950} & 0.432 & 0.865 & 1.730 & $1:2:4$ \\
+B300 SXM~\cite{nvidiahgx} & 2.250 & 4.500 & 13.500 & $1:2:6$ \\
+MI455X~\cite{amdmi455x} & 5.033 & 20.133 & 40.265 & $1:4:8$ \\
+Rubin GPU~\cite{nvidiaverarubin} & 4.000 & 17.500 & 35.000 & $1:4.375:8.75$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\columnwidth}{\raggedright B200/B300 由 HGX 八芯片规格换算；Rubin 采用单 GPU 的稠密训练规格；950PR 取白皮书所列较高规格档。}
+\endgroup
+\end{table}
+
+算力配比需要面向芯片整个部署周期的计算需求。芯片需在流片前确定各精度的计算资源，模型结构与量化方法则在硬件部署后持续演进。随着模型将更多计算迁移到 8 位和 4 位格式，各精度所需的算力也会改变。这一时间差要求芯片在满足当前多精度需求的同时，提前布局低精度计算能力，为后续模型优化提供硬件基础。合理的配比有助于芯片在新应用采用低精度计算时及时承接其算力需求，因此也是面向未来应用建立产品竞争力的重要选择。
+
+这种提前布局需要明确算力增长所需的硬件投入。增加低精度乘法通路，还会改变归约网络、对齐逻辑及流水寄存器的规模；共享后端则可以分摊部分成本。在固定芯片面积下，更大的 DP 又会影响可部署的单元数量，从而改变各精度的绝对峰值算力。因此，需要在共同的实现基础上量化不同配比的面积与功耗，判断有限硬件预算能够换取多少低精度算力，以及各精度能力如何权衡。本文从 $1:2:4$ 的共享 DP 出发，通过统一部分和接口组合低精度通路，实现九种配比（表~\ref{tab:ratio9_composition}），揭示低精度增配的成本与算力收益，为面向未来应用的资源配置提供电路级依据。
+% END REVIEW PAIR: 02_background.tex
+
+% ======================================================================
+% 第三章：面向配比探索的组合式点积微架构
+% ======================================================================
+% BEGIN REVIEW PAIR: 03_architecture.tex
+\section{面向配比探索的组合式点积微架构}
+\label{sec:architecture}
+\label{sec:brick_definition}
+
+DP-Puzzle 以 H:Q:E 为 $1:2:4$ 的共享 DP 为基线，在统一的 Group 接口上组合低精度资源，形成九种配比。各配置保留相同的 TF32、16 位浮点和 INT8 能力，通过增加 Q 或 E 通路改变 MXFP8、MXFP4 的峰值算力。硬件组成在设计阶段固定，运行时按请求选择计算精度。
+
+基线采用 Lane、Group 和 DP 三层架构（图~\ref{fig:dp_architecture}）。Lane 处理元素乘法与局部规约，Group 融合尺度并形成统一部分和，DP 将各组与唯一的累加输入 $C$ 融合。低精度并行度的差异由前两层吸收，上层因此可以共享对齐、累加和 FP32 输出通路。
+
+对于固定的 $m\times n$ DP 阵列，精度 $p$ 的原生点积长度为 $K_p$，时钟频率为 $f$。在每拍接收输入且阵列充分利用时，其峰值算力为
+\begin{equation}
+\mathrm{Peak}_p=2mnK_pf\quad(\mathrm{FLOP/s}).
+\label{eq:array_peak_throughput}
+\end{equation}
+系数 2 按一次 MAC 计两次浮点运算。因而 DP 内的 $K_H:K_Q:K_E$ 直接决定同构阵列的峰值配比。
+
+表~\ref{tab:precision_families} 列出各精度通路支持的格式、定点表示和并行度记号。一个 Lane 支持 T1H2Q4E8；两个 Lane 构成 Group，四个 Group 构成 T8H16Q32E64 基线。此外，每个 Lane 支持四路 INT8 乘法，DP 支持 INT32 累加。因此，基线每拍分别处理 8 项 TF32、16 项 H、32 项 Q、64 项 E 或 32 项 INT8，满足前述固定比例。Q 通路兼容 MXFP6，E 通路中的三种 4 位格式共享相同并行度；配比分析仍以 MXFP8、MXFP4 为代表。各模式采用八级流水，每拍接收一笔独立请求。
+
+\begin{table}[t]
+\centering
+\caption{精度简称、定点格式与计算并行度记号。Q 格式采用整数位不含符号位的约定~\cite{ti2003qformat}。}
+\label{tab:precision_families}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}p{0.29\columnwidth}p{0.68\columnwidth}@{}}
+\toprule
+记号 & 含义 \\
+\midrule
+T & TF32 \\
+H & FP16、BF16 \\
+Q & MXFP8（E4M3/E5M2）、MXFP6（E2M3/E3M2）；配比以 MXFP8 峰值计 \\
+E & MXFP4、NVFP4、HiF4；配比以 MXFP4 峰值计 \\
+\midrule
+$\mathrm{Q}I.F$ & 有符号补码：$I$ 位整数（不含符号位）、$F$ 位小数，总宽度 $1+I+F$。 \\
+$\mathrm{UQ}I.F$ & 无符号定点数：$I$ 位整数、$F$ 位小数，总宽度 $I+F$；如 UQ2.26 为 28 位。 \\
+T1H2Q4E8 & T/H/Q/E 浮点模式每拍分别计算 1/2/4/8 对元素的乘积；每对含一个 A 和一个 B，模式互斥。 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{baseline_arch_singlepage.pdf}
+\caption{缩放粒度驱动的 Lane--Group--DP 划分。HiF4 每 8 个元素共享一个二级微指数，对应一个 Lane 的 8 路 E 类乘积；NVFP4 每 16 个元素共享一个尺度，因此由两个 Lane 构成一个 Group。更大的量化块向多个 Group 广播同一尺度，保持原格式的缩放粒度。}
+\label{fig:dp_architecture}
+\end{figure}
+
+\subsection{Lane：解码与算术复用}
+\label{sec:unpack_recode}
+\label{sec:full_brick}
+
+图~\ref{fig:data_unpack} 给出共享计算所需的解包表示：T/H 保留指数与有效数，Q 统一为内部 E5M3 表示，INT8 分离符号与幅值。MXFP4/NVFP4 将元素指数融入 UQ3.1 定点幅值；HiF4 将一级微指数并入 UQ2.2 幅值，保留 Lane 共享的二级微指数。E 类因此无需逐元素浮点对齐。
+
+\begin{figure}[t]
+\centering
+% 图稿待作者统一数量标签：按完整 Lane 标注时，FP16 为 2x，E 为 8x；
+% 右侧 10/16/4 位描述单个字段组，每个 Lane 包含两个字段组。
+\includegraphics[width=\columnwidth]{unpack_layout.png}
+\caption{输入格式到共享指数、有效数和符号字段的映射。Q 使用统一内部编码，E 将元素指数吸收到定点幅值中；未用字段补零，特殊值标志独立传播。}
+\label{fig:data_unpack}
+\end{figure}
+
+\textbf{乘法与规约复用。}每个 Lane 采用两套 $8\times8$、$8\times4$、$4\times8$ 和 $4\times4$ 单元。TF32/FP16 将有效数按高、低位分片，通过部分积移位相加重构 $11\times11$ 乘法；TF32 启用一套，FP16 启用两套。BF16 直接使用两套中的 $8\times8$ 单元。Q、E 则分别向每套中的两个、四个子乘法器送入独立的 4 位幅值，形成每 Lane 四项和八项乘积。INT8 在每套中使用一个 $8\times8$ 乘法器，并以两个交叉部分积组合出第二个 $8\times8$ 乘积。E 模式将八路带符号乘积两两相加为四个窄部分和，再接入各模式共享的四叶规约树。
+
+\textbf{移位器复用。}T/H/Q 乘积按小数点位置静态补零后，进入每个 Lane 的四路共享右移器。本文采用 28\,bit 无符号局部对齐窗口 UQ2.26，保留 26 位小数；有限窗口的数值行为由参考模型与 RTL 共同验证。两个 Lane 使用 Group 内共同的最大乘积指数完成对齐。E 的定点部分和与 INT8 静态落位结果旁路宽移位网络，复用后续规约树。HiF4 的二级微指数在 Lane 求和后通过小范围左移融合。
+
+\subsection{Group：尺度融合与 Anchor Recompute}
+
+\textbf{规约后尺度融合。}两个 Lane 共享尺度，Group 因而先求和并取幅值，再乘两侧尺度尾数的乘积 $\mathrm{Scale}_{\mathrm{mant}}$。NVFP4/HiF4 共用一套无符号 $14\times8$ 乘法器，处理 14 位组幅值与 8 位尺度尾数乘积。MX 的幂次尺度仅计入指数，旁路尾数乘法。
+
+\textbf{统一部分和表示。}将 Group 输出幅值记为 $\mathrm{SoP}$（sum of products），位宽及小数位数分别记为 $\mathrm{Group}_{\mathrm{mag}}$ 和 $\mathrm{Group}_{\mathrm{frac}}$；本文采用 31\,bit 幅值。$\mathrm{Anchor}$ 表示幅值最高物理位对应的指数，由局部对齐指数 $\mathrm{Anchor}_{\mathrm{lane}}$、两侧尺度的无偏指数和 $\mathrm{Scale}_{\mathrm{exp}}$ 及元素偏置 $\mathrm{Bias}$ 共同确定：
+\begin{equation}
+\begin{aligned}
+\mathrm{Anchor}={}&\mathrm{Anchor}_{\mathrm{lane}}+\mathrm{Scale}_{\mathrm{exp}}\\
+ &+\mathrm{Group}_{\mathrm{mag}}-1-\mathrm{Group}_{\mathrm{frac}}-2\mathrm{Bias}.
+\end{aligned}
+\label{eq:anchor_recompute}
+\end{equation}
+该表示的数值为 $(-1)^s\mathrm{SoP}\,2^{\mathrm{Anchor}-(\mathrm{Group}_{\mathrm{mag}}-1)}$，其中 $s$ 为独立符号位。格式相关修正可预先确定，使 Anchor Recompute 与尾数规约并行。E 的元素指数已融入幅值，局部对齐指数与元素偏置均取零；无尺度格式的尺度指数和取零。
+
+\textbf{前导零与双向移位。}Group 在尺度融合后的 SoP 上检测前导零，以原始 Anchor 减去前导零数得到最高有效位的比较指数。有限乘积或组幅值为零时，参与掩码将其排除于相应的指数 MAX，避免零项抬高对齐基准；流水请求仍保持有效。$C$ 在该级解包，保留指数坐标而不进行前导零检测；其非正规数比较指数是最高有效位指数的上界。令 $\mathrm{Exp}_{\mathrm{max}}$ 为 Group 与 $C$ 中有效源的最大比较指数，$\Delta=\mathrm{Anchor}-\mathrm{Exp}_{\mathrm{max}}$。令 $W$ 为全局无符号幅值窗口的位宽，将 SoP 低位补零至 $W$ 位，记为 $\mathrm{SoP}_{\mathrm{pad}}$，则对齐结果为
+\begin{equation}
+\mathrm{SoP}_{\mathrm{align}}=
+\begin{cases}
+0, & |\Delta|\ge W,\\
+\mathrm{SoP}_{\mathrm{pad}}\ll\Delta, & 0\le\Delta<W,\\
+\mathrm{SoP}_{\mathrm{pad}}\gg(-\Delta), & -W<\Delta<0.
+\end{cases}
+\label{eq:bidirectional_alignment}
+\end{equation}
+其中 $\ll$ 与 $\gg$ 分别表示 $W$ 位逻辑左移与右移；移位量达到窗口位宽时幅值清零。有效非零 Group 的左移量以前导零数为上限，保留高位有效位。以原始 Anchor 确定净移位量，将前导零规格化与全局对齐合并为一次移位。
+
+\subsection{DP：共享累加与整数旁路}
+
+DP 在组规约与尺度融合之后引入 $C$。这样，E 类乘积先在窄定点通路内求和，组尺度仅作用于该组点积；完成缩放的部分和再与 FP32 的 $C$ 共同对齐。基线包含四个 Group 和一个 $C$，所有浮点模式共用一套最终规格化与舍入通路。
+
+各 Group 与 $C$ 在 39\,bit 无符号窗口内对齐，恢复符号后经 4:2、3:2 压缩及一次进位传播加法完成融合累加。中间部分和保持扩展定点表示，右移向零截断。最终 FP32 输出采用最近偶数舍入。INT8/INT32 旁路浮点对齐及输出规格化舍入，复用上述累加通路。
+
+有效位逐拍传递，数据寄存器仅在本级存在有效请求且相应精度参与时更新；未参与通路在指数比较、数值规约及特殊值传播中分别屏蔽。门控控制随请求经过流水，避免相邻不同精度请求相互干扰。L8/II=1 描述独立请求的延迟与吞吐；同一输出跨请求反馈 $C$ 的依赖由上层调度处理。
+
+\subsection{专用化与 Group 组合}
+\label{sec:specialized_midgroups}
+
+专用化将增配资源限制在目标精度需要的解包、乘法、对齐和归约逻辑。E 侧利用窄数值范围缩小整个局部通路，Q 侧保留浮点指数对齐，Q/E 则在两者之间复用乘法器和规约树。三类 Group 在同一流水边界输出统一的幅值、指数和状态，接入公共 DP 后端。
+
+\textbf{E 专用 Lane：定点解包与窄规约。} E8 Lane 仅保留 MXFP4/NVFP4/HiF4。MXFP4/NVFP4 解码为 UQ3.1 幅值，HiF4 在融合一级微指数后表示为 UQ2.2，均由 4 位幅值和独立符号组成。八个 $4\times4$ 乘法器并行生成乘积，恢复符号后先两两相加，寄存四个 10 位部分和，再经平衡树归约。MXFP4/NVFP4 的和低位补两零，将小数位由两位统一为四位；HiF4 则在 Lane 和上左移两侧二级微指数之和，移位量为 0--2。两类结果均在 14 位有符号 Q9.4 容器中保留完整局部和。元素指数由定点映射吸收，因此该通路省去跨 Lane 指数比较与逐元素宽移位器。
+
+\textbf{E 专用 Group：尺度融合与接口适配。} 两个 E8 Lane 合并为 E16 Group，得到 15 位有符号 Q10.4 组和，再分离符号与 14 位幅值。NVFP4/HiF4 将两侧尺度有效数预乘为 8 位系数，由一个 $14\times8$ 乘法器作用于组幅值，生成 22 位结果。MXFP4 旁路有效数乘法，将 14 位幅值低补八零，尺度仅融入 Anchor。两条路径均采用 22 位幅值容器，各格式的 Anchor 反映其小数点位置；前导零检测仅覆盖这 22 位，输出再低补零至公共 31 位接口。对非零结果，低位补零保持前导零数不变，因而可以沿用相同的比较指数。专用计算与寄存在内部保持窄位宽，公共接口负责连接后端。
+
+\textbf{Q 专用设计。} Q4 Lane 将 MXFP8/6 统一为内部 E5M3 表示，使用四个 $4\times4$ 乘法器和相应的 5 位元素指数通路。两个 Lane 共用最大乘积指数，各乘积在 28 位幅值窗口中对齐后归约，构成 Q8 Group。E8M0 尺度仅需指数相加，因此可以删除 E 类尺度有效数乘法、HiF4 微指数处理及 T/H/INT8 的乘积重构。Q 仍保留宽对齐与归约，以覆盖不同元素指数。
+
+\textbf{Q/E 共享设计。} Q4E8 Lane 使用八个 $4\times4$ 乘法器，Q 模式启用其中四个，E 模式启用全部八个。Q 乘积经指数对齐，E 乘积则先两两相加并旁路宽移位，两者汇入同一四叶规约树。HiF4 的二级微指数在该树之后融合。两个 Lane 构成 Q8E16 Group，共享组归约、尺度处理与输出接口；前导零检测保留 31 位以覆盖 Q 的完整幅值。Q/E 组合因此复用乘法和归约资源，E 专用组则进一步缩窄内部加法与寄存。未参与模式的乘法器、指数通路和移位器通过请求对应的使能进行输入隔离与寄存门控。
+
+\subsection{DP 内算力配比配置}
+\label{sec:expansion}
+
+以四个多精度 Group 为固定基础，设新增 Q8、E16、Q8E16 Group 数分别为 $g_Q,g_E,g_{QE}$，则
+\begin{equation}
+\begin{aligned}
+K_H&=16,\\
+K_Q&=32+8(g_Q+g_{QE}),\\
+K_E&=64+16(g_E+g_{QE}).
+\end{aligned}
+\label{eq:group_capacity}
+\end{equation}
+其中 $K_Q$、$K_E$ 分别以 MXFP8、MXFP4 模式计量。TF32 与 INT8 能力仍由基础组提供，分别固定为每拍 8 项和 32 项。表~\ref{tab:ratio9_composition} 给出九种配比；新增 Group 处理同一输出的额外 K 片段，尺度按原格式的量化块边界广播，$C$ 始终只加入一次。
+
+\begin{table}[t]
+\centering
+\caption{九种配比的 Group 装配。所有配置保留四个基础 Group。}
+\label{tab:ratio9_composition}
+\footnotesize
+\begin{tabular}{@{}lrrrc@{}}\toprule
+H:Q:E & $g_Q$ & $g_E$ & $g_{QE}$ & $K_H/K_Q/K_E$ \\\midrule
+$1:2:4$ & 0 & 0 & 0 & 16/32/64 \\
+$1:2:6$ & 0 & 2 & 0 & 16/32/96 \\
+$1:2:8$ & 0 & 4 & 0 & 16/32/128 \\
+$1:4:4$ & 4 & 0 & 0 & 16/64/64 \\
+$1:4:8$ & 0 & 0 & 4 & 16/64/128 \\
+$1:2:12$ & 0 & 8 & 0 & 16/32/192 \\
+$1:2:16$ & 0 & 12 & 0 & 16/32/256 \\
+$1:6:12$ & 0 & 0 & 8 & 16/96/192 \\
+$1:8:16$ & 0 & 0 & 12 & 16/128/256 \\
+\bottomrule\end{tabular}
+\end{table}
+
+令 $G=4+g_Q+g_E+g_{QE}$。每个支持 Q 的 Group 包含两个 Lane，每个 Lane 四路局部右移器；每个 Group 与唯一的 $C$ 各占一路全局幅值对齐。因此，按功能实例计，
+\begin{equation}
+\begin{aligned}
+N_{\mathrm{local}}&=8(4+g_Q+g_{QE}),\\
+N_{\mathrm{global}}&=G+1.
+\end{aligned}
+\label{eq:shifter_count}
+\end{equation}
+在全局无符号幅值窗口位宽为 $W$ 时，累加结果的保留位宽为
+\begin{equation}
+W_{\mathrm{sum}}=W+1+\left\lceil\log_2(G+1)\right\rceil.
+\label{eq:expanded_sum_width}
+\end{equation}
+其中 $W=39$，$W+1$ 包含符号位。基础四组先经 4:2 压缩，再与 $C$ 经 3:2 压缩得到两行。对本设计使用的偶数扩展组数 $g=G-4\ge2$，扩展支路压成两行所需的 4:2 压缩器数量为 $(g-2)/2$，再用一个 4:2 合并基础与扩展两行；基础和扩展结果经双行选择后共用唯一 CPA。该结构随组数增加规约资源，保持最终进位传播和舍入各一次。
+
+Q、E、QE 扩展分别仅在 Q、E、Q/E 模式参与。逐请求参与位控制寄存更新、MAX 候选、对齐叶子和两行结果选择；非参与项对特殊值归约贡献零，对全负零判定贡献逻辑真。所有配置均保持八拍延迟和每拍接收一笔独立请求的吞吐。
+% END REVIEW PAIR: 03_architecture.tex
+
+% ======================================================================
+% 第四章：硬件评估与配比分析
+% ======================================================================
+% BEGIN REVIEW PAIR: 04_evaluation.tex
+\section{硬件评估与配比分析}
+\label{sec:evaluation}
+\label{sec:eval_setup}
+
+我们在 N12 TT、0.7\,V、85$^\circ$C、1\,GHz 下评估各 DP，统一采用八级流水、每周期发射和集成时钟门控。面积为 Design Compiler 综合后的标准单元面积。功耗以 Qwen3-8B 首层 MLP 下投影数据驱动门级仿真，由 SAIF 活动统计得到 BF16、MXFP8 E4M3 和 MXFP4 E2M1 三种模式的动态、漏电与总功耗，均对应时钟树综合和布线前的实现。下文以总功耗计算能效，一个 MAC 计为两个浮点操作。对面积 $a$、模式 $p$ 的每周期 MAC 数 $K_p$ 和总功耗 $P_p$，峰值面效与每 MAC 能耗分别为 $2K_pf/a$ 和 $P_p/(K_pf)$。
+
+\subsection{基线内部的面积构成}
+
+图~\ref{fig:baseline_area} 给出 $1:2:4$ 基线 T8H16Q32E64 的功能面积拆解。总面积为 16\,165.12\,$\mu$m$^2$，其中乘法占 24.15\%，加法与累加占 21.84\%，移位与对齐占 17.07\%，三者合计 63.06\%。乘法是最大的单项，但加法、累加和对齐合计占 38.91\%，其成本高于乘法本身。低精度扩展因此需要同时控制乘积生成、部分和位宽和对齐网络的开销。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{v19_six/v19_dp_top_area_functions.png}
+\caption{$1:2:4$ 基线的综合面积按功能分类。乘法、加法与累加、移位与对齐合计占 63.06\%。}
+\label{fig:baseline_area}
+\end{figure}
+
+数据解包和指数处理分别占 16.02\% 和 11.19\%，反映了统一通路适配多种编码与动态范围的成本。规格化与舍入占 3.04\%。这些分布支持分层共享的设计：基础组承担完整格式支持，低精度专用组裁剪不需要的解包、指数与对齐逻辑，多个组共用最终累加和 FP32 输出。
+
+\subsection{原生点积长度与规模选择}
+\label{sec:dimk}
+
+为区分整体规模与相对配比的影响，我们先固定 H:Q:E 为 $1:2:4$，将 BF16/FP16 的原生点积长度 $\mathrm{dimK}$ 设为 4、8、16 和 32，对应 1、2、4 和 8 个基础 Group。MXFP8 和 MXFP4 的原生长度分别为 $2\mathrm{dimK}$ 和 $4\mathrm{dimK}$。表~\ref{tab:dimk_costs} 汇总四档综合面积和十二个功耗测点；三种精度下的漏电占总功耗的 0.89\%--1.38\%，成本变化主要来自动态功耗。
+
+% BEGIN INLINE TABLE: dimk_costs
+% Source: paper/data/dimk/{area_raw,power_raw}.csv; reported total power.
+\begin{table}[t]
+\centering
+\caption{固定 $1:2:4$ 配比下的 dimK 规模比较。面积单位为 $10^3\,\mu$m$^2$，功耗为含动态与漏电的总功耗，单位为 mW。}
+\label{tab:dimk_costs}
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}crrrr@{}}\toprule
+dimK & Area & BF16 & MXFP8 & MXFP4 \\
+\midrule
+4  & 4.639  & 4.684  & 4.847  & 3.658 \\
+8  & 8.454  & 8.215  & 8.555  & 6.177 \\
+16 & 16.165 & 15.328 & 16.002 & 11.197 \\
+32 & 31.930 & 29.878 & 31.446 & 21.604 \\
+\bottomrule
+\end{tabular*}\endgroup
+\end{table}
+% END INLINE TABLE: dimk_costs
+
+当 $\mathrm{dimK}$ 按 $4\!\rightarrow\!8\!\rightarrow\!16\!\rightarrow\!32$ 翻倍时，各精度的峰值算力均翻倍，峰值面效的增幅依次降至 9.75\%、4.59\% 和 1.25\%。最后一个区间的面积增至 1.975 倍，BF16、MXFP8 和 MXFP4 的每 MAC 能耗仅分别下降 2.54\%、1.74\% 和 3.52\%。
+
+这一趋势来自共享逻辑摊销与归约网络扩张的共同作用。四档设计中的 C 解包与 FP32 输出面积合计约为 355--411\,$\mu$m$^2$，其摊销收益随单元增大而减弱。从 $\mathrm{dimK}=16$ 增至 32 时，基础 Group 总面积由 13\,962.83 增至 27\,905.02\,$\mu$m$^2$，接近翻倍；全局对齐面积则由 1\,129.84 增至 2\,589.22\,$\mu$m$^2$，达到 2.29 倍。更多组部分和需要更多对齐移位器和更大的归约网络，使新增面积逐渐接近算力增量。
+
+\textbf{Insight 1：整体扩宽 DP 的规模收益趋缓。} 在这四档设计中，$\mathrm{dimK}=16$ 之后继续翻倍仅带来 1.25\% 的面效提升和 1.74\%--3.52\% 的每 MAC 能耗下降。因此，后续以 $\mathrm{dimK}=16$ 的 T8H16Q32E64 为共同基线，固定 H 类容量，通过专用组增加 Q/E 算力。
+
+\subsection{基线与已有设计的比较}
+\label{sec:related_ppa}
+
+表~\ref{tab:related_dp} 比较基线与 Ten-Four、MXDOTP、FPnew 和 TransDot。表中保留各工作的原始实现条件，并沿用 DeepScaleTool 工艺代理换算得到效率指标。DP-Puzzle 的 BF16、MXFP8 和 MXFP4 能效分别为 2.088、4.000 和 11.432\,TFLOP/s/W，面效分别为 1.980、3.959 和 7.918\,TFLOP/s/mm$^2$。
+
+% BEGIN INLINE TABLE: related_ppa
+% Sources and conversions: references/notes/dp_comparison.md.
+\begin{table*}[t]
+\centering
+\caption{基线与已有设计的实现条件及工艺归一化效率。}
+\label{tab:related_dp}
+\begingroup\footnotesize\setlength{\tabcolsep}{2pt}
+\def\Eff#1{\begin{tabular}{@{}lr@{}}#1\end{tabular}}
+% BEGIN GENERATED DP AREA CELLS
+\def\DPAreas{16\,165.12}
+% END GENERATED DP AREA CELLS
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l*{5}{c}@{}}\toprule
+Metric & Ten-Four~\cite{rout2026tenfourv3} & MXDOTP~\cite{islamoglu2025mxdotp} & FPnew~\cite{mach2020fpnew} & TransDot~\cite{transdot2026} & DP-Puzzle \\
+\midrule
+Structure & Fused DP & MX DP & SIMD FMA & FMA / DP & MX DP \\
+Evaluation & Synthesis & Post-layout & Silicon & Post-layout & Synthesis \\
+Technology (nm) & 7 & 12 & 22 & 12 & 12 \\
+Voltage (V) & 0.7 & 0.8 & 0.8 & 0.8 & 0.7 \\
+Frequency (GHz) & 1.58 & 1.09 & 0.923 & 1.0 & 1.0 \\
+Area ($\mu$m$^2$) & 2400 / 4650 & 3150 & 49\,000 & --- & \DPAreas \\
+Accumulation & FP32/INT32 & FP32 & Per format & FP32 & FP32/INT32 \\
+\midrule
+% BEGIN GENERATED EFFICIENCY ROWS
+% Generated by paper/data/process_normalization/normalize_table.py.
+\shortstack[l]{Energy efficiency\\(TFLOP/s/W)} & --- & \Eff{MXFP8 & 2.035} & \Eff{FP16 & 0.786\\BF16 & 0.919\\FP8 & 1.966} & \Eff{FP16 & 0.556\\FP8 & 1.190\\FP4 & 2.439} & \Eff{BF16 & 2.088\\MXFP8 & 4.000\\MXFP4 & 11.432} \\
+\midrule
+\shortstack[l]{Area efficiency\\(TFLOP/s/mm$^2$)} & \Eff{BF16 & 0.638 / 0.658\\MXFP8 & 1.275 / 1.316} & \Eff{MXFP8 & 5.524} & \Eff{FP16 & 0.430\\BF16 & 0.430\\FP8 & 0.860} & --- & \Eff{BF16 & 1.980\\MXFP8 & 3.959\\MXFP4 & 7.918} \\
+% END GENERATED EFFICIENCY ROWS
+\bottomrule\end{tabular*}
+\par\smallskip
+\parbox{\textwidth}{\raggedright 实现条件保留原始工艺数据；效率使用 DeepScaleTool~\cite{sarangi2021deepscaletool} 转换，非 12\,nm 来源以 14\,nm 代理目标工艺，原生 12\,nm 结果不变。Ten-Four 为全格式 Q8/Q16 两种配置；DP-Puzzle 为 $1:2:4$。--- 表示未报告。}
+\endgroup
+\end{table*}
+% END INLINE TABLE: related_ppa
+
+在表中工艺代理口径下，基线的 BF16 和 MXFP8 面效均为 Ten-Four 两种全格式配置的 3.01--3.10 倍。相较 FPnew，基线 BF16 能效由 0.919 提高至 2.088\,TFLOP/s/W，面效由 0.430 提高至 1.980\,TFLOP/s/mm$^2$，体现了多项点积共享累加与输出处理的效率。TransDot 的 FP4 点积能效为 2.439\,TFLOP/s/W；本文支持组尺度的 MXFP4 模式达到 11.432\,TFLOP/s/W。
+
+MXDOTP 专注于 MXFP8 点积，其面效为 5.524\,TFLOP/s/mm$^2$，高于基线的 3.959；基线的 MXFP8 能效则为其 1.97 倍，并在同一单元中支持高精度及多种 4 位格式。这一比较体现了专用格式密度与多格式共享能力之间的取舍。基线在保留完整精度支持的同时提供较高能效，为进一步增加低精度容量提供了基础。
+
+\subsection{九种配比的面积与功耗代价}
+\label{sec:lowp_costs}
+
+\textbf{面积与算力增长。} 图~\ref{fig:ratio9_area} 展示九种配比的单 DP 面积。各配置保留相同的 T8/H16/INT8 基础能力，以 Q、E 或 QE 专用组增加低精度容量。E 单独增配的 $1:2:6$、$1:2:8$、$1:2:12$ 和 $1:2:16$ 将 E 峰值提高至基线的 1.5、2、3 和 4 倍，面积仅分别增至 1.17、1.34、1.65 和 1.84 倍。对应 E 模式面效提升为 28.54\%、49.70\%、82.18\% 和 117.76\%。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{dp_ratio_area.pdf}
+\caption{九种 H:Q:E 配比的单 DP 综合面积，以 $1:2:4$ 的 16\,165.12\,$\mu$m$^2$ 为基准归一化。}
+\label{fig:ratio9_area}
+\end{figure*}
+
+Q 单独增配的 $1:4:4$ 将 Q 峰值翻倍，面积增加 48.56\%，高于 E 峰值翻倍时的 33.60\%。这一差别与专用通路结构相符：E 组采用窄定点归约，Q 组保留逐乘积指数处理和较宽的对齐通路。QE 扩展的 $1:4:8$、$1:6:12$ 和 $1:8:16$ 同时将 Q/E 峰值提高至 2、3 和 4 倍，面积分别为基线的 1.68、2.37 和 2.90 倍，两种模式的面效均提高 18.90\%、26.84\% 和 37.79\%。
+
+\textbf{Insight 2：配比增量的面积成本取决于所需通路。} E 专用化以更小面积增加单一精度容量，QE 共享则摊薄双精度支持的成本。例如，$1:4:8$ 相比 $1:4:4$ 仅增加 13.22\% 面积即可将 E 峰值翻倍；相比 $1:2:8$，则需增加 25.91\% 面积来将 Q 峰值翻倍。选择配比需要区分新增容量属于哪一种精度，以及新增组能够复用哪些算术资源。
+
+\textbf{总功耗与每 MAC 能耗。} 图~\ref{fig:ratio9_power} 汇总九种配置的 27 个总功耗测点。正文的增幅均相对同精度基线计算。E 单独增配时，MXFP4 总功耗由基线的 11.20\,mW 依次增至 14.42、17.59、23.46 和 29.38\,mW，增幅为 28.77\%、57.14\%、109.56\% 和 162.42\%，均低于对应吞吐增幅。$1:2:16$ 的每 MAC 能耗由 0.175 降至 0.115\,pJ，下降 34.40\%；其 BF16 和 MXFP8 功耗增幅均低于 5\%。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{dp_ratio_power.pdf}
+\caption{九种配比在 BF16、MXFP8 E4M3 和 MXFP4 E2M1 下的单 DP 总功耗。柱高及柱顶数值为 mW；图内倍率统一以 $1:2:4$ 的 BF16 功耗 15.328\,mW 为分母。正文的逐精度增幅使用各自的同精度基线。}
+\label{fig:ratio9_power}
+\end{figure*}
+
+Q 单独增配的 $1:4:4$ 在吞吐翻倍时，MXFP8 功耗增加 68.16\%，每 MAC 能耗下降 15.92\%。QE 扩展从 $1:4:8$ 增至 $1:6:12$ 和 $1:8:16$ 时，MXFP8 功耗分别为 28.79、41.35 和 52.85\,mW，MXFP4 功耗分别为 20.56、29.75 和 38.91\,mW。最大配置的 Q/E 峰值均为基线的 4 倍，而功耗为 3.30 和 3.47 倍，每 MAC 能耗分别下降 17.43\% 和 13.13\%。九种配置的 BF16 功耗仅在 15.33--16.29\,mW 之间变化，最大增幅为 6.26\%，说明按精度门控能够抑制扩展组在非参与模式下的切换开销。
+
+\textbf{Insight 3：双精度共享容量与单精度活动成本需要共同权衡。} 在相同 E 峰值下，$1:2:8$ 的 MXFP4 功耗为 17.59\,mW，低于 $1:4:8$ 的 20.56\,mW；在相同 Q 峰值下，$1:4:4$ 的 MXFP8 功耗为 26.91\,mW，低于 $1:4:8$ 的 28.79\,mW。单精度专用组适合集中增加目标精度的容量，QE 组则以更高活动成本提供两种精度的共享容量。二者均可降低目标模式的单位计算成本，但对应不同的面积和功耗投入。
+% END REVIEW PAIR: 04_evaluation.tex
+
+% ======================================================================
+% 第五章：结论
+% ======================================================================
+% BEGIN REVIEW PAIR: 06_conclusion.tex
+\section{结论}
+\label{sec:conclusion}
+
+DP-Puzzle 以共享基础通路和 Q/E/QE 专用组支持多种浮点格式，并通过统一部分和接口实现九种算力配比。综合与活动功耗分析表明，整体增大点积长度的规模收益趋缓，而针对目标精度增配可使算力增长快于面积和功耗增长。相对 $1:2:4$ 基线，$1:2:16$ 以 83.68\% 的面积增量提供四倍 MXFP4 峰值，每 MAC 能耗下降 34.40\%；$1:8:16$ 以 2.90 倍面积提供四倍 Q/E 峰值。专用组与共享组具有不同的成本特征，为多精度算力配比选择提供了电路实现依据。
+% END REVIEW PAIR: 06_conclusion.tex
+
+% ======================================================================
+% AI 使用说明
+% ======================================================================
 \section*{Content Generated by AI}
 本研究使用 OpenAI Codex 辅助 EDA 脚本生成、源码与微架构说明梳理，以及实验建模、数据分析、图表脚本和全文结构与文字草稿的整理。作者对采用的脚本、结果及全部论述承担责任。
 
 
 
+% ======================================================================
+% 参考文献
+% ======================================================================
 \clearpage
 \setcounter{DACreferencepage}{\value{page}}
 \ifnum\value{DACreferencepage}>7\relax

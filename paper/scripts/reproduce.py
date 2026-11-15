@@ -85,7 +85,7 @@ def run(config_path, output):
     other = baseline_area-hardware[0]['area']
     for d in designs:
         assert d['count']*d['area'] <= budget+1e-10 < (d['count']+1)*d['area']
-    out = output/'data/results'; figures = output/'figures'; tables = output/'tables'
+    out = output/'data/results'; figures = output/'figures'; tables = output/'build/legacy-tables'
     for folder in (out, figures, tables): folder.mkdir(parents=True, exist_ok=True)
     hw_rows = []
     for h, d, c, raw_h in zip(hardware, designs, continuous, raw):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check structural parity of the English master and Chinese review chapters.
+"""Check paired sections of the inline Chinese and English manuscripts.
 
 This does not assess translation quality or silently synchronize either text.
 It checks paired headings, labels, source references and citations, display
@@ -7,6 +7,7 @@ equations, table data, and figure sources to catch structural and numerical drif
 """
 
 from collections import Counter
+import argparse
 from pathlib import Path
 import re
 
@@ -14,12 +15,17 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def expand_tables(text):
-    return re.sub(
-        r"\\input\{(tables/[^}]+)\}",
-        lambda match: (ROOT / match[1]).read_text(),
-        text,
+def review_pairs(text, language, errors):
+    pairs = re.findall(
+        r"^% BEGIN REVIEW PAIR: ([^\n]+)\n(.*?)^% END REVIEW PAIR: \1$",
+        text, re.S | re.M,
     )
+    names = [name for name, _ in pairs]
+    begins = re.findall(r"^% BEGIN REVIEW PAIR: (.+)$", text, re.M)
+    ends = re.findall(r"^% END REVIEW PAIR: (.+)$", text, re.M)
+    if not names or len(names) != len(set(names)) or names != begins or names != ends:
+        errors.append(f"{language}: missing, duplicated, or unbalanced review-pair markers")
+    return pairs
 
 
 def normalized(text):
@@ -86,20 +92,31 @@ def signatures(text):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--section", action="append", default=[], metavar="PAIR",
+                        help="Check one review pair, e.g. 02_background; may be repeated")
+    args = parser.parse_args()
+    chinese = (ROOT / "main.tex").read_text()
     english = (ROOT / "dp_puzzle.tex").read_text()
     errors = []
     if re.search(r"[\u4e00-\u9fff]", english):
         errors.append("English master contains Chinese characters")
-    if re.search(r"\\(?:input|include)\{", english):
-        errors.append("English chapters and table bodies must remain inline")
-    pairs = re.findall(
-        r"% BEGIN REVIEW PAIR: ([^\n]+)\n(.*?)% END REVIEW PAIR: \1", english, re.S
-    )
-    expected = sorted(path.name for path in (ROOT / "sections").glob("*.tex"))
-    if [name for name, _ in pairs] != expected:
-        errors.append("Missing, duplicated, or reordered review-pair markers")
-    for name, en_text in pairs:
-        zh_text = expand_tables((ROOT / "sections" / name).read_text())
+    for language, text in (("Chinese", chinese), ("English", english)):
+        if re.search(r"\\(?:input|include)\{", text):
+            errors.append(f"{language} chapters and table bodies must remain inline")
+    zh_pairs = review_pairs(chinese, "Chinese", errors)
+    en_pairs = review_pairs(english, "English", errors)
+    zh_by_name, en_by_name = dict(zh_pairs), dict(en_pairs)
+    selected = [name if name.endswith(".tex") else name + ".tex" for name in args.section]
+    if not selected:
+        selected = list(zh_by_name)
+        if list(en_by_name) != selected:
+            errors.append("Chinese and English review-pair order or membership differs")
+    for name in selected:
+        if name not in zh_by_name or name not in en_by_name:
+            errors.append(f"{name}: review pair is missing from one manuscript")
+            continue
+        zh_text, en_text = zh_by_name[name], en_by_name[name]
         en_sig, zh_sig = signatures(en_text), signatures(zh_text)
         for field, en_value in en_sig.items():
             zh_value = zh_sig[field]
@@ -111,7 +128,7 @@ def main():
                 errors.append(f"{name}: {field} differ")
     if errors:
         raise SystemExit("Bilingual check failed:\n" + "\n".join(errors))
-    print(f"PASS: {len(pairs)} review pairs; headings, labels, source references and citations, "
+    print(f"PASS: {len(selected)} review pairs; headings, labels, source references and citations, "
           "display equations, table data, and figure sources agree.")
     print("Prose meaning and inline numerical claims still require editorial review.")
 

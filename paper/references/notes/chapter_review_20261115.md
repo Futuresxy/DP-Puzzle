@@ -1,5 +1,7 @@
 # 按章节审阅的微架构改写
 
+2026-11-15 单文件迁移：当前内容统一维护于 `paper/main.tex`，本记录中的历史 `sections/`、`tables/` 和审阅构建目录已撤下；当前 PDF 为 `paper/build/main.pdf`。本轮仅合并和清理，后续从第二章开始由作者逐章修改并同步英文。迁移与验证见 [单文件记录](single_source_20261115.md)。
+
 ## 基线与审阅范围
 
 作者要求回到 `paper/dp-microarchitecture` 创建点。分支 reflog 确认创建提交为 `f61eaf3`；`0594f56` 已将受版本控制的 `paper/` 完整恢复到该提交。此前重构保留在 `80e9400`、`d7f4892` 的历史中。作者原有九配比图宽 `0.8\columnwidth` 保留为未提交修改，硬件、规格、RTL 和 EDA 工作区不变。

@@ -100,7 +100,7 @@ def main():
     for metric, heading, unit in [('energy','Energy efficiency','TFLOP/s/W'),('area','Area efficiency','TFLOP/s/mm$^2$')]:
         output.append(r'\shortstack[l]{'+heading+r'\\('+unit+r')}'+' & '+' & '.join(cells[metric])+r' \\')
         if metric=='energy': output.append(r'\midrule')
-    table = ROOT/'paper/tables/related_ppa.tex'
+    table = ROOT/'paper/main.tex'
     text = table.read_text()
     shown_areas = [profile_areas[PROFILES.index(profile)] for profile in DISPLAY_PROFILES]
     text = replace_block(text, 'DP AREA CELLS', [r'\def\DPAreas{' + ' & '.join(shown_areas) + '}'])

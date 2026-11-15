@@ -76,7 +76,9 @@ def render_table(evidence):
                   else f"{record['power_total_mw'][mode]:.2f}" for mode in MODES]
         lines.append(" & ".join(["$" + record["ratio"] + "$", area, ratio, *powers]) + r" \\")
     lines.append(r"\bottomrule\end{tabular}")
-    (PAPER / "tables/ratio9_costs.tex").write_text("\n".join(lines) + "\n")
+    output = PAPER / "build/legacy-tables/ratio9_costs.tex"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(lines) + "\n")
     for ratio in ("1:2:8", "1:2:16", "1:4:4"):
         r = records[ratio]
         print(ratio, "area", r["area_ratio"], "H/Q/E power ratios",

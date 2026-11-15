@@ -7,6 +7,6 @@ pdf:
 watch:
 	latexmk -pvc -view=none -xelatex -synctex=1 -interaction=nonstopmode -halt-on-error -file-line-error dp_puzzle.tex
 check:
-	$(PYTHON) scripts/check_bilingual.py
+	$(PYTHON) scripts/check_bilingual.py $(if $(SECTION),--section $(SECTION))
 clean:
 	latexmk -c dp_puzzle.tex

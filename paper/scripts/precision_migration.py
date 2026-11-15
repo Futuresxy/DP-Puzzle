@@ -192,7 +192,7 @@ def draw_zoom(points, deployment, output):
 def run(deployment_path, output):
     deployment = json.loads(deployment_path.read_text())
     points, evaluations = evaluate_migration(deployment)
-    data, figures, tables = output/RESULTS, output/"figures", output/"tables"
+    data, figures, tables = output/RESULTS, output/"figures", output/"build/legacy-tables"
     for folder in (data, figures, tables):
         folder.mkdir(parents=True, exist_ok=True)
     write_csv(data/"precision_migration_points.csv", points)

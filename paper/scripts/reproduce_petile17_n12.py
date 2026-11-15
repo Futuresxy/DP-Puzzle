@@ -68,7 +68,7 @@ def run(config_path, area_path, output):
         for row, d, c in zip(areas, integer, continuous)
     ]
     results = output / "data/results/petile17_n12"
-    tables = output / "tables"
+    tables = output / "build/legacy-tables"
     results.mkdir(parents=True, exist_ok=True)
     tables.mkdir(parents=True, exist_ok=True)
     input_paths = [config_path, area_path]

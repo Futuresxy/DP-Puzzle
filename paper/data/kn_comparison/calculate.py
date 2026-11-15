@@ -60,7 +60,9 @@ def main():
         cells += ['{:.3f}/{:.3f}'.format(row['power_k_'+m+'_mw'], row['power_n_'+m+'_mw']) for m,_ in FORMATS]
         lines.append(' & '.join(cells) + r' \\')
     lines += [r'\bottomrule', r'\end{tabular*}\endgroup', r'\end{table}']
-    (ROOT / 'paper/tables/kn_costs.tex').write_text('\n'.join(lines)+'\n')
+    output = ROOT / 'paper/build/legacy-tables/kn_costs.tex'
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text('\n'.join(lines)+'\n')
     for row in rows:
         print(row['ratio'], 'area saving %', round(row['area_k_saving_pct'], 3),
               'power saving H/Q/E %', [round(row['power_k_'+m+'_saving_pct'],3) for m,_ in FORMATS])
