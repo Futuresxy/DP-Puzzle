@@ -48,7 +48,7 @@ make -C paper -f Makefile.en check PYTHON=python3.11
 
 - `figures/`：保留作者已有图片。所有绘图由作者控制，不自动新画、重绘或转换；图注在 `main.tex` 编辑。
 - `references/references.bib`：统一书目，保留外部 BibTeX 资源。
-- 参考文献使用 IEEEtran：正式论文保留出版信息，标准、数据手册与报告按类型呈现；原始 URL/DOI 留在 BibTeX，网页条目显示在线地址。中文末页使用 `\IEEEtriggeratref{15}` 平衡双栏，增删引用后检查其位置。
+- 参考文献使用原版 IEEEtran，保留标准作者缩写及会议/期刊简称。正式论文显示卷期、页码和 DOI；IEEEtran 1.14 不直接读取 `doi`，因此 `note` 同步输出可点击 DOI，原字段继续保留。作者稿链接保存在 `archiveurl`。规范、手册、报告和网页通过 `url` 原生显示在线地址，`CTLuse_url=yes`；预印本保留年份、arXiv 编号和链接，不补造卷期。中文末页使用 `\IEEEtriggeratref{15}` 平衡双栏，增删引用后检查其位置。不得为了压缩篇幅隐藏必要的出版信息。
 - `data/dimk/`：四档原生点积长度的原始面积、十二个功耗点及复算脚本。
 - `data/DP_area_power/dp_latest_area_power_20261112.csv`：九配比分析采用其中 H16 的 27 个功耗点。
 - `data/process_normalization/`：比较表的原始输入、工艺代理结果及归一化脚本。显式运行 `normalize_table.py` 只更新 `main.tex` 中两处生成数值块，不生成独立表格文件。
@@ -59,3 +59,5 @@ make -C paper -f Makefile.en check PYTHON=python3.11
 [逐章审阅记录](references/notes/chapter_review_20261115.md) · [单文件迁移记录](references/notes/single_source_20261115.md) · [比较数据来源](references/notes/dp_comparison.md)
 
 [背景与实现论据补充、书目整理](references/notes/background_evidence_20261115.md)
+
+[IEEE 引用完整性复核与修正](references/notes/ieee_references_audit_20261115.md)（更新上一轮的书目显示策略）

@@ -7,7 +7,9 @@
   number={8},
   pages={2239-2251},
   keywords={Vectors;Instruction sets;Registers;Graphics processing units;Computer architecture;Hardware;Vector processors;Single instruction multiple data;Field programmable gate arrays;High performance computing;General-purpose graphics processing unit (GPGPU);high-performance computing;open-source design;RISC-V;vector},
-  doi={10.1109/TVLSI.2025.3574427}}
+  doi={10.1109/TVLSI.2025.3574427},
+  note = {doi: \href{https://doi.org/10.1109/TVLSI.2025.3574427}{\nolinkurl{10.1109/TVLSI.2025.3574427}}}
+}
 @manual{ocpmx2023,
   author        = {{Open Compute Project}},
   title         = {{OCP Microscaling Formats (MX) Specification, Version 1.0}},
@@ -21,11 +23,11 @@
   title         = {{HiFloat4} Format for Language Model Inference},
   year          = {2026},
   month         = feb,
-  howpublished  = {arXiv:2602.11287},
   doi           = {10.48550/arXiv.2602.11287},
   url           = {https://arxiv.org/abs/2602.11287},
   eprint        = {2602.11287},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  note = {{arXiv:2602.11287}}
 }
 
 @misc{nvidia2024nvfp4,
@@ -35,7 +37,7 @@
   month         = jun,
   howpublished  = {NVIDIA Technical Blog},
   url           = {https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/},
-  note = {Accessed: Nov. 15, 2026. [Online]. Available: \url{https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/}}
+  note = {{Accessed}: Nov. 15, 2026}
 }
 
 % TODO: 原 URL 当前重定向到分类页；保留原始记录，正式引用前需补有效页面或换用 Ampere 白皮书。
@@ -46,6 +48,10 @@
   booktitle     = {Proc. IEEE Symp. Comput. Arithmetic (ARITH)},
   year          = {2019},
   pages         = {88--91},
+  doi = {10.1109/ARITH.2019.00022},
+  month = {Jun.},
+  address = {Kyoto, Japan},
+  note = {doi: \href{https://doi.org/10.1109/ARITH.2019.00022}{\nolinkurl{10.1109/ARITH.2019.00022}}}
 }
 
 % Source audit for nvidiahgx: Accessed Nov. 12, 2026
@@ -53,7 +59,7 @@
   author        = {{NVIDIA}},
   title         = {{NVIDIA HGX}: Specifications},
   url           = {https://www.nvidia.com/en-us/data-center/hgx/},
-  note = {Accessed: Nov. 15, 2026. [Online]. Available: \url{https://www.nvidia.com/en-us/data-center/hgx/}}
+  note = {{Accessed}: Nov. 15, 2026}
 }
 
 % Source audit for nvidiaverarubin: Single Rubin GPU; dense FP16/BF16, FP8/FP6 training, and NVFP4 training specifications; accessed Nov. 12, 2026
@@ -62,7 +68,7 @@
   title         = {{NVIDIA Vera Rubin NVL72}: Specifications},
   year          = {2026},
   url           = {https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/},
-  note = {Accessed: Nov. 15, 2026. [Online]. Available: \url{https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72/}}
+  note = {{Accessed}: Nov. 15, 2026}
 }
 
 % Source audit for amdmi455x: Accessed Oct. 5, 2026; July 2026 brochure, p. 1
@@ -72,7 +78,8 @@
   year          = {2026},
   month         = jul,
   url           = {https://www.amd.com/content/dam/amd/en/documents/products/accelerators/instinct/amd-instinct-mi455x_brochure.pdf},
-  number = {PID 5158303}
+  note = {{Accessed}: Nov. 15, 2026},
+  howpublished = {Document PID 5158303}
 }
 
 % Source audit for amdmi355x: Accessed Oct. 22, 2026
@@ -81,6 +88,7 @@
   title         = {{AMD Instinct MI355X GPU} Datasheet},
   year          = {2025},
   url           = {https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/product-briefs/amd-instinct-mi355x-gpu-brochure.pdf},
+  note = {{Accessed}: Nov. 15, 2026}
 }
 
 % Source audit for huawei950: In Chinese; Table 3-1, PDF pp. 13--14; accessed Oct. 22, 2026
@@ -89,6 +97,8 @@
   title         = {{Ascend 950 NPU} Architecture White Paper},
   year          = {2026},
   url           = {https://public-download.obs.cn-east-2.myhuaweicloud.com/ascend/%E6%98%87%E8%85%BE950%20NPU%E6%9E%B6%E6%9E%84%E7%99%BD%E7%9A%AE%E4%B9%A6.pdf},
+  note = {{Accessed}: Oct. 22, 2026},
+  howpublished = {White paper (in Chinese)}
 }
 
 % 该文字稿用于引用路线图时间，不作为 960PR 三档峰值的原始规格来源。
@@ -102,6 +112,9 @@
   note          = {Published Sep. 17, 2026; in Chinese; accessed Oct. 22, 2026}
 }
 
+% IEEEtran 1.14 ignores the doi field: active published papers also render DOI
+% through note. archiveurl preserves their full-text links without printing a
+% redundant preprint URL. Online documents use native url output (CTLuse_url=yes).
 % ===== 2. 多精度算术、点积与资源复用 =====
 
 @IEEEtranBSTCTL{DPBSTcontrol,
@@ -109,7 +122,7 @@
   CTLmax_names_forced_etal = {6},
   CTLnames_show_etal     = {1},
   CTLdash_repeated_names = {no},
-  CTLuse_url = {no}
+  CTLuse_url = {yes}
 }
 
 @inproceedings{paretomac2025,
@@ -118,7 +131,11 @@
   booktitle     = {Proc. Design Autom. Conf. (DAC)},
   year          = {2025},
   doi           = {10.1109/DAC63849.2025.11132989},
-  url           = {https://doi.org/10.1109/DAC63849.2025.11132989}
+  pages = {1--7},
+  month = {Jun.},
+  address = {San Francisco, CA, USA},
+  note = {doi: \href{https://doi.org/10.1109/DAC63849.2025.11132989}{\nolinkurl{10.1109/DAC63849.2025.11132989}}},
+  archiveurl = {https://doi.org/10.1109/DAC63849.2025.11132989}
 }
 
 @misc{zhao2026mxlike,
@@ -126,11 +143,11 @@
   title         = {{MX-Like Tensor Core} for {LLM} Inference with {NPU} Integration via Hardware-Software Co-Design Exploration},
   year          = {2026},
   month         = oct,
-  howpublished  = {arXiv:2610.26083},
   doi           = {10.48550/arXiv.2610.26083},
   url           = {https://arxiv.org/abs/2610.26083},
   eprint        = {2610.26083},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  note = {{arXiv:2610.26083}}
 }
 
 @manual{ti2003qformat,
@@ -150,9 +167,10 @@
   year          = {2018},
   pages         = {764--775},
   doi           = {10.1109/ISCA.2018.00069},
-  url           = {https://arxiv.org/abs/1712.01507},
   eprint        = {1712.01507},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  note = {doi: \href{https://doi.org/10.1109/ISCA.2018.00069}{\nolinkurl{10.1109/ISCA.2018.00069}}},
+  archiveurl = {https://arxiv.org/abs/1712.01507}
 }
 
 @inproceedings{transdot2026,
@@ -162,9 +180,10 @@
   year          = {2026},
   pages         = {171--175},
   doi           = {10.1109/FCCM68464.2026.00034},
-  url           = {https://arxiv.org/abs/2605.07245},
   eprint        = {2605.07245},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  note = {doi: \href{https://doi.org/10.1109/FCCM68464.2026.00034}{\nolinkurl{10.1109/FCCM68464.2026.00034}}},
+  archiveurl = {https://arxiv.org/abs/2605.07245}
 }
 
 % Source audit for xie2025mmasim: Version 3, revised Sep. 28, 2026
@@ -172,11 +191,11 @@
   author        = {Xie, Peichen and Xu, Shuotao and Wang, Yang and Yang, Fan and Yang, Mao},
   title         = {Bit-Accurate Modeling of {GPU} Matrix Multiply-Accumulate Units: Demystifying Numerical Discrepancy and Accuracy},
   year          = {2026},
-  howpublished  = {arXiv:2511.10909v3},
   doi           = {10.48550/arXiv.2511.10909},
   url           = {https://arxiv.org/abs/2511.10909v3},
   eprint        = {2511.10909},
   archivePrefix = {arXiv},
+  note = {{arXiv:2511.10909v3}}
 }
 
 @inproceedings{huangMPICCMultiplePrecisionInterCombined2025,
@@ -201,7 +220,8 @@
   month         = jun,
   pages         = {40--47},
   doi           = {10.1109/ARITH61463.2024.00016},
-  url           = {https://ieeexplore.ieee.org/document/10579354/}
+  note = {doi: \href{https://doi.org/10.1109/ARITH61463.2024.00016}{\nolinkurl{10.1109/ARITH61463.2024.00016}}},
+  archiveurl = {https://ieeexplore.ieee.org/document/10579354/}
 }
 
 % Methodology checked against the authors' manuscript, Sec. III-A (2026-11-03).
@@ -210,11 +230,11 @@
   author        = {Jiayi Wang and Kearnan Bishop and Ang Li},
   title         = {{MFSA}: A Multi-Format Systolic Array with Native Micro Scaling Support},
   year          = {2026},
-  howpublished  = {arXiv:2610.19645},
   doi           = {10.48550/arXiv.2610.19645},
   url           = {https://arxiv.org/abs/2610.19645},
   eprint        = {2610.19645},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  note = {{arXiv:2610.19645}}
 }
 
 @misc{synopsysActivityPower,
@@ -233,7 +253,8 @@
   month         = feb,
   pages         = {246--248},
   doi           = {10.1109/ISSCC42614.2022.9731639},
-  url           = {https://ieeexplore.ieee.org/document/9731639/}
+  note = {doi: \href{https://doi.org/10.1109/ISSCC42614.2022.9731639}{\nolinkurl{10.1109/ISSCC42614.2022.9731639}}},
+  archiveurl = {https://ieeexplore.ieee.org/document/9731639/}
 }
 
 % 期刊版：IEEE JSSC 58(1), 189--202, Jan. 2023；不与 ISSCC 2022 前身合并。
@@ -356,7 +377,8 @@
   title = {{DeepSeek-V4.1-Flash}: Pushing the Limits of {KV} Cache Compression},
   institution = {DeepSeek-AI},
   year = {2026},
-  url = {https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/314113f8a7dadb388215396ba5fbee2c610a04d6/DeepSeek_V41_Tech_Report.pdf}
+  url = {https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/314113f8a7dadb388215396ba5fbee2c610a04d6/DeepSeek_V41_Tech_Report.pdf},
+  note = {{Accessed}: Nov. 4, 2026}
 }
 
 % Microarchitecture comparison sources checked 2026-11-10; versions kept explicit.
@@ -375,7 +397,8 @@
   year = {2025},
   pages = {81--84},
   doi = {10.1109/ASAP65064.2025.00021},
-  url = {https://arxiv.org/abs/2505.13159v1}
+  note = {doi: \href{https://doi.org/10.1109/ASAP65064.2025.00021}{\nolinkurl{10.1109/ASAP65064.2025.00021}}},
+  archiveurl = {https://arxiv.org/abs/2505.13159v1}
 }
 
 @article{mach2020fpnew,
@@ -387,7 +410,8 @@
   number = {4},
   pages = {774--787},
   doi = {10.1109/TVLSI.2020.3044752},
-  url = {https://arxiv.org/abs/2007.01530v1}
+  note = {doi: \href{https://doi.org/10.1109/TVLSI.2020.3044752}{\nolinkurl{10.1109/TVLSI.2020.3044752}}},
+  archiveurl = {https://arxiv.org/abs/2007.01530v1}
 }
 
 @misc{nvidia2026tmem,
@@ -421,8 +445,8 @@
   author = {Nikhil Rout and Blaise Tine},
   title = {{Ten-Four}: An Open-Source Fused Dot Product Unit for Mixed-Precision {GPGPU} Tensor Cores},
   year = {2026},
-  howpublished = {arXiv:2512.00053v3},
-  url = {https://arxiv.org/abs/2512.00053v3}
+  url = {https://arxiv.org/abs/2512.00053v3},
+  note = {{arXiv:2512.00053v3}}
 }
 
 @inproceedings{sarangi2021deepscaletool,
@@ -431,7 +455,11 @@
   booktitle = {Proc. IEEE Int. Symp. Circuits Syst. (ISCAS)},
   year = {2021},
   doi = {10.1109/ISCAS51556.2021.9401196},
-  url = {https://arxiv.org/abs/2102.10195}
+  pages = {1--5},
+  month = {May},
+  address = {Daegu, South Korea},
+  note = {doi: \href{https://doi.org/10.1109/ISCAS51556.2021.9401196}{\nolinkurl{10.1109/ISCAS51556.2021.9401196}}},
+  archiveurl = {https://arxiv.org/abs/2102.10195}
 }
 
 % Background additions: primary publication metadata checked 2026-11-15.
@@ -441,18 +469,21 @@
   booktitle     = {Proc. Int. Symp. Comput. Archit. (ISCA)},
   year          = {2023},
   doi           = {10.1145/3579371.3589351},
-  url           = {https://arxiv.org/abs/2302.08007}
+  pages = {1--13},
+  month = {Jun.},
+  note = {doi: \href{https://doi.org/10.1145/3579371.3589351}{\nolinkurl{10.1145/3579371.3589351}}},
+  archiveurl = {https://arxiv.org/abs/2302.08007}
 }
 
 @misc{rouhani2023microscaling,
   author        = {Darvish Rouhani, Bita and Zhao, Ritchie and More, Ankit and Hall, Mathew and Khodamoradi, Alireza and Deng, Summer and Choudhary, Dhruv and Cornea, Marius and Dellinger, Eric and Denolf, Kristof and Stosic, Dusan and Elango, Venmugil and Golub, Maximilian and Heinecke, Alexander and James-Roxby, Phil and Jani, Dharmesh and Kolhe, Gaurav and Langhammer, Martin and Li, Ada and Melnick, Levi and Mesmakhosroshahi, Maral and Rodriguez, Andres and Schulte, Michael and Shafipour, Rasoul and Shao, Lei and Siu, Michael and Dubey, Pradeep and Micikevicius, Paulius and Naumov, Maxim and Verrilli, Colin and Wittig, Ralph and Burger, Doug and Chung, Eric},
   title         = {Microscaling Data Formats for Deep Learning},
   year          = {2023},
-  howpublished  = {arXiv:2310.10537},
   doi           = {10.48550/arXiv.2310.10537},
   url           = {https://arxiv.org/abs/2310.10537},
   eprint        = {2310.10537},
-  archivePrefix = {arXiv}
+  archivePrefix = {arXiv},
+  note = {{arXiv:2310.10537}}
 }
 
 @inproceedings{bertaccini2022minifloat,
@@ -462,7 +493,10 @@
   year          = {2022},
   pages         = {1--8},
   doi           = {10.1109/ARITH54963.2022.00010},
-  url           = {https://arxiv.org/abs/2207.03192}
+  month = {Sep.},
+  address = {Lyon, France},
+  note = {doi: \href{https://doi.org/10.1109/ARITH54963.2022.00010}{\nolinkurl{10.1109/ARITH54963.2022.00010}}},
+  archiveurl = {https://arxiv.org/abs/2207.03192}
 }
 
 @inproceedings{abdelaziz2021overheads,
@@ -471,7 +505,8 @@
   booktitle     = {Proc. Mach. Learn. Syst. (MLSys)},
   volume        = {3},
   year          = {2021},
-  url           = {https://proceedings.mlsys.org/paper_files/paper/2021/hash/e96c462898b47600c6f0b1c40979e8ca-Abstract.html}
+  url           = {https://proceedings.mlsys.org/paper_files/paper/2021/hash/e96c462898b47600c6f0b1c40979e8ca-Abstract.html},
+  pages = {223--239}
 }
 
 @article{sun2023tensorcores,
@@ -483,7 +518,8 @@
   pages         = {246--261},
   year          = {2023},
   doi           = {10.1109/TPDS.2022.3217824},
-  url           = {https://arxiv.org/abs/2206.02874}
+  note = {doi: \href{https://doi.org/10.1109/TPDS.2022.3217824}{\nolinkurl{10.1109/TPDS.2022.3217824}}},
+  archiveurl = {https://arxiv.org/abs/2206.02874}
 }
 
 @inproceedings{tine2021vortex,
@@ -493,7 +529,8 @@
   year          = {2021},
   pages         = {754--766},
   doi           = {10.1145/3466752.3480128},
-  url           = {https://vortex.cc.gatech.edu/publications/vortex_micro21_final.pdf}
+  note = {doi: \href{https://doi.org/10.1145/3466752.3480128}{\nolinkurl{10.1145/3466752.3480128}}},
+  archiveurl = {https://vortex.cc.gatech.edu/publications/vortex_micro21_final.pdf}
 }
 
 % Official project citation checked 2026-11-12; no simulation integration claimed.
