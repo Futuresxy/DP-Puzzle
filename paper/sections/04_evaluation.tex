@@ -1,124 +1,106 @@
 % !TeX root = ../main.tex
-\section{硬件成本与系统负载建模}
+\section{硬件评估与算力配比的成本收益}
 \label{sec:evaluation}
 
-DP-Puzzle 的面积模型根据点积单元面积和预算计算可部署核心数及各精度的峰值算力。计算负载模型提取 GEMM 的形状和精度，并根据原生点积长度估算分块利用率和执行周期。第~\ref{sec:workload} 节的联合模型将硬件部署、算子负载和逐模式功耗连接起来。
+评估首先以 Ten-Four 为主要对标，比较共享基础 DP 的算力密度；随后考察专用化的资源成本、不同增配方向的面积与功耗，以及固定面积下的分精度峰值。九种配置均保留 T8/H16/INT8 基础能力；两种独立低精度 DP 用于观察缩减格式集合后的成本。
 
-\subsection{九种配比的成本与增配代价}
+\begin{table*}[t]
+\centering
+\caption{与 Ten-Four 的 MXFP8 基础实现比较。原生面积、频率和峰值取所引实现；工艺代理面效单位为 TFLOP/s/mm$^2$。}
+\label{tab:tenfour_baseline}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/tenfour_baseline.tex}
+\par\smallskip
+\parbox{\textwidth}{\raggedright Ten-Four：ASAP7、0.7\,V、25$^\circ$C，原文表 II~\cite{rout2026tenfourv3}；DP-Puzzle：N12、0.7\,V、85$^\circ$C，DC 综合。面效采用 DeepScaleTool~\cite{sarangi2021deepscaletool} 的 14\,nm 代理换算，原生 12\,nm 数值保留。两种 All formats 的 H/Q 长度为 4/8 和 8/16；本文为 16/32。}
+\endgroup
+\end{table*}
+
+\subsection{实现条件与评价指标}
 \label{sec:eval_setup}
+
+所有实现采用 N12 工艺，在 TT、0.7\,V、85$^\circ$C、1\,GHz 下使用 Synopsys Design Compiler 综合，并启用集成时钟门控。九种配置均满足该综合条件下的时序约束，保持八拍延迟和启动间隔一拍。功耗输入来自 Qwen3-8B 首层 MLP 下投影~\cite{qwen3technicalreport}，分别按 BF16、MXFP8 E4M3 和 MXFP4 E2M1 驱动门级仿真。VCS 导出 SAIF 活动信息，Power Compiler 计算动态与静态功耗~\cite{synopsysActivityPower}。下文报告综合标准单元面积，以及时钟树综合和布线前的单 DP 总功耗。两种 E256 配置展开部分组合层级，以满足相同的 1\,GHz 约束。
+
+功能验证覆盖各输入格式及抵消、尺度边界、非正规数和特殊值。RTL 输出逐位匹配遵循第~\ref{sec:shared_backend} 节数值语义的参考模型。连续混合精度请求、流水气泡和精度门控检查通过，各组的部分和与参与状态在同一请求内对齐。
+
+令配置 $j$ 的面积为 $a_j$，模式 $p$ 的总功耗为 $P_{j,p}$，则单位面积吞吐与单位 MAC 能耗分别为
+\begin{equation}
+\mathcal{D}_{j,p}=\frac{fK_{j,p}}{I_{j,p}a_j},\qquad
+\varepsilon_{j,p}=\frac{P_{j,p}I_{j,p}}{fK_{j,p}}.
+\label{eq:dp_efficiency}
+\end{equation}
+$\mathcal D$ 衡量算力密度，$\varepsilon$ 衡量完成相同乘加工作量所需的 DP 能量。所有配置取 $I_{j,p}=1$；功耗按相同精度分别比较。
+
+\subsection{与 Ten-Four 的基础设计比较}
+\label{sec:implementation_comparison}
+
+以 Ten-Four 的全格式 H4Q8 和 H8Q16 配置作为主要参照，并同时列出其 MXFP8 专用配置（表~\ref{tab:tenfour_baseline}）。比较采用各单元的原生点积长度，以稳态 Q 模式峰值除以标准单元面积计算面效。
+
+沿用工艺代理模型，将 Ten-Four 的 7\,nm 面积乘以 7.273，延迟乘以 1.132，得到 14\,nm 代理值；该节点作为本文 12\,nm 比较的近似目标。相应面效为原值除以 $7.273\times1.132$。本文 N12 综合结果保持原值。该模型使工艺转换、原生 $K$ 与吞吐口径在表中分别可见。
+
+DP-Puzzle 基线的 MXFP8 面效为 3.959\,TFLOP/s/mm$^2$。在上述代理模型下，Ten-Four 两种全格式配置分别为 1.275 和 1.316\,TFLOP/s/mm$^2$，对应本文基线的面效倍率为 3.10 和 3.01。其 MXFP8 专用配置分别为 3.048 和 3.122\,TFLOP/s/mm$^2$，对应倍率为 1.30 和 1.27。基线同时提供 TF32、H 和 E 通路，后续配比实验在这一共享设计上继续增配。
+
+结构上，本文将复用下移到乘积构件，将带尾数尺度融合集中到 Group，并在局部归约后共享全局累加。上述结果量化了整个基础实现的面积效率，下一组实验进一步比较固定该基础设计时，专用资源增配的边际成本。
+
+\subsection{多精度能力与专用化的成本}
+\label{sec:specialization_cost}
+
+基线面积为 16\,165.12\,$\mu$m$^2$。BF16、MXFP8 和 MXFP4 的总功耗依次为 15.33、16.00 和 11.20\,mW。独立 E64 以 5\,644.14\,$\mu$m$^2$ 面积提供相同的 E64 吞吐，其 MXFP4 功耗为 7.04\,mW。独立 Q32E64 的面积为 11\,695.21\,$\mu$m$^2$，MXFP8 与 MXFP4 功耗分别为 13.58 和 10.22\,mW。
+
+三种设计展示了格式覆盖与成本的关系。相同 E64 容量下，E 专用设计的面积和 E 模式功耗较完整多精度基线分别低 65.08\% 和 37.16\%；Q/E 设计保留 Q32 后，面积降幅为 27.65\%。格式支持决定了解包、指数比较、宽对齐和寄存资源的保留范围。DP-Puzzle 将这种专用化用于扩展组，同时由基础组保留完整多精度能力。
+
+\subsection{定向增配与联合增配的代价}
 \label{sec:lowp_costs}
 
-九种 DP 统一在 N12 TT、0.7\,V、85$^\circ$C、1\,GHz 下综合，并启用集成时钟门控。面积取自综合结果。功耗采用 Qwen3-8B 首层 MLP 下投影数据~\cite{qwen3technicalreport}驱动门级仿真，估算 BF16、MXFP8 E4M3 和 MXFP4 E2M1 三种模式下的单 DP 总功耗~\cite{synopsysActivityPower}。面积和功耗均对应时钟树综合及布线前的单 DP。E256 展开部分组合对齐层级以达到同一时序约束。
-
-图~\ref{fig:ratio9_costs} 对比九种配比的单 DP 综合面积，以及 BF16、MXFP8 E4M3 和 MXFP4 E2M1 三种精度下的总功耗。
+图~\ref{fig:ratio9_costs} 给出九种配比的面积和三种模式功耗。配比均按 H16 归一化，各行对应一个完整 DP 实现。
 
 \begin{figure}[t]
 \centering
-% 倍率解释由图注承载，裁去源图坐标轴下方的说明。
+% 保留作者选择的图宽；倍率解释由图注承载。
 \includegraphics[width=\columnwidth,trim=0 12bp 0 0,clip]{dp_ratio_area_power.pdf}
-\caption{九种 H:Q:E 配比的单 DP 面积与总功耗。左侧为以 $1:2:4$ 归一化的综合面积，右侧为各精度的总功耗。基线标注绝对值，其余标注相对基线的倍率。功耗倍率按同一精度计算。}
+\caption{九种 H:Q:E 配比的单 DP 面积与总功耗。左侧为以 $1:2:4$ 归一化的综合面积，右侧为 BF16、MXFP8 E4M3 和 MXFP4 E2M1 总功耗。基线标注绝对值，其余标注倍率；功耗倍率按同一精度计算。}
 \label{fig:ratio9_costs}
 \end{figure}
 
-相对基线，$1:2:8$ 将 E 吞吐翻倍，面积与 E 模式功耗分别增加 33.60\% 和 57.14\%；$1:2:16$ 将 E 吞吐提高到四倍，面积和 E 模式功耗分别为 1.84 倍与 2.62 倍，其单位 MAC 能耗降低 34.40\%。与此同时，后者 H/Q 模式功耗增幅均低于 5\%。单独增配 Q 的 $1:4:4$ 将 Q 吞吐翻倍，面积增加 48.56\%，Q 模式功耗增加 68.16\%。
+\textbf{E 增配提高算力密度，并降低单位运算能耗。}$1:2:8$ 将 E 吞吐翻倍，面积和 E 模式功耗分别增加 33.60\% 和 57.14\%。$1:2:16$ 将 E 吞吐提高至四倍，面积为 1.84 倍，E 模式功耗为 2.62 倍。对应 E 算力密度提高至 2.18 倍，单位 MAC 能耗从 0.17495 降至 0.11477\,pJ，下降 34.40\%。窄 E 通路与公共后端共同使单位容量成本下降。
 
-\textbf{专用化降低单位算力的成本。} E 增配通过共享后端摊薄面积和单位 MAC 能耗。新增资源在 E 模式下工作，总功耗从 11.20\,mW 增至 29.38\,mW。按精度门控则使 H/Q 模式维持接近基线的功耗。
+\textbf{Q 增配与 Q/E 增配支付不同的共享成本。}$1:4:4$ 将 Q 吞吐翻倍，面积和 Q 模式功耗分别增加 48.56\% 和 68.16\%，Q 单位 MAC 能耗降低 15.92\%。$1:4:8$ 同时将 Q/E 吞吐翻倍，面积为基线的 1.68 倍，Q/E 功耗分别为 1.80/1.84 倍。QE 组的宽对齐与归约结构支持两类模式，其成本由两类算力共同分摊。
 
-\subsection{从 DP 面积到芯片绝对算力}
+同样提供 E256 的 $1:2:16$ 与 $1:8:16$ 可进一步分离这一取舍。后者将 Q 容量从 32 提高到 128，面积较前者增加 58.04\%，E 模式功耗增加 32.41\%。其 E 单位 MAC 能耗为 0.15197\,pJ，高于 E 定向增配的 0.11477\,pJ。因而，即使目标精度的峰值相同，额外支持的精度容量仍会影响该模式的面积和活动成本。
+
+\textbf{门控控制未扩展模式的功耗增长。}$1:2:16$ 的 H/Q 吞吐保持基线水平，H/Q 功耗增幅分别为 4.79\% 和 3.96\%。与 E 模式 162.42\% 的功耗增幅相比，按精度参与的门控将大部分新增活动集中于 E 通路。物理面积随增配增长，而每种模式承担的活动功耗取决于其参与资源。
+
+\subsection{固定面积下的分精度总峰值}
 \label{sec:k4_area}
 
-令候选 $j$ 的 DP 面积为 $a_j$，每核含 $q$ 个 $m_j\times n_j$ 阵列。点积单元的总面积为
+为分析单元成本对部署密度的影响，采用固定外围面积的解析模型。设每核配置 $S$ 个 DP，基线计算面积占整核面积的比例为 $\alpha$，基准核数为 $N_0$。固定每核外围面积 $A_O$ 与核心池总预算 $A_{\mathrm{bud}}$：
 \begin{equation}
-A_{T,j}=q m_j n_j a_j
-\label{eq:tensor_area_model}
-\end{equation}
-该式给出 TensorCore 的计算面积。选择基线 $0$，令其 TensorCore 占整核面积比例为 $\alpha$、参考核心数为 $N_0$，则
-\begin{equation}
-A_{C,0}=\frac{A_{T,0}}{\alpha},\quad
-A_O=A_{C,0}-A_{T,0},\quad
-A_{\mathrm{bud}}=N_0A_{C,0}.
+A_O=Sa_0\left(\frac{1}{\alpha}-1\right),\qquad
+A_{\mathrm{bud}}=\frac{N_0Sa_0}{\alpha}.
 \label{eq:k4_area_definition}
 \end{equation}
-参考场景取 $N_0=36$、$\alpha=0.30$，两者均为可扫描参数。保持每核外围面积 $A_O$ 不变，候选部署为
+配置 $j$ 的可部署核心数及模式峰值为
 \begin{equation}
-N_j=\left\lfloor\frac{A_{\mathrm{bud}}}{A_O+A_{T,j}}\right\rfloor.
+N_j=\left\lfloor\frac{A_{\mathrm{bud}}}{A_O+Sa_j}\right\rfloor,\qquad
+C_{j,p}=2fSN_jK_{j,p}.
 \label{eq:core_area_budget}
 \end{equation}
-$\alpha$ 定义基线计算面积占比，$A_{\mathrm{bud}}$ 是各候选共用的核心池面积预算。
-
-对精度 $p$，以 $K_{j,p}$ 和 $I_{j,p}$ 表示原生点积长度和启动间隔，则全芯片模式峰值为
+这里 $S$ 和 $A_O$ 对所有候选相同，$C_{j,p}$ 为充分供数时模式 $p$ 独占共享通路的峰值。以 $r_j=a_j/a_0$、$k_{j,p}=K_{j,p}/K_{0,p}$ 表示单元成本与容量倍率，忽略整核取整时有
 \begin{equation}
-C_{j,p}=\frac{2f q m_jn_j N_jK_{j,p}}{I_{j,p}}.
-\label{eq:k4_capacity_power}
+\frac{C_{j,p}}{C_{0,p}}\approx
+\frac{k_{j,p}}{1+\alpha(r_j-1)}.
+\label{eq:capacity_density}
 \end{equation}
-其中小写 $n_j$ 表示阵列列数，大写 $N_j$ 表示核心数。各精度峰值按该模式独占共享通路计算。
-
-\subsection{等阵列规模与等输入带宽}
-\label{sec:ratio_bandwidth}
-
-\textbf{等阵列规模}固定各候选的 $m_j,n_j,q$，比较 DP 增配对面积、核心数量和供数需求的影响。\textbf{等输入带宽}固定每核本地存储至 TensorCore 的输入预算，在合法阵列尺寸中枚举部署，按候选支持的全部模式检查供数条件。各精度共用候选的物理阵列。
-
-作为带宽模型的一个明确场景，若 A 沿行、B 沿列广播，向量含尺度的位宽为 $V_{A,j,p},V_{B,j,p}$，本地时间复用次数为 $R_A,R_B$，则持续发射所需的每核输入带宽为
-\begin{equation}
-B_{\mathrm{in},j,p}=\frac{qf}{8I_{j,p}}
-\left(\frac{m_jV_{A,j,p}}{R_A}+\frac{n_jV_{B,j,p}}{R_B}\right).
-\label{eq:ratio_bandwidth}
-\end{equation}
-带宽单位为 byte/s。分组广播与不完整缩放块按实际传输的不同向量计数。部分和驻留与累加次数决定 C/D 流量。每核本地输入带宽约束为
-\begin{equation}
-\max_{p\in\mathcal P}B_{\mathrm{in},j,p}\le B_{\mathrm{budget}},
-\label{eq:input_budget}
-\end{equation}
-其中 $\mathcal P$ 为候选支持的模式集合。
-
-\subsection{DeepSeek 的 GEMM 与执行精度模型}
-\label{sec:workload_extraction}
-
-负载模型先覆盖 DeepSeek V4/V4.1 系列的 Attention 与 MoE，按四类汇总：注意力 QK/PV、注意力投影、共享专家或 Dense FFN、路由专家。Indexer 作为 Attention 子类独立保留。模型输入为配置、batch、上下文、执行阶段及算子精度；底层记录每个 GEMM 的尺寸、重复次数、层和依赖，其他模型可通过相同接口适配。
+分子是单 DP 容量增长，分母是整核面积增长。基线计算面积占比 $\alpha$ 越大，DP 增配对部署密度的影响越强。
 
 \begin{table}[t]
 \centering
-\caption{V4.1 目标执行映射}
-\label{tab:deepseek_execution_map}
-\footnotesize
-\begin{tabular}{@{}p{0.70\columnwidth}p{0.23\columnwidth}@{}}\toprule
-主要 GEMM & 执行标签 \\\midrule
-Main SWA/CSA QK、PV；Grouped O-down；Global-KV projection & BF16 \\
-Q-down/up/O-up；SWA-KV projection；Shared Expert gate/up/down；Index Q projection & FP8 \\
-Routed Expert gate/up/down & W4A8 \\
-Full Indexer QK & FP4 \\
-\bottomrule\end{tabular}
+\caption{固定面积的解析部署。$S=256$、$N_0=36$、$\alpha=0.30$；$R_p=C_{j,p}/C_{0,p}$ 为相同精度相对基线的总峰值，$N_j$ 为整核数。}
+\label{tab:ratio9_area_budget}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/ratio9_area_budget.tex}
+\endgroup
 \end{table}
 
-表~\ref{tab:deepseek_execution_map} 给出目标映射。参考负载在 V4.1 的部分压缩分支将 Global-KV 投影归为 FP32。W4A8 使用 FP4 存储权重和 FP8 激活值。映射到同格式输入的 DP 时，参考方案将权重展开为 FP8 并按 Q 模式计算。
+表~\ref{tab:ratio9_area_budget} 取每核 256 个 DP、基准 36 核及 $\alpha=0.30$，对应 496.59\,mm$^2$ 的核心池预算。$1:2:16$ 可部署 28 核，E 总峰值为基线的 3.11 倍，H/Q 总峰值均为 0.78 倍。$1:8:16$ 可部署 22 核，Q/E 总峰值均为 2.44 倍，H 为 0.61 倍。两者单 DP 的 E 吞吐同为四倍，专用 E 配置通过较低单元成本获得更高的 E 部署密度，QE 配置则同时提供更高 Q 算力。
 
-稠密算子 $o$ 的有用计算量为 $F_o=2M_oN_oK_or_o$，其中 $r_o$ 是独立的重复次数。稀疏注意力按可见键或块计算 QK/PV。路由专家按各自的 token 数与独立权重生成 GEMM。V4.1 的缓存复用与 CED 重放分别统计。执行时间按映射到所支持精度的 GEMM 计算量估算，并报告其覆盖率。
-
-\subsection{精度相关利用率与周期}
-\label{sec:compute_model}
-
-硬件形状为 $(m_j,n_j,K_{j,p})$，负载形状为 $(M_o,N_o,K_o)$。在不跨任务打包、按完整 tile 发射的 dense 情形，几何利用率为
-\begin{equation}
-U_{o,j,p}^{\mathrm{shape}}=
-\frac{M_oN_oK_o}
-{\lceil M_o/m_j\rceil m_j\,
- \lceil N_o/n_j\rceil n_j\,
- \lceil K_o/K_{j,p}\rceil K_{j,p}}.
-\label{eq:shape_utilization}
-\end{equation}
-精度改变原生 K，因此相同矩阵可以具有不同 K 尾部浪费。稀疏、分组及专家 GEMM 分别统计有效分块。
-
-计算负载模型按输出分块调度估算流水填充与排空、累加反馈和本地供数时间。有效利用率为调度窗口内的有用 MAC 与峰值 MAC 容量之比，同时反映形状与时间损失。
-
-
-
-\subsection{精度迁移与质量约束接口}
-\label{sec:quality_model}
-
-令 $\pi(o)$ 指定算子的执行精度。保持矩阵形状的迁移会重新分配各精度的 FLOP，并改变发射容量、数据量和执行代价。质量接口可按完整精度方案接收外部评估：
-\begin{equation}
-\Delta\mathrm{PPL}(\pi)\le\epsilon_{\mathrm{PPL}},\qquad
-\Delta\mathrm{Acc}_{\mathrm{drop}}(\pi)\le\epsilon_{\mathrm{Acc}}.
-\label{eq:quality_constraint}
-\end{equation}
-质量指标按任务选择。本文报告各精度方案的计算侧收益。
+这一关系也解释了小幅增配的收益：$1:2:6$ 将单 DP E 吞吐提高至 1.5 倍，整核取整后得到 1.42 倍 E 总峰值，H/Q 保持 0.94 倍。配比选择因而同时涉及目标精度的单元效率和其他模式的总容量。面积模型将这些硬件取舍统一到同一预算下。
