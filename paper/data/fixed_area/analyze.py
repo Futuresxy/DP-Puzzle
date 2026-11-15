@@ -76,6 +76,21 @@ def calculate():
                      'Sufficient supply; each precision uses the shared datapaths exclusively'],
         designs=result,
     )
+    # Pareto dominance maximizes each selected precision peak. These are
+    # fixed-area throughput objectives, without a chip power constraint.
+    metadata['pareto'] = {}
+    for name, objectives in [('HQE', 'hqe'), ('QE', 'qe')]:
+        dominators = {
+            b['ratio']: [a['ratio'] for a in result
+                         if all(a[p + '_tflops'] >= b[p + '_tflops'] for p in objectives)
+                         and any(a[p + '_tflops'] > b[p + '_tflops'] for p in objectives)]
+            for b in result
+        }
+        metadata['pareto'][name] = dict(
+            maximize=[p + '_tflops' for p in objectives],
+            frontier=[ratio for ratio, others in dominators.items() if not others],
+            dominated_by=dominators,
+        )
     return metadata
 
 

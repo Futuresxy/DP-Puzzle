@@ -15,9 +15,9 @@ PROFILES = (
     ('0:0:4', 'dp_top_e64'),
     ('0:2:4', 'dp_top_q32e64'),
 )
-# Keep all measured profiles in the audit export; compare only the shared baseline
-# with prior work in the manuscript. The ratio candidates have their own figure.
-DISPLAY_PROFILES = PROFILES[:1]
+# Keep the table's design columns unchanged. The final column reports the shared
+# baseline and the Q/E-only implementation side by side within each mode.
+DISPLAY_PROFILES = (PROFILES[0], PROFILES[-1])
 # Historical inputs remain in the audit export; MPICC is not a paper comparator.
 DISPLAY_WORKS = {'tenfour', 'mxdotp', 'fpnew', 'transdot', 'ours'}
 FORMATS = (('BF16', 'bf16'), ('MXFP8', 'mxfp8_e4m3'), ('MXFP4', 'mxfp4_e2m1'))
@@ -46,16 +46,13 @@ def replace_block(text, name, lines):
 
 def profile_cells(points):
     values = {(point['config'], point['format']): point['value'] for point in points}
-    cells = []
-    for index, (ratio, _) in enumerate(DISPLAY_PROFILES):
-        lines = []
-        for label, _ in FORMATS:
-            value = values.get((ratio, label))
-            formatted = '---' if value is None else f'{value:.3f}'
-            lines.append(label + ' & ' + formatted if index == 0 else formatted)
-        macro = r'\Eff' if index == 0 else r'\Vals'
-        cells.append(macro + '{' + r'\\'.join(lines) + '}')
-    return cells
+    lines = []
+    for label, _ in FORMATS:
+        supported = [values[ratio, label] for ratio, _ in DISPLAY_PROFILES
+                     if (ratio, label) in values]
+        formatted = ' / '.join(f'{value:.3f}' for value in supported) or '---'
+        lines.append(label + ' & ' + formatted)
+    return [r'\Eff{' + r'\\'.join(lines) + '}']
 
 
 def main():
@@ -103,7 +100,7 @@ def main():
     table = ROOT/'paper/main.tex'
     text = table.read_text()
     shown_areas = [profile_areas[PROFILES.index(profile)] for profile in DISPLAY_PROFILES]
-    text = replace_block(text, 'DP AREA CELLS', [r'\def\DPAreas{' + ' & '.join(shown_areas) + '}'])
+    text = replace_block(text, 'DP AREA CELLS', [r'\def\DPAreas{' + ' / '.join(shown_areas) + '}'])
     table.write_text(replace_block(text, 'EFFICIENCY ROWS', output))
     with (HERE/'table_efficiencies.csv').open('w') as stream:
         writer = csv.DictWriter(stream,fieldnames=list(rows[0]),lineterminator='\n')

@@ -27,7 +27,7 @@ make -C paper clean     # 清理当前辅助产物
 
 采用 XeLaTeX、IEEEtran 10 pt 双栏模板，配置位于 `.latexmkrc`。VS Code 可打开 `paper/paper.code-workspace`，编辑 `main.tex`，用 LaTeX Workshop 预览 `build/main.pdf`。SyncTeX 支持源码与 PDF 双向定位。
 
-[当前中文 PDF](build/main.pdf) 是唯一现行中文预览。旧 `chapter-review`、`microarchitecture` 及其他编译历史目录已清理。当前为 8 页正文加 1 页参考文献，最终投稿前仍需压缩正文。TABLE I 位于第一页右栏顶部；九配比面积图和功耗图共用跨栏浮动块，位于第四章分析区域。
+[当前中文 PDF](build/main.pdf) 是唯一现行中文预览。旧 `chapter-review`、`microarchitecture` 及其他编译历史目录已清理。当前为 7 页正文加 1 页参考文献，最终投稿前仍需压缩正文。TABLE I 位于第一页右栏顶部；九配比面积图和功耗图共用跨栏浮动块，位于第四章分析区域。
 
 ## 逐章修改与英文同步
 
@@ -36,6 +36,8 @@ make -C paper clean     # 清理当前辅助产物
 2026-11-16 已将作者当前中文第一、二章逐段同步到英文，保留章节组织、公式、引用和表格数据，并采用一句一行的正文源码。使用 `.skill/deepseek_translate` 与 `chinese-academic-translation` 技能，并按 `academic-humanizer` 复核。两章的中英结构核对、语言检查及编译通过；[英文 PDF](build/dp_puzzle.pdf) 中 TABLE I 位于第一页右栏。为避免重复标签，第三章原峰值公式改为引用第二章的同一公式，其余内容未重译。英文摘要、第三章及后续内容仍有历史 DSE 叙述，待对应章节同步；当前整稿为 7 页正文加 1 页参考文献，尚非最终投稿稿。详见[翻译审阅记录](references/notes/translation_i_ii_20261116.md)。
 
 同日按作者反馈，中文第四章末尾已恢复固定面积下的核心部署与芯片峰值分析，英文对应小节同步更新。30% 标定基线 DP 计算面积占比，候选保持每核外围面积不变；九配比表同时列出整核面积、整数核心数和 BF16/MXFP8/MXFP4 峰值。中文仍由第四章直接进入结论；英文其余历史 DSE 内容待逐章同步。[恢复说明](references/notes/fixed_area_restore_20261116.md) · [解析数据与复算](data/fixed_area/README.md)。
+
+随后按作者要求凝练中文第四章，以结论前置组织 dimK、面积构成、相关比较、八种增配成本和芯片级配比前沿。第四章中文字符数减少约 46%；比较表的 DP-Puzzle 列补入 Q32E64，明确 QE 扩展中的 FP8 最高模式功耗。固定面积分析以 Ascend 950DT 的公开 36 核规格为规模参考，补充 H/Q/E 与 Q/E 两种目标的 Pareto 集合；模型面积参数仍为本文设定。仅缩小基线面积图与九配比面积图的 LaTeX 显示宽度，功耗图保留跨栏全宽。该轮第四章中文修订待作者审阅后再同步英文，英文源码未改。[本轮记录](references/notes/evaluation_condensed_20261116.md)。
 
 修改一章时，在 `main.tex` 与 `dp_puzzle.tex` 中定位同名 `REVIEW PAIR` 标记。完成该章翻译后可执行：
 
