@@ -45,3 +45,5 @@
 2026-11-15 背景与引用补充：OpenAI Codex 按作者指定的四条主线重整中文第二章，核对一手论文并新增六条学术书目，启用已有 MFSA/MMA-Sim 引用；第三章补充尺度分组映射、Anchor 与 C 的组织，第四章补充机制和比较文献。随后按作者要求整理 IEEEtran 书目显示、撤下用于 Q 格式计数约定的 TI 手册引用，并将已有面积/功耗图放至第四章分析区域。使用 academic-humanizer、academic-figures 和 Zotero 技能；本地 Zotero API 不可用，改用本地原文及公开一手来源。图源、数据、摘要、引言、结论和英文内容未改；未运行新 EDA，新增正文待作者审核。
 
 2026-11-15 IEEE 书目完整性修正：OpenAI Codex 按作者反馈复核 IEEE Reference Guide 与 IEEEtran 1.14 原生样式，纠正上轮过度精简。恢复在线文档 URL，显式输出 14 条正式论文 DOI，向出版方/Crossref 核实并补齐四条缺失页码和 Bfloat16 DOI，修复手册编号字段及预印本年份/标识次序。保留 29 个引用键和编号，未编辑正文与图表；作者并发编辑的正文保留。不以压缩引用篇幅为目标，不改变模板字体、字号或行距。编译与 PDF 目视检查通过，作者仍可审阅完整条目。
+
+2026-11-16 第一、二章英文同步：OpenAI Codex 使用作者指定的 `.skill/deepseek_translate`、`chinese-academic-translation` 及仓库 `academic-humanizer`，将当前中文引言与背景逐段译入 `dp_puzzle.tex`。本轮为翻译与语言编辑：拆分长句、统一术语，保留段落组织、数据、数学定义和引用；替换两章中的旧 DSE 文字。第三章重复峰值公式改为交叉引用，其余后续章节及摘要未重译。未调用 DeepSeek 模型/API，未更改中文、书目、图片或实验结果。中英结构、语言 QA 和 XeLaTeX 编译通过；全文页限及未同步章节留待后续处理，译文待作者审核。

@@ -1,7 +1,7 @@
 % !TeX program = latexmk
 % !TeX root = dp_puzzle.tex
 % English master manuscript. Edit this file directly after the initial assembly.
-% Chinese review counterpart: main.tex and sections/*.tex.
+% Chinese review counterpart: main.tex.
 % All chapters and table bodies are inline; figures and bibliography are shared.
 \RequirePackage[T1]{fontenc}
 \documentclass[conference,9pt,letterpaper]{IEEEtran}
@@ -42,112 +42,252 @@ design space exploration, multi-precision throughput ratios, composable dot-prod
 \section{Introduction}
 \label{sec:introduction}
 
-FP8 and FP4 reduce data movement and matrix computation costs in large language model (LLM) inference. Microscaling formats extend the range of low-bit-width elements through shared scales~\cite{ocpmx2023,nvidia2024nvfp4,hifloat4}. DeepSeek-V4 uses MXFP4 expert weights and MXFP4 query--key products in the sparse attention indexer~\cite{deepseekv4}. Its reference inference kernel casts FP4 expert weights to FP8 for multiplication with FP8 activations~\cite{deepseekv4flashsource}. The reference mapping used here retains BF16 for main attention and some projections.
+Large language models (LLMs) continue to grow in parameter count and computational demand.
+Lower precision is a common way to reduce their computational cost.
+General matrix multiplication (GEMM), a major LLM workload, increasingly uses lower-precision formats in place of single-precision floating point (FP32).
+Common choices include TensorFloat-32 (TF32), half-precision floating point (FP16), and bfloat16 (BF16).
+Model quantization also enables inference with FP8, INT8, FP6, FP4, and microscaling formats that use shared scales.
+DeepSeek-V4.1-Flash illustrates this diversity through operator-specific precision in its text backbone~\cite{deepseekv41source}.
+It uses FP8 for mixture-of-experts (MoE) computation and most attention projections, and MXFP4 for query--key (QK) products in the sparse attention indexer.
+Main attention uses BF16 for QK and probability--value (PV) products.
+Inference hardware must therefore support multiple precisions within a single model.
 
-With fixed input width, a unit can accept more elements at lower precision. This commonly yields a $1:2:4$ BF16:MXFP8:MXFP4 peak throughput ratio. Commercial chips already depart from that ratio (Table~\ref{tab:vendor_ratios}), and chip design cycles outlast many model updates. Under a fixed area budget, widening a low-precision datapath can reduce the number of deployable cores and lower aggregate high-precision throughput. The benefit also depends on general matrix multiplication (GEMM) shapes, native dot-product length, and input bandwidth.
+% BEGIN INLINE TABLE: related_features
+\suppressfloats[t]
+\begin{table}[t]
+\centering
+\caption{Format support and composable throughput ratios.}
+\label{tab:related_features}
+\begingroup\footnotesize\setlength{\tabcolsep}{1pt}
+\def\Y{$\checkmark$}\def\N{$\times$}\def\E{$\triangle$}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}l*{10}{c}@{}}\toprule
+Design & TF32 & FP16 & BF16 & \shortstack{MX\\FP8} & \shortstack{MX\\FP6} & \shortstack{MX\\FP4} & INT8 & \shortstack{NV\\FP4} & HiF4 & \shortstack{Multi\\Ratio} \\\midrule
+Ten-Four~\cite{rout2026tenfourv3} & \Y & \Y & \Y & \Y & \N & \N & \Y & \N & \N & \N \\
+MXDOTP~\cite{islamoglu2025mxdotp} & \N & \N & \N & \Y & \N & \N & \N & \N & \N & \N \\
+FPnew~\cite{mach2020fpnew} & \N & \Y & \Y & \E & \N & \N & \N & \N & \N & \N \\
+TransDot~\cite{transdot2026} & \N & \Y & \N & \E & \N & \E & \N & \N & \N & \N \\
+\midrule
+DP-Puzzle & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y \\
+\bottomrule\end{tabular*}
+\par\smallskip
+\parbox{\columnwidth}{\raggedright
+$\checkmark$: supported; $\times$: absent in the reported configuration; $\triangle$: element arithmetic supported, integrated MX scaling not established.}
+\endgroup
+\end{table}
+% END INLINE TABLE: related_features
 
-Ten-Four shares datapaths across precisions~\cite{rout2026tenfourv3}. MX-Like jointly explores quantization formats, model quality, and hardware cost~\cite{zhao2026mxlike}. LLMCompass models inference performance and area~\cite{zhang2024llmcompass}. These studies provide arithmetic and modeling foundations. We use a fixed set of formats to study how changing their relative peak throughputs affects current workloads and scenarios in which operators move to lower precision.
+Low-precision datapaths process more elements in parallel, commonly yielding a $1:2:4$ BF16:MXFP8:MXFP4 peak throughput ratio.
+Recent commercial AI chips also adopt other ratios, increasing either 4-bit throughput alone or both 8-bit and 4-bit throughput.
+Hardware resources are fixed at design time, whereas models and quantization schemes continue to evolve after deployment.
+This mismatch requires designers to provision capacity for different precisions in advance.
+Widening a core's low-precision datapath consumes area, affecting the number of deployable cores and chip-level throughput at each precision.
+Quantifying the area and power costs of this expansion can guide throughput-ratio choices.
 
-DP-Puzzle links nine composable dot-product unit (DP) implementations to precision-labeled attention and mixture-of-experts (MoE) GEMMs. Its contributions are as follows.
+Ten-Four explores datapath sharing for multi-precision dot products~\cite{rout2026tenfourv3}.
+MX-Like jointly explores quantization formats, model quality, and hardware cost~\cite{zhao2026mxlike}.
+We fix the supported format set and vary the peak throughput ratio to study implementation choices and hardware costs.
+In a tensor core built from homogeneous dot-product units (DPs), per-unit throughput determines the array's peak throughput ratio.
+Using DPs as the common building block lets us compare ratios under the same architectural and implementation conditions.
+These unit-level costs inform array configuration under an area constraint.
+
+This design must balance format support, numerical accuracy, and resource sharing.
+Formats differ in significand width, exponent range, and scaling granularity.
+A shared datapath must accommodate these differences in product representation, alignment, accumulation, and rounding.
+Expanding low-precision capacity also requires limiting duplicate format and output logic, and suppressing switching in inactive datapaths.
+DP-Puzzle uses a composable Lane--Group--DP organization.
+Its base datapath shares arithmetic resources across precisions, while a common partial-sum interface connects specialized low-precision Groups.
+Base Groups retain full format support.
+Extension Groups independently increase throughput at selected precisions and share final accumulation and output processing.
+
+Our contributions are as follows:
 \begin{enumerate}
-\item \textbf{Composable multi-precision DPs.} We share decoding, product processing, alignment, and accumulation across TF32, BF16, FP16, MXFP8/6/4, NVFP4, HiF4, and INT8. Specialized groups realize nine throughput ratios with characterized area and power costs.
-\item \textbf{Hardware and workload models.} We map DP costs to core counts and per-precision throughput under a fixed area budget. We formulate equal-array and equal-input-bandwidth comparisons and model the GEMM shapes and execution precisions of DeepSeek-V4/V4.1 attention and MoE.
-\item \textbf{Joint design space exploration (DSE).} We formulate precision selection for a fixed chip and throughput-ratio selection for a fixed model. The available four-ratio results show where the lowest compute time and active DP energy change with workload composition and precision.
+\item \textbf{A resource-sharing multi-precision DP architecture.}
+We share unpacking, product processing, alignment, and accumulation across TF32, BF16, FP16, MXFP8/6/4, NVFP4, HiF4, and INT8.
+Hierarchical numerical representations and scale integration connect these formats to shared accumulation and output rounding.
+\item \textbf{Composable implementations of throughput ratios.}
+We combine shared base Groups with specialized Q, E, and Q/E Groups to realize nine throughput ratios.
+Specialized datapaths omit resources for other formats, and a shared backend reduces duplicate hardware.
+Precision-dependent gating suppresses activity in inactive datapaths.
+\item \textbf{Quantified hardware costs of throughput growth.}
+We synthesized the designs and analyzed power using gate-level activity under matched conditions.
+We compare area, power, and cost per unit throughput across native dot-product lengths and throughput ratios.
+The analysis identifies the costs of uniformly widening the datapath, expanding one precision, and sharing resources between two precisions.
 \end{enumerate}
-Section~\ref{sec:evaluation} reports hardware costs. Section~\ref{sec:workload} defines the joint search and reports the available workload results.
 % END REVIEW PAIR: 01_introduction.tex
 
 % BEGIN REVIEW PAIR: 02_background.tex
 \section{Background and Related Work}
 \label{sec:background}
 
-\subsection{Tensor Computation with Dot-Product Units}
-\label{sec:tensor_organization}
-
-Each output of $D=C+AB$ reduces a dot product along $K$. A tensor array computes outputs in parallel along $M$ and $N$. Each DP aligns and reduces multiple products before shared normalization and rounding~\cite{lutzFusedFP84Way2024}. Ten-Four integrates a two-dimensional DP array into a GPGPU tensor core~\cite{rout2026tenfourv3}. We use \emph{tensor core} for this array level.
-
-A DP that processes $K_p$ products per request with initiation interval $\mathrm{II}_p$ peaks at $K_p/\mathrm{II}_p$ MACs/cycle in mode $p$. One multiply-accumulate (MAC) counts as two operations. The native length $K_p$ is the reduction per DP request. Full GEMMs tile across the array and accumulate across $K$ tiles. Increasing $K_p$ processes more terms per output. Adding DPs along $M$ or $N$ increases parallel outputs and accumulator state. The two choices differ in input reuse, tail utilization, and bandwidth at the same peak throughput. Precision modes in a shared DP use its resources at different times.
-
-\subsection{Microscaling Formats and Dot Products}
+\subsection{Microscaling Formats and Numerical Representation}
 \label{sec:formats}
+\label{sec:microscaling}
 
-BF16 and FP16 encode an exponent and significand per element~\cite{burgess2019bfloat16}. Microscaling encodes each value as $x_{j,i}=X_jP_{j,i}$, where $X_j$ is the shared scale and $P_{j,i}$ is the decoded element. Fig.~\ref{fig:fpformats} compares element encodings and scale layouts. OCP MXFP8/6/4 share an E8M0 scale across 32 elements~\cite{ocpmx2023}. NVFP4 uses one E4M3 scale per 16 E2M1 elements and an FP32 tensor-level scale~\cite{nvidia2024nvfp4}. HiF4 uses an unsigned E6M2 base scale per 64 elements and one-bit micro-exponents shared across 8 and 4 elements~\cite{hifloat4}. These differences affect decoding, scale fusion, and data movement.
+Floating-point numbers contain sign, exponent, and fraction fields.
+Exponent width determines dynamic range, while fraction width determines relative resolution.
+Normal and subnormal values are represented as
+\[
+x =
+\begin{cases}
+(-1)^s\,2^{e-\mathrm{bias}}\,(1+\mu), & \text{Normal},\\[4pt]
+(-1)^s\,2^{1-\mathrm{bias}}\,\mu, & \text{Subnormal},
+\end{cases}
+\]
+where $s$ is the sign bit and $e$ is the encoded exponent.
+The exponent bias and fraction value are $\mathrm{bias}$ and $\mu$.
+Fig.~\ref{fig:fpformats} summarizes the formats supported by our DP.
+TF32 retains FP32's exponent range but uses fewer fraction bits to reduce tensor computation cost.
+FP16 favors resolution, whereas BF16 favors dynamic range~\cite{burgess2019bfloat16}.
+
+The Open Compute Project (OCP) defines microscaling (MX) formats as $x_{j,i}=X_jP_{j,i}$.
+Here, $X_j$ is a shared block scale, and $P_{j,i}$ is the decoded element value.
+MXFP8 uses E5M2 or E4M3 elements, MXFP6 uses E3M2 or E2M3, and MXFP4 uses E2M1.
+All three formats share one E8M0 scale across 32 elements~\cite{ocpmx2023}.
+E8M0 extends the numerical range through exponent adjustment without an additional significand multiplication.
+
+In some workloads, MXFP4 incurs substantial accuracy loss when both weights and activations are quantized to 4 bits.
+Power-of-two shared scales are a major source of this quantization error~\cite{egiazarian2026bridging,zhang2026benchmarking}.
+To improve accuracy, NVFP4 retains E2M1 elements but reduces the block size to 16.
+It combines E4M3 block scales with an FP32 tensor scale~\cite{nvidia2024nvfp4}.
+HiF4 uses S1P2 fixed-point elements and hierarchical microexponent scaling to balance dynamic range and resolution within each block~\cite{hifloat4}.
+Scales with fractional significands require additional significand multiplication, increasing hardware cost.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fp_format.png}
-\caption{Element encodings and group-level scaling metadata~\cite{ocpmx2023,nvidia2024nvfp4,hifloat4}. Field labels give bit widths. The scale group has $g$ elements. NVFP4 also uses a tensor-level FP32 scale.}
+\includegraphics[width=\columnwidth]{numerical_formates.pdf}
+\caption{Element encodings and block-scale metadata~\cite{ocpmx2023,nvidia2024nvfp4,hifloat4}. Field labels indicate bit widths; $g$ is the scaling block size.}
 \label{fig:fpformats}
 \end{figure}
 
-For operands with matching scale boundaries, partition $L$ products into $G=\lceil L/g\rceil$ groups and zero-pad the last group. With addend $c$, the OCP MX dot-product definition gives~\cite{ocpmx2023}
+\subsection{Tensor Computation with Dot-Product Units}
+\label{sec:tensor_organization}
+
+Dot-product accumulation for conventional floating-point and microscaling formats~\cite{ocpmx2023} can be written as
 \begin{equation}
-d=c+\sum_{j=0}^{G-1}X_j^{(A)}X_j^{(B)}
-\underbrace{\sum_{i=0}^{g-1}P_{j,i}^{(A)}P_{j,i}^{(B)}}_{q_j}.
+\begin{aligned}
+\operatorname{DP}_K(\mathbf{a},\mathbf{b},c)
+&=c+\sum_{k=0}^{K-1}a_kb_k \\
+&=c+\sum_{j=0}^{G_s-1}
+\widetilde{X}_j^{(A)}\widetilde{X}_j^{(B)}
+\underbrace{\sum_{i=0}^{g-1}
+P_{j,i}^{(A)}P_{j,i}^{(B)}}_{q_j},
+\end{aligned}
 \label{eq:blockdot}
 \end{equation}
-Here $q_j$ is the group dot product. HiF4 can fold its micro-exponents into $P_{j,i}$. Unscaled operands use $X_j^{(A)}=X_j^{(B)}=1$. The full NVFP4 operator applies tensor-level scaling separately. The factorization permits element reduction before scale fusion and leaves internal widths, operation ordering, and rounding to the implementation.
+The two inputs use the same scaling block boundaries along the reduction dimension.
+The block size is $g$, with $G_s=\lceil K/g\rceil$ blocks and zero padding in the final block.
+Here, $q_j$ is the within-block dot product, and $\widetilde{X}_j$ is the effective block scale.
+For conventional floating-point formats, $\widetilde{X}_j=1$ and $P_{j,i}$ is the full element value.
+For MX formats, $\widetilde{X}_j=X_j$.
+HiF4's local microexponents are incorporated into $P_{j,i}$.
 
-\subsection{Throughput Ratios in Commercial Chips}
+For matrix multiply-accumulate $D=C+AB$, with $A\in\mathbb{R}^{M\times K}$ and $B\in\mathbb{R}^{K\times N}$, each output accumulates a dot product along $K$.
+Let $L$ be the hardware DP's reduction length.
+We divide the inputs along $K$ into $T=\lceil K/L\rceil$ pairs of chunks, padding the final pair to $L$ elements with zeros.
+Denote the $t$th pair by $A^{(t)}$ and $B^{(t)}$.
+Then,
+\begin{equation}
+\begin{aligned}
+D_{u,v}
+&=\operatorname{DP}_K(A_{u,:},B_{:,v},C_{u,v})\\
+&=\operatorname{DP}_L
+\!\left(A^{(T)}_{u,:},B^{(T)}_{:,v},PS_{u,v}^{(T-1)}\right).
+\end{aligned}
+\label{eq:gemm_element}
+\end{equation}
+Here, $PS_{u,v}^{(t)}$ is the partial sum after processing $t$ pairs, initialized with $PS_{u,v}^{(0)}=C_{u,v}$.
+Each dot-product output becomes the next operation's accumulation input.
+The final result requires $T$ dot products.
+
+A physical DP generates products, aligns and reduces them, integrates scales, and accumulates the result.
+The microarchitecture determines the order of these operations.
+An array of DPs reuses $A$ row fragments and $B$ column fragments to compute an output tile in parallel.
+Feedback or forwarding of partial sums connects successive chunks along $K$.
+For microscaling formats, chunked computation must preserve the original scaling block boundaries and their scales.
+With a given array organization and data supply, DPs provide a common basis for analyzing multi-precision throughput and hardware cost.
+
+\subsection{Multi-Precision Dot-Product Datapaths}
+\label{sec:datapath_sharing}
+
+Prior designs share arithmetic resources across precisions in several ways.
+Bit Fusion combines narrow multipliers through shifts and additions.
+Park et al. share multipliers and reduction datapaths between FP16 significand multiplication and INT8/INT4 dot products.
+Abdel-Aziz et al. use temporal decomposition for higher precision and analyze the added cost of floating-point exponent alignment and addition~\cite{bitfusion2018,parkMultimode8KMACHWutilizationaware2022,abdelaziz2021overheads}.
+FPnew supports multiple floating-point formats through configurable format slices.
+ExSdotp fuses two low-precision products with a high-precision addend, reducing repeated normalization and rounding~\cite{mach2020fpnew,bertaccini2022minifloat}.
+TransDot reuses multiplier partial products and partitionable shifters.
+Ten-Four connects dot products in multiple formats to a shared reduction backend.
+MXDOTP uses a common internal element representation, integrates MX scaling into the dot-product datapath, and accumulates into FP32~\cite{transdot2026,rout2026tenfourv3,islamoglu2025mxdotp}.
+A dynamic alignment anchor follows the input exponents.
+A fixed anchor uses the format's exponent range, trading a wider fixed-point datapath for simpler exponent selection.
+The addend $C$ can join product alignment and reduction, or enter a floating-point adder after the scaled dot product is formed.
+Its insertion point affects the alignment range and accumulation cost~\cite{bertaccini2022minifloat,lutzFusedFP84Way2024}.
+Internal accumulation order, truncation points, and rounding rules also affect numerical results~\cite{sun2023tensorcores,xie2025mmasim}.
+Crafton et al. and MX-Like further explore tradeoffs among low-precision formats, arithmetic organization, and hardware cost~\cite{paretomac2025,zhao2026mxlike}.
+Table~\ref{tab:related_features} summarizes the supported formats of related designs.
+We hold the format set fixed and study how specializing and composing low-precision datapaths changes peak throughput ratios, area, and power.
+
+\subsection{Industrial Throughput Ratios and Motivation}
 \label{sec:commercial_ratios}
 \label{sec:ratio_motivation}
 
-Table~\ref{tab:vendor_ratios} compares per-device dense matrix peaks. B300 increases the 4-bit peak over B200 at the same 16- and 8-bit peaks. MI455X allocates more throughput to both lower precisions relative to 16-bit. The ratios illustrate provisioning choices across products with different formats and execution semantics.
+Consider an array of $m\times n$ homogeneous DPs, each processing $K_p$ products per cycle at precision $p$.
+With sufficient input supply, its peak throughput is
+\begin{equation}
+\mathrm{Peak}_p=2mnK_pf\quad(\mathrm{FLOP/s}),
+\label{eq:array_peak_throughput}
+\end{equation}
+where $f$ is the clock frequency and each multiply-accumulate (MAC) counts as two floating-point operations.
+
+We denote the three datapath classes by $H$, $Q$, and $E$, short for Half, Quarter, and Eighth.
+These names refer to one-half, one-quarter, and one-eighth of the FP32 bit width.
+$H$ supports FP16 and BF16; $Q$ supports MXFP8 (E4M3/E5M2) and MXFP6 (E2M3/E3M2); $E$ supports MXFP4, NVFP4, and HiF4.
+We use $T$ and $I$ for TF32 and INT8, with peak throughputs fixed at $0.5$ and $2$ times that of $H$.
+A class letter followed by a number denotes the parallelism for that precision.
+Throughout this paper, $H:Q:E$ ratios refer to BF16, MXFP8, and MXFP4 peak throughputs.
+We change these ratios by expanding the $Q$ and $E$ datapaths.
+Other formats supported by the same datapath retain the same parallelism.
+
+Commercial AI chips increasingly provision more low-precision throughput relative to 16-bit throughput (Table~\ref{tab:vendor_ratios}).
+B200, MI355X, and Ascend 950PR use ratios of approximately $1:2:4$.
+B300 retains B200's BF16 peak and increases its 4-bit peak by 50\%, yielding $1:2:6$~\cite{nvidiahgx}.
+MI455X and Rubin increase both 8-bit and 4-bit relative peaks, reaching approximately $1:4:8$~\cite{amdmi455x,nvidiaverarubin}.
+These products differ in which precisions receive more capacity and how much throughput they provide relative to higher precision.
+We therefore study the implementation costs of different ratios and their throughput benefits under a fixed area budget.
 
 \begin{table}[t]
 \centering
-\caption{Published per-device dense matrix peaks (PFLOP/s), with ratios normalized to 16-bit throughput}
+\caption{Per-device dense matrix peaks (PFLOP/s) and roadmap targets.}
 \label{tab:vendor_ratios}
 \begingroup\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrl@{}}\toprule
-Device & 16-bit & 8-bit & 4-bit & Ratio \\\midrule
-B200 SXM~\cite{nvidiahgx} & 2.250 & 4.500 & 9.000 & $1:2:4$ \\
-MI355X~\cite{amdmi355x} & 2.517 & 5.033 & 10.066 & $1:2:4$ \\
-Ascend 950PR~\cite{huawei950} & 0.432 & 0.865 & 1.730 & $1:2:4$ \\
-B300 SXM~\cite{nvidiahgx} & 2.250 & 4.500 & 13.500 & $1:2:6$ \\
-MI455X~\cite{amdmi455x} & 5.033 & 20.133 & 40.265 & $1:4:8$ \\
-Rubin GPU~\cite{nvidiaverarubin} & 4.000 & 17.500 & 35.000 & $1:4.375:8.75$ \\
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrl@{}}
+\toprule
+Vendor & Product & BF16 & MXFP8 & MXFP4 & Ratio \\
+\midrule
+NVIDIA & B200 SXM~\cite{nvidiahgx}
+ & 2.250 & 4.500 & 9.000 & $1:2:4$ \\
+ & B300 SXM~\cite{nvidiahgx}
+ & 2.250 & 4.500 & 13.500 & $1:2:6$ \\
+ & Rubin GPU~\cite{nvidiaverarubin}
+ & 4.000 & 17.500 & 35.000 & $\approx 1:4:8$ \\
+\midrule
+AMD & MI355X~\cite{amdmi355x}
+ & 2.517 & 5.033 & 10.066 & $1:2:4$ \\
+ & MI455X~\cite{amdmi455x}
+ & 5.033 & 20.133 & 40.265 & $1:4:8$ \\
+\midrule
+Huawei & Ascend 950PR~\cite{huawei950}
+ & 0.432 & 0.865 & 1.730 & $1:2:4$ \\
+ & Ascend 960PR$^\dagger$~\cite{huawei960roadmap}
+ & 1.000 & 2.000 & 8.000 & $1:2:8$ \\
 \bottomrule
 \end{tabular*}
 \par\smallskip
-\parbox{\columnwidth}{\raggedright B200/B300 peaks are derived from eight-device HGX specifications. Rubin uses dense training peaks. Ascend 950PR uses the higher published tier. Ratios ignore rounding in the last reported digit.}
-\endgroup
-\end{table}
-
-Product specifications give complete design points. To isolate the cost of extra low-precision capacity, we build nine implementations from a $1:2:4$ baseline by adding Q, E, or joint Q/E groups (Table~\ref{tab:ratio9_composition}). Larger ratios test scenarios with more low-precision work.
-
-\subsection{Low-Precision Design and Hardware--Software Exploration}
-\label{sec:datapath_sharing}
-
-Ten-Four shares floating-point and integer dot-product backends and supports MX scaling and activity-based lane gating~\cite{rout2026tenfourv3}. TransDot reconfigures arithmetic resources across precisions~\cite{transdot2026}. MPICC studies internal multi-precision MAC representations and stochastic rounding~\cite{huangMPICCMultiplePrecisionInterCombined2025}. Table~\ref{tab:related_features} summarizes format support and identifies composition of throughput ratios as a separate capability.
-
-% Scope: reported formats; MX element-only support is explicitly distinguished.
-\begin{table}[t]
-\centering
-\caption{Format support and composable throughput ratios}
-\label{tab:related_features}
-\begingroup\footnotesize\setlength{\tabcolsep}{1pt}
-\def\Y{$\checkmark$}\def\N{$\times$}\def\E{$\triangle$}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}l*{10}{c}@{}}\toprule
-Design & TF32 & FP16 & BF16 & \shortstack{MX\\FP8} & \shortstack{MX\\FP6} & \shortstack{MX\\FP4} & INT8 & \shortstack{NV\\FP4} & HiF4 & \shortstack{Ratio\\comp.} \\\midrule
-Ten-Four~\cite{rout2026tenfourv3} & \Y & \Y & \Y & \Y & \N & \N & \Y & \N & \N & --- \\
-MPICC~\cite{huangMPICCMultiplePrecisionInterCombined2025} & \N & \N & \N & \E & \E & \E & \N & \N & \N & --- \\
-MXDOTP~\cite{islamoglu2025mxdotp} & \N & \N & \N & \Y & \N & \N & \N & \N & \N & --- \\
-FPnew~\cite{mach2020fpnew} & \N & \Y & \Y & \E & \N & \N & \N & \N & \N & --- \\
-TransDot~\cite{transdot2026} & \N & \Y & \N & \E & \N & \E & \N & \N & \N & --- \\
-\midrule
-DP-Puzzle & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y & \Y \\
-\bottomrule\end{tabular*}
-\par\smallskip
 \parbox{\columnwidth}{\raggedright
-$\checkmark$: supported; $\times$: absent in the reported configuration; $\triangle$: element arithmetic supported, integrated MX scaling not established; ---: not reported.
-Ratio comp.: varying throughput ratios by adding specialized low-precision Groups within a shared DP. FPnew uses SIMD FMA.}
+Ratios are normalized to BF16 peaks.
+$\dagger$ denotes an R\&D roadmap target.}
 \endgroup
 \end{table}
-
-Crafton et al.\ explore Pareto trade-offs between low-precision formats and MAC architectures~\cite{paretomac2025}. MX-Like co-designs scales, weight formats, and activation formats. It evaluates perplexity and hardware cost using datapath templates and NPU integration~\cite{zhao2026mxlike}. These studies motivate quality constraints on precision changes. DP-Puzzle holds the format set fixed and varies throughput ratios.
-
-Timeloop models loop mappings and memory hierarchies~\cite{timeloop2019}. LLMCompass links inference workloads to mappings and area~\cite{zhang2024llmcompass}. We connect per-DP costs to deployable core counts and precision-dependent GEMM utilization. External quality results can constrain precision changes when they match the modeled workload and quantization scheme.
 % END REVIEW PAIR: 02_background.tex
 
 % BEGIN REVIEW PAIR: 03_architecture.tex
@@ -157,12 +297,7 @@ Timeloop models loop mappings and memory hierarchies~\cite{timeloop2019}. LLMCom
 
 DP-Puzzle starts from a shared $1:2:4$ DP and adds specialized resources through a common Group interface. Each candidate fixes its Group composition at design time and selects precision per request. Fig.~\ref{fig:dp_architecture} shows the hierarchy. A Lane multiplies and reduces elements. A Group applies scales and emits a common partial-sum representation. The DP aligns those sums with a single addend $C$ and produces an FP32 result in floating-point modes.
 
-For a fully utilized $m\times n$ array issuing one request per cycle at frequency $f$, the peak in precision $p$ is
-\begin{equation}
-\mathrm{Peak}_p=2mnK_pf\quad(\mathrm{FLOP/s}).
-\label{eq:array_peak_throughput}
-\end{equation}
-Thus $K_H:K_Q:K_E$ sets the peak throughput ratio. Table~\ref{tab:precision_families} defines the modes and numerical notation. Two T1H2Q4E8 Lanes form one Group, and four Groups form the T8H16Q32E64 baseline. Each Lane also supports four INT8 products with INT32 accumulation at the DP. All modes accept an independent request each cycle through an eight-stage pipeline.
+From \eqref{eq:array_peak_throughput}, $K_H:K_Q:K_E$ sets the peak throughput ratio. Table~\ref{tab:precision_families} defines the modes and numerical notation. Two T1H2Q4E8 Lanes form one Group, and four Groups form the T8H16Q32E64 baseline. Each Lane also supports four INT8 products with INT32 accumulation at the DP. All modes accept an independent request each cycle through an eight-stage pipeline.
 
 \begin{table}[t]
 \centering

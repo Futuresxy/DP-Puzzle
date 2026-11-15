@@ -31,12 +31,15 @@ make -C paper clean     # 清理当前辅助产物
 
 ## 逐章修改与英文同步
 
-作者将从第二章背景开始，逐章修改中文，再同步到英文单文件 [dp_puzzle.tex](dp_puzzle.tex)。当前已按作者要求补充第二至四章的相关工作与实现论据：背景按数值格式、点积阵列、通路复用和工业配比组织；第三章补充尺度块与物理 Group 的映射；第四章保留原始实验数值并补充比较依据。英文未同步，当前仍有历史 DSE 内容和中英差异。摘要保留作者当前版本，留待对应审阅阶段统一范围。
+作者逐章修改中文，再同步到英文单文件 [dp_puzzle.tex](dp_puzzle.tex)。当前已按作者要求补充中文第二至四章的相关工作与实现论据：背景按数值格式、点积阵列、通路复用和工业配比组织；第三章补充尺度块与物理 Group 的映射；第四章保留原始实验数值并补充比较依据。
+
+2026-11-16 已将作者当前中文第一、二章逐段同步到英文，保留章节组织、公式、引用和表格数据，并采用一句一行的正文源码。使用 `.skill/deepseek_translate` 与 `chinese-academic-translation` 技能，并按 `academic-humanizer` 复核。两章的中英结构核对、语言检查及编译通过；[英文 PDF](build/dp_puzzle.pdf) 中 TABLE I 位于第一页右栏。为避免重复标签，第三章原峰值公式改为引用第二章的同一公式，其余内容未重译。英文摘要、第三章及后续内容仍有历史 DSE 叙述，待对应章节同步；当前整稿为 7 页正文加 1 页参考文献，尚非最终投稿稿。详见[翻译审阅记录](references/notes/translation_i_ii_20261116.md)。
 
 修改一章时，在 `main.tex` 与 `dp_puzzle.tex` 中定位同名 `REVIEW PAIR` 标记。完成该章翻译后可执行：
 
 ```bash
 make -C paper -f Makefile.en check PYTHON=python3.11 SECTION=02_background
+python3.11 paper/scripts/check_bilingual.py --section 01_introduction --section 02_background
 make -C paper -f Makefile.en pdf
 # 全部章节同步后再执行全稿核对：
 make -C paper -f Makefile.en check PYTHON=python3.11
