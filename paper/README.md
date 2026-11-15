@@ -1,5 +1,17 @@
 # DAC 2027 论文
 
+## 当前逐章审阅稿（2026-11-15）
+
+按作者要求，论文已恢复到 `paper/dp-microarchitecture` 的创建点 `f61eaf3`，恢复提交为 `0594f56`。原第三章与原图表组织完整保留，后续按章节审阅后再继续修改。
+
+**本轮仅改第一章引言。** 保留模型多精度需求与工业芯片配比动机，将研究目标转为多精度资源复用、专用 Group 组合，以及算力增长的面积与功耗代价。芯片层分析采用 30% 基线计算面积占比的固定面积模型。引言中的章节安排描述目标稿件，后续正文将在对应轮次衔接。
+
+[第一章源文](sections/01_introduction.tex) · [逐章计划与改动审计](references/notes/chapter_review_20261115.md) · [本轮审阅 PDF](build/chapter-review/main.pdf)
+
+第二至第五章、摘要和结论目前仍是恢复后的原稿，旧 DSE 内容尚未逐章删改；当前 PDF 用于第一章审阅。英文稿未改。前两轮重构可从 `80e9400`、`d7f4892` 查询，其本地 PDF 保存在 `build/microarchitecture/main.pdf`，不作为当前稿件。
+
+在 `paper/` 下执行 `latexmk -xelatex -outdir=build/chapter-review -interaction=nonstopmode -halt-on-error -file-line-error main.tex` 生成审阅稿。
+
 ## 中文稿措辞审阅（2026-11-14）
 
 中文正文改为直接陈述硬件实现与结果，并明确采用 DP-Puzzle 自建的面积模型、计算负载模型和联合模型。LLMCompass 保留在相关工作中。第 V 章用已有解析联合搜索的实现概述替代旧实验计划，四配比图表继续采用满利用率的理想计算口径。正文由 `make -C paper pdf` 生成。此次审阅的本地红字对照版在 `paper/build/main-defense-review.pdf`，红字标记修改前建议删减或改写的原句。
