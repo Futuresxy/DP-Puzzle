@@ -472,7 +472,7 @@ Accumulation & FP32/INT32 & FP32 & Per format & FP32 & \shortstack{FP32/INT32 (b
 \label{sec:lowp_costs}
 
 \textbf{Insight 2：同等低精度增量下，定向增配更节省面积，成本取决于扩展的精度。}
-图~\ref{fig:ratio9_area} 和图~\ref{fig:ratio9_power} 比较从 $1:2:4$ 延伸出的八种配置，均保留 T8/H16/INT8 基础能力。
+图~\ref{fig:ratio9_costs} 比较 $1:2:4$ 基线与八种增配配置，均保留 T8/H16/INT8 基础能力。
 E 专用增配从 $1:2:6$ 到 $1:2:16$，将单 DP 的 MXFP4 峰值提高至 1.5--4 倍，面积仅为 1.17--1.84 倍，MXFP4 功耗为 1.29--2.62 倍。
 其中 $1:2:16$ 的每 MAC 能耗下降 34.40\%，体现了窄定点归约和后端共享的收益。
 
@@ -490,13 +490,10 @@ E 单独增配也会将 MXFP4 功耗从 11.20 提高到 29.38\,mW。
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.84\textwidth]{dp_ratio_area.pdf}
-\caption{九种配比的单 DP 面积，相对 $1:2:4$ 基线归一化。}
-\label{fig:ratio9_area}
-\par\smallskip
-\includegraphics[width=\textwidth]{dp_ratio_power.pdf}
-\caption{九种配比的单 DP 总功耗。图内倍率以基线 BF16 的 15.328\,mW 归一化；正文增幅相对各自同精度基线。}
-\label{fig:ratio9_power}
+% 按 PDF 原尺寸插入，使图内字号与 IEEEtran 图注一致。
+\includegraphics{dp_ratio_area_power.pdf}
+\caption{九种 H:Q:E 配比的单 DP 面积与总功耗。左轴为综合面积，柱旁标注相对 $1:2:4$ 的面积倍率。右轴为各精度下的总功耗。}
+\label{fig:ratio9_costs}
 \end{figure*}
 
 \subsection{芯片级算力与配比前沿}

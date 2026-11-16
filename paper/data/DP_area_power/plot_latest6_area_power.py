@@ -12,7 +12,6 @@ from plot_area_power import (
     PAPER, Patch, MultipleLocator, matplotlib, np, plt,
     read_csv, save_figure,
 )
-from matplotlib.ticker import MaxNLocator
 
 HERE = Path(__file__).resolve().parent
 ROOT = PAPER.parent
@@ -307,73 +306,54 @@ def draw_normalized_area(ratios, values, output, dpi, stem, *, file_format="png"
 
 
 def draw_area_power(ratios, areas, groups, reference_index, output, dpi):
-    """Place one area bar and three measured power bars on each ratio row."""
+    """Plot absolute area and power on separate axes for each throughput ratio."""
     centers = np.arange(len(ratios))
-    area_ref = areas[reference_index]
-    area_ratios = np.asarray(areas) / area_ref
-    area_labels = [f"{value:.2f}×" for value in area_ratios]
-    area_labels[reference_index] = f"{area_ref:,.2f} µm²"
+    area = np.asarray(areas) / 1000
     power = np.array([[float(row["total_mw"]) for row in group] for group in groups])
-    with plt.rc_context({
-        "font.family": "serif",
-        "font.serif": ["Times New Roman", "Liberation Serif", "DejaVu Serif"],
-        "font.size": 7,
-        "text.color": "#263340",
-        "axes.edgecolor": "#5D6770",
-        "axes.titlecolor": "#263340",
-        "xtick.color": "#263340",
-    }):
-        fig, (area_ax, ratio_ax, power_ax) = plt.subplots(
-            ncols=3, sharey=True, figsize=(3.45, .36 * len(ratios) + .55),
-            gridspec_kw={"width_ratios": (1.0, .46, 2.0), "wspace": .04},
-        )
-        fig.subplots_adjust(left=.03, right=.98, bottom=.102, top=.887)
-        area_ax.set_ylim(len(ratios) - .5, -.5)
-        area_ax.set_yticks([])
-        ratio_ax.set_axis_off()
-        for center, ratio in zip(centers, ratios):
-            ratio_ax.text(.5, center, ratio, transform=ratio_ax.get_yaxis_transform(),
-                          ha="center", va="center", fontsize=7)
+    style = ROOT / ".skill/academic-figures/assets/paper.mplstyle"
+    # Both IEEEtran manuscripts use an 8 TeX pt caption at the PDF's native size.
+    font_size = 8 * 72 / 72.27
+    with plt.style.context([str(style), {
+        "font.size": font_size, "axes.labelsize": font_size,
+        "xtick.labelsize": font_size, "ytick.labelsize": font_size,
+        "legend.fontsize": font_size, "hatch.linewidth": .45,
+    }]):
+        fig, area_ax = plt.subplots(figsize=(7.1, 1.85))
+        fig.subplots_adjust(left=.078, right=.922, bottom=.25, top=.81)
+        power_ax = area_ax.twinx()
+        area_ax.set_xlim(-.5, len(ratios) - .5)
+        area_ax.set_xticks(centers, ratios)
+        area_ax.set_xlabel("Throughput ratio (H:Q:E)", labelpad=3)
+        area_ax.tick_params(axis="x", length=0, pad=3)
+        area_ax.spines[["top", "right"]].set_visible(False)
+        power_ax.spines[["top", "left", "bottom"]].set_visible(False)
+        for ax, values, ylabel in ((area_ax, area, "Area (10³ µm²)"),
+                                   (power_ax, power, "Total power (mW)")):
+            ax.set_ylabel(ylabel, labelpad=4)
+            ax.set_ylim(0, 10 * math.ceil(1.1 * values.max() / 10))
+            ax.yaxis.set_major_locator(MultipleLocator(10))
+            ax.tick_params(axis="y", length=2.5, width=.65, pad=3)
+        area_ax.set_axisbelow(True)
+        area_ax.grid(axis="y", color="#E3E7EB", linewidth=.45)
+        for separator in centers[:-1] + .5:
+            area_ax.axvline(separator, color="#E3E7EB", linewidth=.45)
 
-        for ax, title in ((area_ax, "Normalized area"), (ratio_ax, "H:Q:E"),
-                          (power_ax, "Total power (mW)")):
-            ax.set_title(title, fontsize=7.5, pad=4)
-            for separator in centers[:-1] + .5:
-                ax.axhline(separator, color="#E3E7EB", linewidth=.45, zorder=0)
+        edge = "#596168"
+        area_bars = area_ax.bar(centers - .405, area, width=.125, color="#DFA0A6",
+                                edgecolor=edge, linewidth=.45, label="Area (left axis)")
+        for bar, value in zip(area_bars, area):
+            area_ax.annotate(f"{value / area[reference_index]:.2f}×",
+                             (bar.get_x() + bar.get_width(), value),
+                             xytext=(1.5, -1), textcoords="offset points", ha="left", va="center")
 
-        for ax, inner_spine, tick_count in ((area_ax, "right", 5), (power_ax, "left", 7)):
-            ax.spines[:].set_visible(False)
-            ax.spines[["bottom", inner_spine]].set_visible(True)
-            ax.spines[["bottom", inner_spine]].set_linewidth(.5)
-            ax.xaxis.set_major_locator(MaxNLocator(nbins=tick_count, steps=[1, 2, 5, 10]))
-            ax.tick_params(axis="x", labelsize=6, length=2, width=.5, pad=2)
-            ax.set_axisbelow(True)
-            ax.grid(axis="x", color="#E3E7EB", linewidth=.45)
-
-        # Leave horizontal space for the values at the outer ends of the bars.
-        area_ax.set_xlim(max(area_ratios) * 1.42, 0)
-        area_ax.axvline(1, color="#777777", linestyle="--", linewidth=.55, zorder=3)
-        area_bars = area_ax.barh(centers, area_ratios, height=.5, color="#DFA0A6",
-                                 edgecolor="#7A7A7A", linewidth=.35, zorder=2)
-        area_ax.bar_label(area_bars, labels=area_labels, padding=2, fontsize=7)
-
-        power_ax.set_xlim(0, power.max() * 1.23)
-        for index, fmt in enumerate(FORMATS):
-            values = power[:, index]
-            power_ref = values[reference_index]
-            labels = [f"{value / power_ref:.2f}×" for value in values]
-            labels[reference_index] = f"{power_ref:.3f} mW"
-            bars = power_ax.barh(centers + .32 * (index - 1), values, height=.225,
-                                 color=COLORS[fmt], edgecolor="#7A7A7A", linewidth=.35, zorder=2)
-            power_ax.bar_label(bars, labels=labels, padding=2, fontsize=7)
-
-        handles = [Patch(facecolor=COLORS[fmt], edgecolor="#7A7A7A", linewidth=.35, label=label)
-                   for fmt, label in zip(FORMATS, LABELS)]
-        fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.5, .987),
-                   ncols=3, frameon=False, fontsize=7, handlelength=1.25,
-                   handletextpad=.4, columnspacing=1.2, borderaxespad=0)
-        fig.text(.5, .014, f"× relative to {ratios[reference_index]} (same precision for power)",
-                 ha="center", va="bottom", fontsize=6.5)
+        power_bars = []
+        for index, (fmt, label, hatch) in enumerate(zip(FORMATS, LABELS, ("", "///", "..."))):
+            bars = power_ax.bar(centers + .16 + .125 * index, power[:, index], width=.11,
+                                color=COLORS[fmt], edgecolor=edge, linewidth=.45,
+                                hatch=hatch, label=label)
+            power_bars.append(bars)
+        fig.legend(handles=[area_bars, *power_bars], loc="upper center", ncols=4,
+                   handlelength=1.2, handletextpad=.45, columnspacing=1.5, borderaxespad=.3)
         save_figure(fig, output, "dp_ratio_area_power", dpi, file_format="pdf")
 
 

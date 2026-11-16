@@ -452,12 +452,13 @@ We synthesized the DPs at N12 TT, 0.7~V, 85$^\circ$C, and 1~GHz with integrated 
 
 Fig.~\ref{fig:ratio9_costs} compares DP area and mode-specific total power. Relative to $1:2:4$, $1:2:8$ doubles E throughput with 33.60\% more area and 57.14\% more E-mode power. At $1:2:16$, E throughput quadruples at $1.84\times$ area and $2.62\times$ E-mode power, cutting energy per MAC by 34.40\%. E-mode power rises from 11.20 to 29.38~mW. Gating limits H/Q power increases to below 5\%. The Q-only $1:4:4$ design doubles Q throughput with 48.56\% more area and 68.16\% more Q-mode power. Dedicated datapaths and backend sharing lower the incremental cost per MAC, while the added arithmetic still raises active power in its target mode.
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=\columnwidth,trim=0 12bp 0 0,clip]{dp_ratio_area_power.pdf}
-\caption{Single-DP costs across nine H:Q:E ratios. Left shows synthesized area relative to $1:2:4$. Right shows total power by precision. Baseline labels give absolute values. Other labels give multiples of the baseline, using the same precision for power comparisons.}
+% Native PDF size matches the IEEEtran caption font size.
+\includegraphics{dp_ratio_area_power.pdf}
+\caption{Single-DP area and total power across nine H:Q:E ratios. The left axis gives synthesized area, with bar labels relative to $1:2:4$. The right axis gives total power for each precision.}
 \label{fig:ratio9_costs}
-\end{figure}
+\end{figure*}
 
 \subsection{Core Count and Chip Throughput Under a Fixed Area Budget}
 \label{sec:k4_area}
