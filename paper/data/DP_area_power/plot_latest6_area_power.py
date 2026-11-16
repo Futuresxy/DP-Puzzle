@@ -309,7 +309,7 @@ def draw_area_power(ratios, areas, groups, reference_index, output, dpi):
     """Plot absolute area and power on separate axes for each throughput ratio."""
     bar_width = .27
     bar_gap = .04
-    group_gap = .13
+    group_gap = .18
     bar_pitch = bar_width + bar_gap
     group_pitch = len(FORMATS) * bar_pitch + bar_width + group_gap
     centers = np.arange(len(ratios)) * group_pitch
