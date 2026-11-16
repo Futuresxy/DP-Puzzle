@@ -318,7 +318,7 @@ def draw_area_power(ratios, areas, groups, reference_index, output, dpi):
         "xtick.labelsize": font_size, "ytick.labelsize": font_size,
         "legend.fontsize": font_size, "hatch.linewidth": .45,
     }]):
-        fig, area_ax = plt.subplots(figsize=(5.6, 1.85))
+        fig, area_ax = plt.subplots(figsize=(5.2, 1.85))
         fig.subplots_adjust(left=.09, right=.91, bottom=.25, top=.825)
         power_ax = area_ax.twinx()
         area_ax.set_xlim(-.5, len(ratios) - .5)
@@ -339,17 +339,16 @@ def draw_area_power(ratios, areas, groups, reference_index, output, dpi):
             area_ax.axvline(separator, color="#E3E7EB", linewidth=.45)
 
         edge = "#596168"
-        area_bars = area_ax.bar(centers - .37, area, width=.16, color="#DFA0A6",
+        area_bars = area_ax.bar(centers - .33, area, width=.30, color="#DFA0A6",
                                 edgecolor=edge, linewidth=.45, label="Area (left axis)")
         for bar, value in zip(area_bars, area):
-            area_ax.annotate(f"{value / area[reference_index]:.2f}×",
-                             (bar.get_x() + bar.get_width(), value / 2),
-                             xytext=(1.25, 0), textcoords="offset points",
-                             rotation=90, ha="left", va="center")
+            area_ax.text(bar.get_x() + bar.get_width() / 2, value / 2,
+                         f"{value / area[reference_index]:.2f}×",
+                         rotation=90, ha="center", va="center")
 
         power_bars = []
         for index, (fmt, label, hatch) in enumerate(zip(FORMATS, LABELS, ("", "///", "..."))):
-            bars = power_ax.bar(centers + .075 + .15 * index, power[:, index], width=.13,
+            bars = power_ax.bar(centers - .065 + .21 * index, power[:, index], width=.19,
                                 color=COLORS[fmt], edgecolor=edge, linewidth=.45,
                                 hatch=hatch, label=label)
             power_bars.append(bars)
