@@ -307,7 +307,13 @@ def draw_normalized_area(ratios, values, output, dpi, stem, *, file_format="png"
 
 def draw_area_power(ratios, areas, groups, reference_index, output, dpi):
     """Plot absolute area and power on separate axes for each throughput ratio."""
-    centers = np.arange(len(ratios))
+    bar_width = .27
+    bar_gap = .04
+    group_gap = .13
+    bar_pitch = bar_width + bar_gap
+    group_pitch = len(FORMATS) * bar_pitch + bar_width + group_gap
+    centers = np.arange(len(ratios)) * group_pitch
+    area_centers = centers - len(FORMATS) * bar_pitch / 2
     area = np.asarray(areas) / 1000
     power = np.array([[float(row["total_mw"]) for row in group] for group in groups])
     style = ROOT / ".skill/academic-figures/assets/paper.mplstyle"
@@ -318,10 +324,10 @@ def draw_area_power(ratios, areas, groups, reference_index, output, dpi):
         "xtick.labelsize": font_size, "ytick.labelsize": font_size,
         "legend.fontsize": font_size, "hatch.linewidth": .45,
     }]):
-        fig, area_ax = plt.subplots(figsize=(5.45, 1.85))
+        fig, area_ax = plt.subplots(figsize=(7.1, 1.85))
         fig.subplots_adjust(left=.09, right=.91, bottom=.25, top=.825)
         power_ax = area_ax.twinx()
-        area_ax.set_xlim(-.5, len(ratios) - .5)
+        area_ax.set_xlim(-group_pitch / 2, centers[-1] + group_pitch / 2)
         area_ax.set_xticks(centers, ratios)
         area_ax.set_xlabel("Throughput ratio (H:Q:E)", labelpad=3)
         area_ax.tick_params(axis="x", length=0, pad=3)
@@ -335,11 +341,9 @@ def draw_area_power(ratios, areas, groups, reference_index, output, dpi):
             ax.tick_params(axis="y", length=2.5, width=.65, pad=3)
         area_ax.set_axisbelow(True)
         area_ax.grid(axis="y", color="#E3E7EB", linewidth=.45)
-        for separator in centers[:-1] + .5:
-            area_ax.axvline(separator, color="#E3E7EB", linewidth=.45)
 
         edge = "#596168"
-        area_bars = area_ax.bar(centers - .335, area, width=.29, color="#DFA0A6",
+        area_bars = area_ax.bar(area_centers, area, width=bar_width, color="#DFA0A6",
                                 edgecolor=edge, linewidth=.45, label="Area (left axis)")
         for bar, value in zip(area_bars, area):
             area_ax.text(bar.get_x() + bar.get_width() / 2, value / 2,
@@ -348,7 +352,7 @@ def draw_area_power(ratios, areas, groups, reference_index, output, dpi):
 
         power_bars = []
         for index, (fmt, label, hatch) in enumerate(zip(FORMATS, LABELS, ("", "///", "..."))):
-            bars = power_ax.bar(centers - .068 + .226 * index, power[:, index], width=.21,
+            bars = power_ax.bar(area_centers + (index + 1) * bar_pitch, power[:, index], width=bar_width,
                                 color=COLORS[fmt], edgecolor=edge, linewidth=.45,
                                 hatch=hatch, label=label)
             power_bars.append(bars)
