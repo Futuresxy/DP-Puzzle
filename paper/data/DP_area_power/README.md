@@ -9,7 +9,7 @@ python3.11 paper/data/DP_area_power/plot_latest6_area_power.py \
   --combined-csv paper/data/DP_area_power/dp_latest_area_power_20261112.csv
 ```
 
-合图按 CSV 顺序绘制 9 种配置和 27 个实测功耗点，排除 `dp_top_e64` 和 `dp_top_q32e64`。每种 H:Q:E 配比占一个横轴分组。左轴表示综合面积（10³ µm²），面积柱右侧标注相对 `1:2:4` 的倍率。右轴表示 BF16、MXFP8 E4M3、MXFP4 E2M1 的总功耗（mW）。论文以 PDF 原尺寸跨双栏插入，图内字号与 IEEEtran 的 8 pt 图注一致。[面积与功耗合图](../../figures/dp_ratio_area_power.pdf)
+合图按 CSV 顺序绘制 9 种配置和 27 个实测功耗点，排除 `dp_top_e64` 和 `dp_top_q32e64`。每种 H:Q:E 配比占一个横轴分组。左轴表示综合面积（10³ µm²），相对 `1:2:4` 的倍率竖排在面积柱右侧。右轴表示 BF16、MXFP8 E4M3、MXFP4 E2M1 的总功耗（mW）。论文以 PDF 原尺寸跨双栏插入，图内字号与 IEEEtran 的 8 pt 图注一致。[面积与功耗合图](../../figures/dp_ratio_area_power.pdf)
 
 在上述命令末尾加 `--separate` 可重绘独立图。独立功耗图沿用 `dp_top` 的 BF16 功耗作为统一倍率基准。[独立面积图](../../figures/dp_ratio_area.pdf) · [独立功耗图](../../figures/dp_ratio_power.pdf)
 
