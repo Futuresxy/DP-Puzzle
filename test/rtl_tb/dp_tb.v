@@ -7,13 +7,9 @@
 module dp_tb;
   `include "dp_functions.vh"
   parameter integer K_FP16=`DP_DEFAULT_K, LOCAL_W=`DP_DEFAULT_LOCAL_W, GLOBAL_W=`DP_DEFAULT_GLOBAL_W;
-  // v1.8 exhaustive FP4/e2 campaign exceeds 5k requests; checked 8192-row storage.
-  // This is testbench storage only; no DUT capacity/parameters are changed.
-`ifdef DP_E_FRONTEND
-  localparam integer G=K_FP16/`DP_GROUP_H, CAPACITY=8192;
-`else
-  localparam integer G=K_FP16/`DP_GROUP_H, CAPACITY=8192;
-`endif
+  // Testbench storage for the input and golden files.
+  parameter integer CAPACITY=8192;
+  localparam integer G=K_FP16/`DP_GROUP_H;
   reg clock=0;
   always #5 clock=~clock;
   reg reset=1,in_a_valid=0,in_b_valid=0,in_c_valid=0,in_c_datatype=0,in_last=0;

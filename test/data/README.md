@@ -1,5 +1,9 @@
 # DP 共用测试数据
 
+## dp_top 1:2:4 分层随机向量
+
+基础 `dp_top` 的新增 11 万笔测试按格式、输入特征和种子分层。每种格式在 `dp/random_gen/runs/<dataset>/<format>/K<logical_k>/random_10000/` 保存 10,000 笔 `inputs.txt`、`expected.jsonl` 和清单，由专项回归整份读取。生成器和两套 golden 的定义见 [分层随机语料](random_gen/README.md)。
+
 ## Qwen3-8B MLP 功耗数据
 
 新增`power/<format>/K<logical_k>/qwen3_8b_mlp_down_proj_1024/`，与correct_961等功能数据独立保存。7种格式、15套、每套1024笔：FP16/BF16 K16，MXFP8 E4M3/E5M2 K32/K64，MXFP4/NVFP4/HiF4 K64/K96/K128。原始数据来自Qwen3-8B第0层真实MLP down_proj，同源样本和C，保留原生K及量化参数；C为BF16参考前缀累加值，各笔是独立切片。

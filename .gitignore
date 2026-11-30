@@ -15,6 +15,7 @@ hw/out/
 /src/verilog/build/
 /.vscode/dp-macros.tags
 /test/runs/
+/test/data/dp/random_gen/runs/
 hw/.bloop/
 hw/project/project/
 hw/rtl/*/

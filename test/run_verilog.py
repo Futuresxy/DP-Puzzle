@@ -43,8 +43,9 @@ def run(cmd,log):
         raise RuntimeError(f'{cmd[0]} failed: {log}\n{(proc.stdout+proc.stderr)[-5000:]}')
     return proc.stdout
 
-def compile_tb(k,local,glob):
-    build=RUN/f'{SIMULATOR}-{IMPLEMENTATION}-k{k}-l{local}-g{glob}'
+def compile_tb(k,local,glob,*,capacity=None):
+    suffix=f'-cap{capacity}' if capacity is not None else ''
+    build=RUN/f'{SIMULATOR}-{IMPLEMENTATION}-k{k}-l{local}-g{glob}{suffix}'
     build.mkdir(parents=True,exist_ok=True)
     files=str(SOURCE_LIST)
     lint=['-Wall','-Wno-UNUSEDSIGNAL','-Wno-UNUSEDPARAM','-Wno-VARHIDDEN']
@@ -52,19 +53,21 @@ def compile_tb(k,local,glob):
     top='dp_top_e' if FRONTEND=='e' else 'dp_top'
     define=['-DDP_E_FRONTEND'] if FRONTEND=='e' else ['-DDP_LEGACY_SV'] if IMPLEMENTATION=='systemverilog' else []
     if SIMULATOR=='verilator':
+        capacity_override=[f'-GCAPACITY={capacity}'] if capacity is not None else []
         run([VERILATOR,'--lint-only',*lint,*language,'--top-module',top,'-f',files,
              f'-GK_FP16={k}',f'-GLOCAL_W={local}',f'-GGLOBAL_W={glob}'],build/'lint.log')
         exe=build/'Vdp_tb'
         run([VERILATOR,'--binary','--timing','-j','2',*language,*define,
              '-Wno-WIDTH','-Wno-TIMESCALEMOD','-Wno-INITIALDLY',
              '--top-module','dp_tb','--Mdir',str(build),
-             f'-GK_FP16={k}',f'-GLOCAL_W={local}',f'-GGLOBAL_W={glob}',
+             f'-GK_FP16={k}',f'-GLOCAL_W={local}',f'-GGLOBAL_W={glob}',*capacity_override,
              '-I'+str(EXPORT/'src/src/verilog/parameter'),'-I'+str(TESTBENCH.parent),'-f',files,str(TESTBENCH)],build/'compile.log')
     else:
         exe=build/'dp_tb.vvp'
+        capacity_override=[f'-Pdp_tb.CAPACITY={capacity}'] if capacity is not None else []
         run(['iverilog','-g2005' if IMPLEMENTATION=='verilog' else '-g2012',*define,'-I'+str(EXPORT/'src/src/verilog/parameter'),'-I'+str(TESTBENCH.parent),
              '-s','dp_tb',f'-Pdp_tb.K_FP16={k}',f'-Pdp_tb.LOCAL_W={local}',
-             f'-Pdp_tb.GLOBAL_W={glob}','-o',str(exe),'-f',files,str(TESTBENCH)],build/'compile.log')
+             f'-Pdp_tb.GLOBAL_W={glob}',*capacity_override,'-o',str(exe),'-f',files,str(TESTBENCH)],build/'compile.log')
     return exe
 
 def campaign(name,k,local,glob,requests,exe,source=None,expected=None,stress=False,observe=False):
