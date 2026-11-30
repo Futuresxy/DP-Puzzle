@@ -43,8 +43,11 @@ def latest_runs():
         if state['phase'] not in ('finished','failed'):
             raise ValueError('Unfinished run: '+run.name)
         data=json.loads((run/'inputs/resolved.json').read_text())
-        top=data['gate']['top']
+        gate=data['gate']
+        top=gate['top']
         if top not in tops:continue
+        if top == 'dp_top' and gate.get('parameters', {}).get('K_FP16') != 16:
+            continue  # Native-K profiles share dp_top, but this catalog uses the H16 baseline.
         measured=analyze(run,data)
         if not measured['flow_pass']:continue
         if top not in selected or state['finished_utc']>selected[top][0]:

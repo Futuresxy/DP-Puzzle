@@ -47,7 +47,7 @@ class ArchivedReceiptTests(unittest.TestCase):
         self.receipt = dict(verification_id=self.ORIGINAL_ID, export_id=self.export_id,
                             rtl_fingerprint=self.fingerprint, status='passed',
                             method='verilog_testbench', numerical_pass=True, protocol_pass=True,
-                            parameters=gate.PARAMETERS, phase='all', latency=8, ii=1,
+                            parameters=gate.frontend_parameters("multi"), phase='all', latency=8, ii=1,
                             frontend='multi', seeds=[20271105], command=['verilator', '--binary'],
                             simulator=dict(name='verilator', version='test-version'),
                             scopes=[dict(export_id=self.export_id, name='original-complete-campaign')],
@@ -64,7 +64,7 @@ class ArchivedReceiptTests(unittest.TestCase):
         self.run = self.root / 'hw/dc_syn/runs/original'
         self.resolved = dict(gate=dict(verification_id=self.ORIGINAL_ID,
                                       rtl_fingerprint=self.fingerprint, export_id=self.export_id,
-                                      top='dp_top', parameters=gate.PARAMETERS))
+                                      top='dp_top', parameters=gate.frontend_parameters("multi")))
         self.write(self.run / 'inputs/resolved.json', self.resolved)
         netlist = self.run / 'outputs/mapped.v'
         netlist.parent.mkdir(parents=True)

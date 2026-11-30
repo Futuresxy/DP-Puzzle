@@ -7,6 +7,14 @@ description: Run evidence-gated single-DP Design Compiler synthesis and inspect 
 
 入口为 `scripts/dc_syn.sh`，实际运行遵从当前用户授权；本机绑定只写忽略的 `hw/dc_syn/configs/machines/machine.local.json`。先读根 AGENTS.md、`hw/dc_syn/README.md` 和 `hw/dc_syn/input-contract.md`。
 
+使用当前 EDA 挂载时，在启动预检和综合的 Bash 环境中先加载 Synopsys 配置：
+
+```bash
+source /eda/synopsys/env.sh
+```
+
+先加载环境再开启 `set -u`。本机 binding 的 `dc_shell` 和 `setup_script` 应对应同一套挂载。
+
 1. 记录分支、实际基线、top、参数、容量、L/II。DP 主实现为纯 Verilog；不混入同名 SystemVerilog 模块，不固定功能输入。
 2. 构建固定依赖 CModel，运行 `python3 test/run_verilog.py --implementation verilog --phase all`。只能消费该次通过的 `hw/rtl/DP_verilog_<fingerprint>/`，运行 `python3 scripts/rtl_gate.py EXPORT_ID`。不手改 `ppa_eligible`、PASS 或回执。
 3. 读取已有工艺 profile 和机器绑定，运行 `python3 hw/dc_syn/scripts/check_environment.py --technology TECHNOLOGY --machine MACHINE`，核验真实许可证及精确 DB。库版本/PVT不符不能替换；原始工具/库日志私有保存。

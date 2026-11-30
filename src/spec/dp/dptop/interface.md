@@ -1,9 +1,9 @@
-> 功能：定义 DP 顶层和模块接口；范围：端口/编码、原子握手、逐笔 datatype、内部 token；版本：v1.9.1；修改时间：2026-11-10 00:40:07 +0800；对应代码：现有文件链接见下文；dp_top v1.8 CModel/RTL 已实现并通过本批功能验证；三个混合顶层与Q32E64已迁移v1.9，E64保留旧实现。
+> 功能：定义 DP 顶层和模块接口；范围：端口/编码、原子握手、逐笔 datatype、内部 token；版本：v1.13；修改时间：2026-11-15 08:04:00 +0800；对应代码：现有文件链接见下文；dp_top v1.8 CModel/RTL 已实现并通过本批功能验证；三个混合顶层与Q32E64已迁移v1.9，E64保留旧实现。
 
 **适用范围：外部协议由六种维护中的 top 共用；下表内部 token 以 dp_top v1.8 与混合/Q32E64 v1.9 为准。E64/dp_top_e 保留原 A_raw/z 与 C LZD 分支，独立验收。**
 # DP 顶层与模块接口定义
 
-状态：当前 H16Q32E64（T8）及 K4/K8 变体的接口合同。用户确认 A/B 各自携带 datatype、首版仅同格式；C 在 S5 按 FP32/INT32 解包；每笔控制随流水推进，取消 DP 内会话锁定。原子 ready 及逐请求协议已在 CModel 验证；手写 RTL 已采用同步低有效 `rst_n` 复位，见 [实现合同](../implementation/verilog.md)。
+状态：H16Q32E64（T8）及同比例 K4/K8/K32 变体的接口合同。用户确认 A/B 各自携带 datatype、首版仅同格式；C 在 S5 按 FP32/INT32 解包；每笔控制随流水推进，取消 DP 内会话锁定。原子 ready 及逐请求协议已在 CModel 验证；手写 RTL 已采用同步低有效 `rst_n` 复位，见 [实现合同](../implementation/verilog.md)。
 
 ## 1. 运算和模块边界
 
@@ -15,13 +15,13 @@
 
 令 `G=k_fp16/base_group_fp16_k`、基本组基准为 4、每组两个 32 位逻辑 lane：
 
-| 字段规模 | 派生式 | K4 / K8 / K16 |
+| 字段规模 | 派生式 | K4 / K8 / K16 / K32 |
 | --- | --- | --- |
-| 每侧 A/B payload | k_fp16 × FP16 容器位数 | 64 / 128 / 256 bit |
-| 每侧 scale | G × scale_container_bits，后者为 8 | 8 / 16 / 32 bit |
-| 每侧 HiF4 e1 | G × (E16/每 e1 覆盖 4 项) | 4 / 8 / 16 bit |
-| 每侧 HiF4 e2 | G × (E16/每 e2 覆盖 8 项) | 2 / 4 / 8 bit |
-| C / D | FP32 与 INT32 共用编码容器 | 32 / 32 / 32 bit |
+| 每侧 A/B payload | k_fp16 × FP16 容器位数 | 64 / 128 / 256 / 512 bit |
+| 每侧 scale | G × scale_container_bits，后者为 8 | 8 / 16 / 32 / 64 bit |
+| 每侧 HiF4 e1 | G × (E16/每 e1 覆盖 4 项) | 4 / 8 / 16 / 32 bit |
+| 每侧 HiF4 e2 | G × (E16/每 e2 覆盖 8 项) | 2 / 4 / 8 / 16 bit |
+| C / D | FP32 与 INT32 共用编码容器 | 32 bit，各档相同 |
 
 总线是 elaboration 后固定宽度，运行时 datatype 只改变同一总线的解释。TF32=K/2 个 32 位槽、H=K 个 16 位槽、Q/INT8=2K 个 8 位槽、E=4K 个 4 位槽，均占 16K bit。
 

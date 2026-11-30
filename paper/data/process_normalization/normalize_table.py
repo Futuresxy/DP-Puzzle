@@ -61,6 +61,14 @@ def main():
     power_path = ROOT / 'paper/data/DP_area_power/latest6_power.csv'
     with power_path.open() as stream:
         measured = {(r['top'], r['format']): r for r in csv.DictReader(stream)}
+    q32e64_power_path = ROOT / inputs['q32e64_power_source']
+    with q32e64_power_path.open() as stream:
+        expanded_rows = list(csv.DictReader(stream))
+    expanded = {(row['top'], row['format']): row for row in expanded_rows}
+    expected = {('dp_top_q32e64', mode) for _, mode in FORMATS if mode != 'bf16'}
+    if len(expanded_rows) != len(expected) or expanded.keys() != expected:
+        raise ValueError('Expected exactly the two measured Q32E64 modes')
+    measured.update(expanded)
     ours = next(w for w in inputs['works'] if w['id']=='ours')
     profile_areas = []
     for ratio, top in PROFILES:
@@ -111,7 +119,10 @@ def main():
                     factors_to_proxy=factors,
                     assumptions=['Native 12 nm efficiencies unchanged', 'Delay-scaled frequency, no extra voltage scaling',
                                  'Missing source efficiency remains unavailable, not zero', 'Process normalization does not equalize libraries, temperature, activity or implementation stage'],
-                    inputs=[dict(path=str(p.relative_to(ROOT)),sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in (inputs_path,power_path,ROOT/inputs['tool_manifest'])],
+                    inputs=[dict(path=str(path.relative_to(ROOT)),
+                                 sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+                            for path in (inputs_path, power_path, q32e64_power_path,
+                                         ROOT / inputs['tool_manifest'])],
                     rows=rows)
     (HERE/'table_efficiencies.json').write_text(json.dumps(metadata,indent=2)+'\n')
     for node, factor in factors.items(): print(node, 'to proxy:', factor)

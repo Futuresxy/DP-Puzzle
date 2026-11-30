@@ -33,11 +33,15 @@
   "inputs": [
     {
       "path": "paper/data/process_normalization/table_inputs.json",
-      "sha256": "89be1a05f17b3635dd20189476b459961b3b7773391b32c9eb0fd0110d35e287"
+      "sha256": "92f2cd8d541368860dbbddd1a00ff19c4677def0303f023ffdf5d81b447677d9"
     },
     {
       "path": "paper/data/DP_area_power/latest6_power.csv",
       "sha256": "2540506d11426ec8c2d2f9fb2a121c4f81133635a3cf6beabccf2d7e31ee2abe"
+    },
+    {
+      "path": "hw/power/records/q32e64_expanded_20261117.csv",
+      "sha256": "ae596c80c66eb618151541daa237059e0e49501a2f65830305deeed33e2a4278"
     },
     {
       "path": "dependencies/deepscaletool.json",
@@ -371,8 +375,8 @@
       "metric": "area",
       "format": "MXFP8",
       "config": "0:2:4",
-      "native": 5.472323677597365,
-      "proxy12": 5.472323677597365,
+      "native": 6.5553700863589235,
+      "proxy12": 6.5553700863589235,
       "efficiency_multiplier": 1.0
     },
     {
@@ -381,8 +385,8 @@
       "metric": "area",
       "format": "MXFP4",
       "config": "0:2:4",
-      "native": 10.94464735519473,
-      "proxy12": 10.94464735519473,
+      "native": 13.110740172717847,
+      "proxy12": 13.110740172717847,
       "efficiency_multiplier": 1.0
     },
     {
@@ -521,8 +525,8 @@
       "metric": "energy",
       "format": "MXFP8",
       "config": "0:2:4",
-      "native": 4.712659424502272,
-      "proxy12": 4.712659424502272,
+      "native": 5.200427448120766,
+      "proxy12": 5.200427448120766,
       "efficiency_multiplier": 1.0
     },
     {
@@ -531,8 +535,8 @@
       "metric": "energy",
       "format": "MXFP4",
       "config": "0:2:4",
-      "native": 12.527456473538747,
-      "proxy12": 12.527456473538747,
+      "native": 13.825587803445467,
+      "proxy12": 13.825587803445467,
       "efficiency_multiplier": 1.0
     }
   ]

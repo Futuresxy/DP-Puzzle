@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "audited_utc": "2026-11-17T10:50:11.705912+00:00",
+  "scope": "post-synthesis zero-delay VCS native gate SAIF; pre-CTS/pre-route",
+  "condition": {
+    "technology": {
+      "schema_version": 1,
+      "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c",
+      "process": "TSMC CLN12FFCLL",
+      "pvt": {
+        "corner": "TT",
+        "voltage_v": 0.7,
+        "temperature_c": 85
+      },
+      "target_libraries": [
+        "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+        "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c"
+      ],
+      "operating_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+      "operating_condition": "tt0p7v85c",
+      "wire_load_model": "ZeroWireload",
+      "area_unit": "um2",
+      "multi_vt": {
+        "base_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+        "lvt_library": "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c",
+        "max_lvt_percent": 20.0
+      },
+      "reference_dc_version": "X-2025.06",
+      "library_release": "120a (Liberty revision 120)",
+      "standard_cell_type": "BWP6T16P96CPD, 6-track standard cells",
+      "time_unit": "ns",
+      "capacitance_unit": "pF",
+      "area_unit_evidence": "Liberty area cross-checked against matching 120a LEF cell SIZE product (micrometres squared)",
+      "corner_basis": "Existing project N12 TT setup analysis profile; not worst-corner or multi-corner signoff"
+    },
+    "frequency_hz": 1000000000.0,
+    "duration_ns": 512,
+    "clock_slew_ns": 0.1,
+    "window": {
+      "name": "dp-qwen8b-middle512-v1",
+      "first_source_index": 256,
+      "end_source_index_exclusive": 768,
+      "cycles": 512,
+      "frequency_hz": 1000000000,
+      "duration_ns": 512,
+      "issue_policy": "1024 independent transactions, once each, II=1",
+      "boundary": "same clock phase before driving transactions 256 and 768",
+      "pipeline": "includes steady-state in-flight transactions; not output-ID filtering"
+    }
+  },
+  "vcs_versions": [
+    "X-2025.06-1_Full64"
+  ],
+  "power_compiler_versions": [
+    "X-2025.06"
+  ],
+  "campaigns": [
+    {
+      "directory": "hw/power/runs/power_q32e64_expanded_20261117",
+      "plan_sha256": "6d7181ed824ab884ffe3f3cdaee267d7e97480203bc57bfc03d420226fa07478",
+      "manifest_sha256": "af186fb33dbf9ad87db7b1f9b556c7ff2144c8cbb4963773f51366618f841002"
+    }
+  ],
+  "results": [
+    {
+      "status": "PASS",
+      "top": "dp_top_q32e64",
+      "format": "mxfp8_e4m3",
+      "logical_k": 32,
+      "dc_run": "hw/dc_syn/runs/dc_dp_top_q32e64_11171832",
+      "export_id": "DP_verilog_q32e64_6455ceecc6a380b9",
+      "technology": {
+        "schema_version": 1,
+        "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c",
+        "process": "TSMC CLN12FFCLL",
+        "pvt": {
+          "corner": "TT",
+          "voltage_v": 0.7,
+          "temperature_c": 85
+        },
+        "target_libraries": [
+          "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c"
+        ],
+        "operating_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+        "operating_condition": "tt0p7v85c",
+        "wire_load_model": "ZeroWireload",
+        "area_unit": "um2",
+        "multi_vt": {
+          "base_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "lvt_library": "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c",
+          "max_lvt_percent": 20.0
+        },
+        "reference_dc_version": "X-2025.06",
+        "library_release": "120a (Liberty revision 120)",
+        "standard_cell_type": "BWP6T16P96CPD, 6-track standard cells",
+        "time_unit": "ns",
+        "capacitance_unit": "pF",
+        "area_unit_evidence": "Liberty area cross-checked against matching 120a LEF cell SIZE product (micrometres squared)",
+        "corner_basis": "Existing project N12 TT setup analysis profile; not worst-corner or multi-corner signoff"
+      },
+      "frequency_hz": 1000000000.0,
+      "duration_ns": 512,
+      "area_um2": 9762.988078,
+      "internal_mw": 9.3719911575317,
+      "switching_mw": 2.864960193634,
+      "dynamic_mw": 12.2369513511657,
+      "static_mw": 0.069740015625,
+      "total_mw": 12.3066806793213,
+      "pj_per_mac": 0.3845837712287906,
+      "annotated_pins": 140107,
+      "annotation": {
+        "Nets": 43306,
+        "Ports": 713,
+        "Pins": 140107
+      },
+      "clock_pins": 4415,
+      "inactive_clock_pins": 260,
+      "saif_audit": {
+        "status": "PASS",
+        "duration_fs": 512000000.0,
+        "timescale_fs": 1.0,
+        "checked_power_pins": 140820,
+        "missing_power_pins": 0,
+        "power_pin_xz": 0,
+        "missing_examples": [],
+        "unknown_examples": [],
+        "scope": "dp_power_tb/dut",
+        "activity_format": "saif",
+        "capture": "vcs_native"
+      },
+      "alias_count": 140104,
+      "clock_slew_ns": 0.1,
+      "finished_utc": "2026-11-17T10:48:29.581560+00:00",
+      "artifacts_sha256": {
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/native.saif.gz": "79c69bafd553b6857334ad361f4ce79d7efecf3445f72329dada2f1cbb1d5ec4",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/activity.saif.gz": "d6ab3885d2683efa4ed3ccd63173c86cacd84d2a26ad7a01753e689df5089f1e",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/power.rpt": "8ddfbd33ee99e3bcd0d85d3aa0d1dc5cb815a05d474ebb327d6fd1e98ed3ad04",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/hierarchy_power.rpt": "3843e67e64fabbd41cd4643a0a907c1b8db04344d4c28d677f9f4e4c5f57fd01",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/activity.rpt": "7b4a4602cd949a8926e761873b8dd3a8596839fb75c93339e7f4e0fafce17406",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/pin_activity.rpt": "c5be7fb40c0f6efd86198909a3b487d35d57bcf3cfe1b6f40033c859a5f42dd1",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/clock_activity.rpt": "ad962c47fdff7abc67b8640893af7dacc169faaf2e8c306df05b5ac82a26ef54",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/clock_transitions.rpt": "6a79eeb40dd76502d81e29826e06aafbfcc98d4b10fc5531117ce9eaf8712044",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/saif_audit.json": "0acfe5efdffde3f8be6f41fa3b941ebdec07e76fa3182e393c2cb7a2c2bfef8e",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/rtl/results.txt": "c721762922839d7ecfa4a7bcb33336e86f183a8becdd6f1e6de8781f39aff60c",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/gate/results.txt": "c721762922839d7ecfa4a7bcb33336e86f183a8becdd6f1e6de8781f39aff60c",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/rtl/simulation.log": "61347ed246e48963dfc4be94e6967c77472dc9e5e5ada4db2948b7b1c0be108d",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/gate/simulation.log": "fa5d10917fec1f7ab84da8f81c1d2f83e6a39516acff79a6ab9957b90a006b1d"
+      },
+      "campaign": "hw/power/runs/power_q32e64_expanded_20261117",
+      "audit_path": "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/power_audit.json",
+      "audit_sha256": "bca64149ea548cb6e8ec3afd12a7489159e55a9606455b08d102d9a45d6ef1fd",
+      "workload_receipt": "test/runs/power/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/verification.json",
+      "workload_receipt_sha256": "cc4cc888897d545df8fdf48dbc37d87e94c77d0f7779acd32dc715f9a004dd64",
+      "original_verification_id": "20261117T100545556820Z",
+      "supporting_evidence_sha256": {
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/power_compiler.log": "35448d8425829362ade8e873f9e3447f4fb61780abe6c5c757f1aec9796d480c",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/power.tcl": "210fa1af146bbd34eaf2430af9383efd2bab6bcfe44f5afa4410f214d839e929",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/config.tcl": "bd5c2ce529e02584d95fb85d3f72827af0e0c488674dd8d609192a6137ce46bc",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/point.json": "ebd2a0752cf71686049eca072aa21da482d1b5d2fafcecf0adc5529dd3597a1c",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/vectors.txt": "f668bf0c5365e7159620972de311851933ecec921ff4ab22b2519f86ee0aa13e",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/expected.txt": "885bf1474fe444b2a46faa51d5987c36bed190a2cc912c8bd68939f5fcb1fe56",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/tb.sv": "2f9f41ba08cba26d19e9be94cde716ebc493c7d66838a214c35c1847925f997d",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/initialization.json": "fd59c0e406e6ff82a9c684fbcdf470541f0a65186306823beee7360c314b029f",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/saif_aliases.json": "c65334719701a4fc8fdce1ba846a1deea12f370a920d8271970c3dbcb325676f",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/gate/window.txt": "0184708b28a51951a4aeda466dc3bcaecd6ae3940a6bc3823dda799f455387c6",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/activity_missing.rpt": "8b09192b48e9c08e5193434744175708e15d793cd476cb53bc5597dbae348195",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp8_e4m3/timing.rpt": "eae38313d18ecaa174e2e8549bfd033e34b11370558481cc6e14d7987cf150c4"
+      },
+      "tflops_per_watt": 5.200427448120766,
+      "peak_tflops_per_mm2": 6.5553700863589235,
+      "baseline_total_mw": 13.5804424285889,
+      "baseline_tflops_per_watt": 4.712659424502272,
+      "total_power_change_pct": -9.379383300400711,
+      "energy_efficiency_change_pct": 10.350164942589913
+    },
+    {
+      "status": "PASS",
+      "top": "dp_top_q32e64",
+      "format": "mxfp4_e2m1",
+      "logical_k": 64,
+      "dc_run": "hw/dc_syn/runs/dc_dp_top_q32e64_11171832",
+      "export_id": "DP_verilog_q32e64_6455ceecc6a380b9",
+      "technology": {
+        "schema_version": 1,
+        "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c",
+        "process": "TSMC CLN12FFCLL",
+        "pvt": {
+          "corner": "TT",
+          "voltage_v": 0.7,
+          "temperature_c": 85
+        },
+        "target_libraries": [
+          "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c"
+        ],
+        "operating_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+        "operating_condition": "tt0p7v85c",
+        "wire_load_model": "ZeroWireload",
+        "area_unit": "um2",
+        "multi_vt": {
+          "base_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "lvt_library": "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c",
+          "max_lvt_percent": 20.0
+        },
+        "reference_dc_version": "X-2025.06",
+        "library_release": "120a (Liberty revision 120)",
+        "standard_cell_type": "BWP6T16P96CPD, 6-track standard cells",
+        "time_unit": "ns",
+        "capacitance_unit": "pF",
+        "area_unit_evidence": "Liberty area cross-checked against matching 120a LEF cell SIZE product (micrometres squared)",
+        "corner_basis": "Existing project N12 TT setup analysis profile; not worst-corner or multi-corner signoff"
+      },
+      "frequency_hz": 1000000000.0,
+      "duration_ns": 512,
+      "area_um2": 9762.988078,
+      "internal_mw": 7.1564297676086,
+      "switching_mw": 2.0335292816162,
+      "dynamic_mw": 9.189959049224798,
+      "static_mw": 0.068252125,
+      "total_mw": 9.2581958770752,
+      "pj_per_mac": 0.1446593105793,
+      "annotated_pins": 140107,
+      "annotation": {
+        "Nets": 43306,
+        "Ports": 713,
+        "Pins": 140107
+      },
+      "clock_pins": 4415,
+      "inactive_clock_pins": 1076,
+      "saif_audit": {
+        "status": "PASS",
+        "duration_fs": 512000000.0,
+        "timescale_fs": 1.0,
+        "checked_power_pins": 140820,
+        "missing_power_pins": 0,
+        "power_pin_xz": 0,
+        "missing_examples": [],
+        "unknown_examples": [],
+        "scope": "dp_power_tb/dut",
+        "activity_format": "saif",
+        "capture": "vcs_native"
+      },
+      "alias_count": 140104,
+      "clock_slew_ns": 0.1,
+      "finished_utc": "2026-11-17T10:49:28.658572+00:00",
+      "artifacts_sha256": {
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/native.saif.gz": "7ccae63e1abac3151e332c0126efe13606028f319e427e64a321dc2831c1e845",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/activity.saif.gz": "8adc22a6edad6b03ccff91f8bf34e9aeb704e701ebc77bbfa208a4fa30820eba",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/power.rpt": "894da5625503b901b5218733c898c0a034cb79bd4f064de39a662d0342b231cb",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/hierarchy_power.rpt": "657ed01a48947992141afb0e27d4b34436b274bd75d3bd3cfc949f7cb29ab4df",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/activity.rpt": "4d00fb9b7f64299409002f1e458b27369dddbca586889fd59924fc76715d51c1",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/pin_activity.rpt": "8fd68c034dbbb3296c55a960421bf223e24fbaed438d38a16a546bccbd8f31e8",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/clock_activity.rpt": "3dc02d062cd9c1805b369dc04aa9039920833e48fb36beb823f87694e6534aa6",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/clock_transitions.rpt": "087f6afab8ba1e300d0825b0b26e7d1fbe63dd8da9f964738690ccf63b745521",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/saif_audit.json": "0acfe5efdffde3f8be6f41fa3b941ebdec07e76fa3182e393c2cb7a2c2bfef8e",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/rtl/results.txt": "e81d8449f3d05a186a99cffcd679e92d35ea042b3e16c13f93152839bd99245b",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/gate/results.txt": "e81d8449f3d05a186a99cffcd679e92d35ea042b3e16c13f93152839bd99245b",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/rtl/simulation.log": "61347ed246e48963dfc4be94e6967c77472dc9e5e5ada4db2948b7b1c0be108d",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/gate/simulation.log": "90de62c6c1cf64cb7dfc2dc3e0a00805083682f223690f3047b9f93574cbe13a"
+      },
+      "campaign": "hw/power/runs/power_q32e64_expanded_20261117",
+      "audit_path": "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/power_audit.json",
+      "audit_sha256": "c67172346a44132e7e5d284fa733b048225420b3508f24b6af6ebfb8094271ff",
+      "workload_receipt": "test/runs/power/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/verification.json",
+      "workload_receipt_sha256": "041f0c90cf4ceb504f30ad1f7ccfce5a698f758ad59baf75d7f6d2639f8fee73",
+      "original_verification_id": "20261117T100545556820Z",
+      "supporting_evidence_sha256": {
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/power_compiler.log": "14e247908d4336e150e8e5b3c59c16606f75e4f7ac0ae9ba243f18e4662fdacb",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/power.tcl": "210fa1af146bbd34eaf2430af9383efd2bab6bcfe44f5afa4410f214d839e929",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/config.tcl": "56723f2c8af9b20a9d04d296c2c0001e86e5a531e634e7334192756be0d070e6",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/point.json": "a0c2b96d1a0ccaac166b165defe9cf091d504f4d9c5ac67e1cf9690ff81827d9",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/vectors.txt": "eb7c693c234eee35cf769f655685b0ae4fe88715bd27c512baa9ecf7e51be033",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/expected.txt": "e6a8371e27b3b830ced4c74d92f8c920c1a76ab17cd64b5495eb80b20802fc29",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/tb.sv": "2f9f41ba08cba26d19e9be94cde716ebc493c7d66838a214c35c1847925f997d",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/initialization.json": "fd59c0e406e6ff82a9c684fbcdf470541f0a65186306823beee7360c314b029f",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/saif_aliases.json": "c65334719701a4fc8fdce1ba846a1deea12f370a920d8271970c3dbcb325676f",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/gate/window.txt": "0184708b28a51951a4aeda466dc3bcaecd6ae3940a6bc3823dda799f455387c6",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/activity_missing.rpt": "60c40b97739d5380d0570f7ee17bf1ca4ea39037d27cdd3605e184b57a4932e9",
+        "hw/power/runs/power_q32e64_expanded_20261117/dp_top_q32e64__mxfp4_e2m1/timing.rpt": "115809645c09441ad2332517fbc9365d119dda348abf03edda0affafddf6eff8"
+      },
+      "tflops_per_watt": 13.825587803445467,
+      "peak_tflops_per_mm2": 13.110740172717847,
+      "baseline_total_mw": 10.2175569534302,
+      "baseline_tflops_per_watt": 12.527456473538747,
+      "total_power_change_pct": -9.389339161284804,
+      "energy_efficiency_change_pct": 10.36228968465156
+    }
+  ],
+  "baseline": {
+    "plan": "hw/power/plans/v19_q32e64_1110.json",
+    "plan_sha256": "c9ca628733c5476a3a91d4761c0c11c7910c69aadb52e521afe1f0223183bd82",
+    "source": "hw/power/records/latest_six_retained.csv",
+    "sha256": "7affcb37099b37245873fa7e14f09fe572c7131eac2713dc2de12fae418aec4f",
+    "similarity": "Identical 1024 stimuli, exact and CModel expected outputs, and 512 ns window"
+  },
+  "ops_per_mac": 2
+}

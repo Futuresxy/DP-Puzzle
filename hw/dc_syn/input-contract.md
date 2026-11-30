@@ -68,9 +68,9 @@ run ID 固定 `dc_<RTL顶层名>_<MMDDHHMM>`，使用 Asia/Shanghai（UTC+08）�
 
 DP manifest 记录 `top=dp_top` 和 `interface`，其中 `clock_port=clock`，`reset_port=rst_n`，复位同步低有效。DC 检查时钟配置与接口一致，复位作为同步输入正常计时。
 
-当前后端准入参数为 `K_FP16=16, LOCAL_W=28, GLOBAL_W=40`。历史综合记录的局部窗口为 27。
-其余参数虽有功能覆盖，必须另行建立对应综合配置合同。DC 显式使用
-`analyze -format verilog` 与 `elaborate -parameters`，只消费主实现 19 个 `.v` 与两份头文件。
+基础后端准入参数为 `K_FP16=16, LOCAL_W=28, GLOBAL_W=40`。历史综合记录的局部窗口为 27。
+全精度原生 K 研究另准入 `multi_k4`、`multi_k8`、`multi_k32` 三档，固定 LOCAL28/GLOBAL40，使用独立 export ID 和 11 格式加混型的完整验证回执。其他参数必须另行建立综合配置合同。DC 显式使用
+`analyze -format verilog` 与 `elaborate -parameters`，按各档快照清单编译。
 
 E-only 使用 `DP_verilog_e_<16 hex>`、top=dp_top_e 和 src/verilog/files_e.f（15 个 `.v`，共用两份头文件）。接口、K16/28/40、L8/II1 和目录指纹规则相同，frontend=e 单独记录。E 完整门禁要求三格式各 961 笔、5288 笔定向输出、六组参数各 137 笔有效输出与 7 笔复位取消、1106924 个 S1–S7 断点。未知前端、top/清单混用、部分回归及源漂移均拒绝；不继承 multi 的验证回执。
 

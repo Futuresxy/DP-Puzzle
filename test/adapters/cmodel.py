@@ -45,7 +45,7 @@ def read_inputs(path):
         if r['last'] not in (0,1):
             raise ValueError("last must be 0/1")
         r['last']=bool(r['last']); requests.append(r)
-    if len(requests)!=count or k not in (4,8,16):
+    if len(requests)!=count or k not in (4,8,16,32):
         raise ValueError("invalid vector dimensions")
     return k,requests
 

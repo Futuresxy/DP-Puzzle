@@ -46,7 +46,7 @@ def check_scope(points):
             raise ValueError('Workload K does not match the native precision capacity')
 
 
-def generate(campaigns, output):
+def audit_campaigns(campaigns, validate_scope):
     batches = []
     all_points = []
     for name in campaigns:
@@ -68,7 +68,7 @@ def generate(campaigns, output):
                 raise ValueError('Archived flow changed: ' + path)
         batches.append((campaign, plan))
         all_points.extend(plan['points'])
-    check_scope(all_points)
+    validate_scope(all_points)
     common = None
     results = []
     vcs_versions = set()
@@ -139,6 +139,14 @@ def generate(campaigns, output):
                                   plan_sha256=digest(campaign / 'plan.json'),
                                   manifest_sha256=digest(campaign / 'manifest.json'))
                              for campaign, _ in batches], results=results)
+    return result, batches
+
+
+def generate(campaigns, output):
+    result, batches = audit_campaigns(campaigns, check_scope)
+    results = result['results']
+    vcs_versions = result['vcs_versions']
+    compiler_versions = result['power_compiler_versions']
     output.parent.mkdir(parents=True, exist_ok=True)
     output.with_suffix('.json').write_text(json.dumps(result, indent=2, ensure_ascii=False) + '\n')
     with output.with_suffix('.csv').open('w') as stream:

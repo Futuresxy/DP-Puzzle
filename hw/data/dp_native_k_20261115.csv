@@ -1,0 +1,13 @@
+design,k_fp16,format,logical_k,status,area_um2,internal_mw,switching_mw,dynamic_mw,static_mw,total_mw,pj_per_mac,peak_tflops_per_mm2,tops_per_watt,dc_run,export_id,campaign
+T2H4Q8E16,4,bf16,4,blocked_dc_startup,,,,,,,,,,,,
+T2H4Q8E16,4,mxfp8_e4m3,8,blocked_dc_startup,,,,,,,,,,,,
+T2H4Q8E16,4,mxfp4_e2m1,16,blocked_dc_startup,,,,,,,,,,,,
+T4H8Q16E32,8,bf16,8,blocked_dc_startup,,,,,,,,,,,,
+T4H8Q16E32,8,mxfp8_e4m3,16,blocked_dc_startup,,,,,,,,,,,,
+T4H8Q16E32,8,mxfp4_e2m1,32,blocked_dc_startup,,,,,,,,,,,,
+T8H16Q32E64,16,bf16,16,retained_measured_baseline,16165.122154,11.5506286621094,3.6363043785095,15.1869330406189,0.14132053125,15.3282642364502,0.9580165147781375,1.9795705652667597,2.087646683693308,hw/dc_syn/runs/dc_dp_top_11092301,DP_verilog_d7c8c865ebf856be,hw/power/runs/power_baseline_v18_repaired_1109
+T8H16Q32E64,16,mxfp8_e4m3,32,retained_measured_baseline,16165.122154,12.0998649597168,3.7598986625671,15.8597636222839,0.14223475000000002,16.0019989013672,0.500062465667725,3.9591411305335193,3.9995003370817552,hw/dc_syn/runs/dc_dp_top_11092301,DP_verilog_d7c8c865ebf856be,hw/power/runs/power_baseline_v18_repaired_1109
+T8H16Q32E64,16,mxfp4_e2m1,64,retained_measured_baseline,16165.122154,8.5861511230469,2.4690816402435,11.0552327632904,0.1413865,11.1965341567993,0.17494584619998907,7.918282261067039,11.432109097998834,hw/dc_syn/runs/dc_dp_top_11092301,DP_verilog_d7c8c865ebf856be,hw/power/runs/power_baseline_v18_repaired_1109
+T16H32Q64E128,32,bf16,32,blocked_dc_startup,,,,,,,,,,,,
+T16H32Q64E128,32,mxfp8_e4m3,64,blocked_dc_startup,,,,,,,,,,,,
+T16H32Q64E128,32,mxfp4_e2m1,128,blocked_dc_startup,,,,,,,,,,,,

@@ -80,8 +80,9 @@ void Config::validate() const {
     throw std::invalid_argument("E192/E256 and QE192/QE256 profiles require architecture_v19=true");
   if (mixed() && (k_fp16 != 16 || post_scale_norm_extra_stage != 0))
     throw std::invalid_argument("mixed profiles require base K16 and L8");
-  if (k_fp16 != 4 && k_fp16 != 8 && k_fp16 != 16)
-    throw std::invalid_argument("k_fp16 must be 4,8,16");
+  if (k_fp16 != 4 && k_fp16 != 8 && k_fp16 != 16 &&
+      !(k_fp16 == 32 && frontend == Frontend::Multi && !legacy_multi && post_scale_norm_extra_stage == 0))
+    throw std::invalid_argument("k_fp16 must be 4,8,16 or 32 (Multi L8)");
   if (local_shift_mag_width < 27)
     throw std::invalid_argument("local window requires F>=25");
   if (local_shift_mag_width > static_cast<unsigned>(std::numeric_limits<int>::max() / 4) ||

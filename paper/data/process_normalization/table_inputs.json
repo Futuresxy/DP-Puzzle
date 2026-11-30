@@ -1,5 +1,6 @@
 {
   "tool_manifest": "dependencies/deepscaletool.json",
+  "q32e64_power_source": "hw/power/records/q32e64_expanded_20261117.csv",
   "coefficient_source": "DeepScaleTool.xlsm, VBA/Module1: Sub area, Sub delay, Sub Energy; lookup values read without macro execution",
   "coefficient_nodes": {
     "7": {

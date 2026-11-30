@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 
 from rtl_gate import contained, read_json, require, rtl_fingerprint
-from dp_rtl_gate import DP_INTERFACE, PARAMETERS, frontend_prefix, validate_scopes
+from dp_rtl_gate import DP_INTERFACE, frontend_parameters, frontend_prefix, validate_scopes
 
 
 def digest(path):
@@ -34,7 +34,7 @@ def original_dc_receipt(root, point, resolved, fingerprint, frontend, verificati
             receipt['export_id'] == point['export_id'] and receipt['rtl_fingerprint'] == fingerprint and
             receipt['status'] == 'passed' and receipt['method'] == 'verilog_testbench' and
             receipt['numerical_pass'] is True and receipt['protocol_pass'] is True and
-            receipt['parameters'] == PARAMETERS and receipt['phase'] == 'all' and
+            receipt['parameters'] == frontend_parameters(frontend) and receipt['phase'] == 'all' and
             receipt['latency'] == 8 and receipt['ii'] == 1 and
             receipt.get('frontend', 'multi') == frontend and receipt['seeds'] == [20271105],
             'Original complete regression mismatch')
@@ -87,7 +87,7 @@ def frozen_dc_source(root, point, *, retired_repair=None):
     resolved = read_json(resolved_path)
     require(resolved['gate']['rtl_fingerprint'] == fingerprint and
             resolved['gate']['export_id'] == export.name and resolved['gate']['top'] == point['top'] and
-            resolved['gate']['parameters'] == PARAMETERS, 'DC source binding mismatch')
+            resolved['gate']['parameters'] == frontend_parameters(frontend), 'DC source binding mismatch')
     receipt_path = original_dc_receipt(root, point, resolved, fingerprint, frontend)
     additional = {}
     if point['original_verification_id'] != resolved['gate']['verification_id']:
@@ -123,7 +123,7 @@ def frozen_dc_source(root, point, *, retired_repair=None):
     return dict(export_id=export.name, top=point['top'], rtl_fingerprint=fingerprint,
                 sources=[str(export / name) for name in sources],
                 include_dirs=[str(export / 'src/src/verilog/parameter')],
-                original_receipt_sha256=digest(receipt_path), parameters=PARAMETERS,
+                original_receipt_sha256=digest(receipt_path), parameters=frontend_parameters(frontend),
                 scope='archived_dc_reuse_only', resolved=resolved, **additional)
 
 

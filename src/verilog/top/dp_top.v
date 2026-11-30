@@ -1,5 +1,5 @@
 `include "dp_defs.vh"
-// DP v1.8 independent hand-written RTL: T8H16Q32E64 at K_FP16=`DP_DEFAULT_K.
+// Multi-precision DP with K_FP16=4/8/16/32; T8H16Q32E64 is the default.
 // Atomic A/B/C input, per-request type, II=1, L=8, no output backpressure.
 // At edge n input is accepted into S1; S8 updates at n+7, observed before n+8.
 // Synchronous active-low reset cancels all valid tokens. Datapath holds in bubbles.
@@ -368,8 +368,8 @@ module dp_top #(
   // Elaboration constraints are validation only; no synthesized datapath/reset.
   // synthesis translate_off
   initial begin
-    if (K_FP16 != 4 && K_FP16 != 8 && K_FP16 != 16) begin
-      $display("FAIL: %s", "K_FP16 must be 4, 8 or 16");
+    if ((K_FP16 != 4) & (K_FP16 != 8) & (K_FP16 != 16) & (K_FP16 != 32)) begin
+      $display("FAIL: %s", "K_FP16 must be 4, 8, 16 or 32");
       $finish;
     end
     if (GROUPS != K_FP16 / `DP_GROUP_H) begin

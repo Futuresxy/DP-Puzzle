@@ -11,11 +11,11 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'scripts'))
-from dp_rtl_gate import DP_INTERFACE, PARAMETERS, payload, validate_scopes, verification_inputs, MIXED_PROFILES, LOWP_PROFILES, frontend_top, frontend_list
+from dp_rtl_gate import DP_INTERFACE, NATIVE_K_PROFILES, frontend_parameters, payload, validate_scopes, verification_inputs, MIXED_PROFILES, LOWP_PROFILES, frontend_top, frontend_list
 
 def snapshot(implementation,frontend='multi'):
     base=ROOT/'src/verilog'
-    if frontend not in ('multi','e') + MIXED_PROFILES + LOWP_PROFILES or (frontend!='multi' and implementation!='verilog'):
+    if frontend not in ('multi','e') + MIXED_PROFILES + LOWP_PROFILES + tuple(NATIVE_K_PROFILES) or (frontend!='multi' and implementation!='verilog'):
         raise ValueError('Unsupported/retired frontend or implementation; use an active pure-Verilog profile')
     interface = DP_INTERFACE if implementation == 'verilog' else dict(DP_INTERFACE, reset_port='reset', reset_active='high')
     top=frontend_top(frontend)
@@ -51,6 +51,8 @@ def snapshot(implementation,frontend='multi'):
     for rel,digest in manifest['exported_sha256'].items():
         if hashlib.sha256((dest/rel).read_bytes()).hexdigest()!=digest:
             raise RuntimeError(f'modified snapshot: {dest/rel}')
+    if frontend in NATIVE_K_PROFILES:
+        manifest['parameters'] = frontend_parameters(frontend)
     manifest.update(status='generated',ppa_eligible=False,interface=interface)
     (dest/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     # Build-tool adapter only; canonical manifest/list above use portable paths.
@@ -88,7 +90,7 @@ def record_validation(dest,scopes,test_fingerprint,*,phase,started,run_dir,comma
         validate_scopes(scopes,ROOT,start_time,datetime.fromisoformat(finished).timestamp(),frontend)
         receipt=dict(schema_version=1,verification_id=run_dir.name,export_id=dest.name,
             rtl_fingerprint=fingerprint,status='passed',method='verilog_testbench',
-            numerical_pass=True,protocol_pass=True,phase=phase,parameters=PARAMETERS,frontend=frontend,
+            numerical_pass=True,protocol_pass=True,phase=phase,parameters=frontend_parameters(frontend),frontend=frontend,
             latency=8,ii=1,seeds=[20271105],command=command,
             simulator=dict(name='verilator',version=simulator_version),
             started_utc=started,finished_utc=finished,scopes=scopes,

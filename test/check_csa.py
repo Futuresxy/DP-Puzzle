@@ -28,7 +28,7 @@ def main():
     rows=[]
     with tempfile.TemporaryDirectory(prefix='dp-csa-') as work:
         for width in (3,40,64):
-            for count in (2,3,5):
+            for count in ((2,3,5) if width == 3 else (2,3,5,9)):
                 exe=Path(work)/f'csa-{width}-{count}.vvp'
                 subprocess.run([args.iverilog,'-g2005','-s','dp_csa_tb',f'-Pdp_csa_tb.W={width}',
                                 f'-Pdp_csa_tb.N={count}','-o',str(exe),*map(str,files),str(bench)],check=True)

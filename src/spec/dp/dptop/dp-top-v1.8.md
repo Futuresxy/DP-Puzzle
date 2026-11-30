@@ -1,8 +1,10 @@
-> 功能：dp_top v1.8 实施合同；范围：基础 T8H16Q32E64，K4/8/16、LOCAL_W/GLOBAL_W 合法变体；版本：v1.8.1；修改时间：2026-11-09 22:28:25 +0800；对应代码：[dp_top.v](../../../verilog/top/dp_top.v)、[CModel](../../../cmodel/lib/model.cpp)；状态：已批准合同，CModel/RTL 已实现并通过本批功能验证。
+> 功能：dp_top v1.8 实施合同；范围：基础 T8H16Q32E64，K4/8/16、LOCAL_W/GLOBAL_W 合法变体；版本：v1.8.2；修改时间：2026-11-15 08:04:00 +0800；对应代码：[dp_top.v](../../../verilog/top/dp_top.v)、[CModel](../../../cmodel/lib/model.cpp)；状态：已批准合同，CModel/RTL 已实现并通过本批功能验证。
 
 # dp_top v1.8 实施合同
 
 本批先实现并验证 dp_top；其他 E/QE/混合顶层维持 v1.7，实现不得因共用模块语义改变而静默迁移。共用模块使用静态能力参数保留原合同，只有 dp_top 显式启用新路径；参数不是运行时功能输入。冻结 SV 不变。
+
+当前 `dp_top` 的原生 K 及精简 S7 归约见 [v1.13 伸缩合同](native-k.md)。
 
 ## 1. 流水与数值
 

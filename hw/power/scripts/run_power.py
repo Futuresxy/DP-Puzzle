@@ -183,22 +183,44 @@ def physical_groups(top):
     return groups[top]
 
 
-def compile_design(campaign, work, point, gate, machine):
+def render_benches(point, gate):
     top = point['top']
-    groups = physical_groups(top)
+    parameters = gate['parameters']
+    dut = f'{top} dut (.*);'
+    rtl_dut = dut
+    if top == 'dp_top':
+        native_h = parameters['K_FP16']
+        groups = native_h // 4
+        config = reference_config(point)
+        if (config.get('k_fp16', 16), config.get('local_shift_mag_width', 28),
+                config.get('global_signed_align_width', 40)) != (
+                    native_h, parameters['LOCAL_W'], parameters['GLOBAL_W']):
+            raise ValueError('Workload reference differs from the DC elaboration')
+        overrides = ', '.join(f'.{name}({value})' for name, value in sorted(parameters.items()))
+        rtl_dut = f'{top} #({overrides}) dut (.*);'
+    else:
+        groups = physical_groups(top)
     template = (POWER / 'tb/dp_power_tb.sv.in').read_text()
     bench = template.replace('@TOP@', top).replace('@GROUPS@', str(groups))
+    return groups, bench, bench.replace(dut, rtl_dut)
+
+
+def compile_design(campaign, work, point, gate, machine):
+    top = point['top']
+    groups, bench, rtl_bench = render_benches(point, gate)
     (work / 'tb.sv').write_text(bench)
-    key = hashlib.sha256((bench + gate['rtl_fingerprint'] +
+    key = hashlib.sha256((rtl_bench + gate['rtl_fingerprint'] +
+                          point['artifacts']['mapped_verilog']['sha256'] +
                           json.dumps(machine, sort_keys=True)).encode()).hexdigest()[:12]
     build = campaign / 'build' / (top + '_' + key)
     build.mkdir(parents=True, exist_ok=True)
     if not (build / 'complete.json').exists():
         (build / 'tb.sv').write_text(bench)
+        (build / 'rtl_tb.sv').write_text(rtl_bench)
         rtl_command = [machine['iverilog'], '-g2012', '-s', 'dp_power_tb', '-o', str(build / 'rtl.vvp')]
         for directory in gate['include_dirs']:
             rtl_command += ['-I', directory]
-        rtl_command += [str(build / 'tb.sv')] + gate['sources']
+        rtl_command += [str(build / 'rtl_tb.sv')] + gate['sources']
         execute(rtl_command, build, build / 'rtl_compile.log')
         netlist = ROOT / point['artifacts']['mapped_verilog']['path']
         command = [machine['vcs'], '-full64', '-sverilog', '-debug_access+all', '+vcs+saif_libcell',

@@ -1,4 +1,4 @@
-> 功能：定义参数及其合法派生关系；范围：构建参数、模式容量、位宽和频率规格常量；版本：v1.5.7；修改时间：2026-11-05 17:20:00 +08:00；对应代码：[CModel include/dp/config.hpp](../cmodel/include/dp/config.hpp)；分组主方案手写 RTL：[dp_top.v](../verilog/top/dp_top.v)；Chisel 尚未实现。
+> 功能：定义参数及其合法派生关系；范围：构建参数、模式容量、位宽和频率规格常量；版本：v1.13；修改时间：2026-11-15 08:04:00 +08:00；对应代码：[CModel include/dp/config.hpp](../cmodel/include/dp/config.hpp)；分组主方案手写 RTL：[dp_top.v](../verilog/top/dp_top.v)；Chisel 尚未实现。
 
 # 参数与派生关系
 
@@ -9,7 +9,7 @@ CModel 参数入口为 [config.hpp](../cmodel/include/dp/config.hpp)，RTL 通�
 | 参数 | 默认值 | 合法性与作用 |
 | --- | ---: | --- |
 | `frontend`（仅 CModel） | `multi` | `multi` 或 `e`；静态前端选择，非请求 datatype |
-| `k_fp16` | 16 | 4、8、16；决定 G=1/2/4；E 前端为 E16/E32/E64，不启用 FP16 |
+| `k_fp16` | 16 | 4、8、16、32；G=1/2/4/8。K32 仅用于当前多精度 L8；E 前端为 E16/E32/E64 |
 | `local_shift_mag_width`（RTL `LOCAL_W`） | 28 | 至少 27；S3 幅值窗口，T/H/Q 的 F=width−2 |
 | `global_signed_align_width`（RTL `GLOBAL_W`） | 40 | S6 含符号窗口，实际幅值移位器为 width−1 |
 | `post_scale_norm_extra_stage` | 0 | 0 或 1；固定 L8 或备用 L9，不逐笔变化 |
@@ -56,7 +56,7 @@ pad_C_to_global = M_global - 32
 latency = 8 + post_scale_norm_extra_stage
 ```
 
-K4/K8/K16 对应 G=1/2/4，含 C 的总树为 2/3/5 项，深度 1/2/3，默认输出宽 41/42/43。非二次幂树逐层配对，未配对叶直传，不丢增长位。
+K4/K8/K16/K32 对应 G=1/2/4/8，含 C 的规约源为 2/3/5/9 项，默认输出宽 41/42/43/44。各档 S7 的压缩拓扑见 [原生 K 合同](dp/dptop/native-k.md)。
 
 ## 4. E 与 scale 的共享宽度
 

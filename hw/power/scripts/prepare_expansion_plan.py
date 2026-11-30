@@ -18,6 +18,7 @@ from adapters.cmodel import DEFAULT_CONFIG, evaluate, read_inputs, sha256
 from adapters.logical import read_logical_inputs
 from cases.import_qwen_power import audit_results, WINDOW
 from dp_power_gate import frozen_dc_source
+from dp_rtl_gate import frontend_top
 
 
 def save(path, value):
@@ -133,7 +134,7 @@ def derive(source, destination, frontend, archive, identity):
 def make_plan(frontend, archive, datasets, dc_run, campaign):
     resolved = json.loads((dc_run / 'inputs/resolved.json').read_text())
     gate = resolved['gate']
-    if gate['top'] != 'dp_top_' + frontend:
+    if gate['top'] != frontend_top(frontend):
         raise ValueError('DC top does not match profile')
     if (resolved['technology']['pvt'] != dict(corner='TT', voltage_v=0.7, temperature_c=85)
             or resolved['constraints']['period_ns'] != 1
