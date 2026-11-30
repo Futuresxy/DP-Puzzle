@@ -1,4 +1,0 @@
-case,l1_a_read_words_per_cycle,mac_instances,algorithmic_computes,arithmetic_cycles,completed_cycles,utilization,l1_a_reads,l1_a_fills,area_um2,energy_pj,mac_energy_pj,accumulator_energy_pj,l1_a_energy_pj,l1_b_energy_pj,dram_energy_pj,assumed_clock_hz,derived_duration_ns,derived_mean_power_mw
-bw2,2,4,16,4,4,1.00,8,8,88,340,24,28,40,40,208,1000000000,4,85
-bw1,1,4,16,4,8,0.50,8,8,88,340,24,28,40,40,208,1000000000,8,42.5
-mapper,2,4,16,4,4,1.00,8,8,88,340,24,28,40,40,208,1000000000,4,85
