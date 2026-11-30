@@ -12,6 +12,18 @@
 
 当前维护纯 Verilog。SystemVerilog 仅保留当前 T8H16Q32E64 历史源码，冻结来源和边界见 [历史参考说明](systemverilog/README.md)；后续新功能和 E 专用设计不再同步 SV。两套源码的 module 名相同，历史重放必须分开编译。Verilog 版使用 `wire/reg`、显式端口、具名 `generate`、头文件常量及 Verilog 函数，不使用 package、struct、logic、always_ff、always_comb 或 SV cast。SystemVerilog 版保留 packed token 与 package，不能当作 Chisel 生成 RTL。两版没有运行时软件计算/DPI、real 运算或黄金结果查表。
 
+## VS Code 源码导航
+
+用 VS Code 打开仓库根目录。Remote SSH 环境中，将工作区推荐的 Verible 扩展装到远端。它读取根目录的 [verible.filelist](../../verible.filelist)，用 `F12` 可以从实例的模块类型、具名参数或端口跳到子模块声明，在参数赋值的右侧则跳到当前模块的声明。比如 [dp_lane.v](lane/dp_lane.v) 中的 `.LOCAL_W(LOCAL_W)`，左侧跳到 [dp_lane_align.v](lane/dp_lane_align.v)，右侧跳到 `dp_lane` 的参数列表。
+
+宏定义集中在 [dp_defs.vh](parameter/dp_defs.vh)。已验证的 Verible 0.0-4302 对宏引用不提供 `F12` 位置。需要宏跳转时，启用工作区推荐的 Ctags Companion 扩展，确保远端的 Universal Ctags 和 `readtags` 可用，在命令面板执行 **Rebuild Ctags**。配置只为 `dp_defs.vh` 的宏生成索引，更新宏后重新运行。也可以用 `Ctrl+P` 输入 `dp_defs.vh` 打开头文件后搜索宏名。
+
+导航清单从现用 Verilog 编译清单的并集生成，排除冻结 SystemVerilog 和综合快照。增减编译清单中的 RTL 后，从仓库根目录刷新并重载编辑器工作区。
+
+```sh
+awk '/^\+incdir\+|\.v$/ {print}' src/verilog/files*.f | LC_ALL=C sort -u > verible.filelist
+```
+
 ## 参数与层级
 
 | 参数 | 默认值 | 合同 |

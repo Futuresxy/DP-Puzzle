@@ -1,0 +1,15 @@
+\contentsline {section}{\numberline {1}选题背景及意义}{1}{}%
+\contentsline {subsection}{\numberline {1.1}大语言模型演进}{1}{}%
+\contentsline {subsection}{\numberline {1.2}AI模型量化技术}{1}{}%
+\contentsline {subsection}{\numberline {1.3}AI芯片算力规格演进}{1}{}%
+\contentsline {section}{\numberline {2}国内外研究现状}{2}{}%
+\contentsline {subsection}{\numberline {2.1}新型数值格式研究现状}{3}{}%
+\contentsline {subsection}{\numberline {2.2}模型量化算法发展}{3}{}%
+\contentsline {subsection}{\numberline {2.3}多精度资源复用型张量核心硬件架构研究}{4}{}%
+\contentsline {section}{\numberline {3}课题研究内容与方案}{5}{}%
+\contentsline {subsection}{\numberline {3.1}数值精度格式对大模型推理的影响分析与建模}{6}{}%
+\contentsline {subsection}{\numberline {3.2}可复用多精度点积单元的微架构重构}{7}{}%
+\contentsline {subsection}{\numberline {3.3}灵活算力配比的深度探索与 PPA 综合权衡}{8}{}%
+\contentsline {section}{\numberline {4}论文工作的总体安排}{8}{}%
+\contentsline {section}{\numberline {5}预期目标}{9}{}%
+\contentsline {section}{\numberline {6}参考文献}{10}{}%

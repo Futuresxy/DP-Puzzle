@@ -1,0 +1,46 @@
+\contentsline {section}{\numberline {1}选题背景及意义}{1}{section.3}%
+\contentsline {subsection}{\numberline {1.1}工业界张量算力配比的演进}{1}{subsection.4}%
+\contentsline {subsection}{\numberline {1.2}模型对低精度算力的需求}{1}{subsection.6}%
+\contentsline {section}{\numberline {2}国内外研究现状}{2}{section.7}%
+\contentsline {subsection}{\numberline {2.1}低精度格式与分块量化}{2}{subsection.8}%
+\contentsline {subsection}{\numberline {2.2}多精度乘法与移位对齐的复用}{2}{subsection.9}%
+\contentsline {subsection}{\numberline {2.3}累加项的接入与浮点结果的形成}{2}{subsection.10}%
+\contentsline {section}{\numberline {3}Qwen3 量化精度与存储代价}{2}{section.11}%
+\contentsline {subsection}{\numberline {3.1}量化方法与模型接入}{2}{subsection.12}%
+\contentsline {subsection}{\numberline {3.2}评测协议与实现核验}{3}{subsection.14}%
+\contentsline {subsection}{\numberline {3.3}不同格式的表达误差与模型效果}{3}{subsection.16}%
+\contentsline {subsection}{\numberline {3.4}权重量化的存储成本}{4}{subsection.19}%
+\contentsline {section}{\numberline {4}可组合多精度点积单元的设计与验证}{4}{section.21}%
+\contentsline {subsection}{\numberline {4.1}运算定义与组粒度选择}{4}{subsection.22}%
+\contentsline {subsubsection}{\numberline {4.1.1}输入格式、块尺度与物理分组}{4}{subsubsection.26}%
+\contentsline {subsection}{\numberline {4.2}输入重编码与乘法器复用}{6}{subsection.28}%
+\contentsline {subsubsection}{\numberline {4.2.1}Lane 内的定宽解包}{6}{subsubsection.29}%
+\contentsline {subsubsection}{\numberline {4.2.2}由同一组部分积覆盖宽乘积与窄乘积}{7}{subsubsection.32}%
+\contentsline {subsection}{\numberline {4.3}移位器复用与组部分和的位宽}{7}{subsection.35}%
+\contentsline {subsubsection}{\numberline {4.3.1}T/H/Q 组内指数对齐}{7}{subsubsection.36}%
+\contentsline {subsubsection}{\numberline {4.3.2}E 路径的定点规约与块缩放}{8}{subsubsection.38}%
+\contentsline {subsection}{\numberline {4.4}融合累加与全局舍入}{8}{subsection.39}%
+\contentsline {subsection}{\numberline {4.5}专用 Group 与算力配比构造}{8}{subsection.41}%
+\contentsline {subsection}{\numberline {4.6}Golden 模型、测试向量和验收指标}{9}{subsection.44}%
+\contentsline {subsubsection}{\numberline {4.6.1}独立数学参考与有限位宽期望}{9}{subsubsection.45}%
+\contentsline {subsubsection}{\numberline {4.6.2}测试向量的来源和覆盖}{10}{subsubsection.46}%
+\contentsline {subsubsection}{\numberline {4.6.3}ULP 度量与分格式结果}{10}{subsubsection.47}%
+\contentsline {subsection}{\numberline {4.7}综合与真实负载功耗评估}{11}{subsection.50}%
+\contentsline {subsubsection}{\numberline {4.7.1}评估流程与工况}{11}{subsubsection.51}%
+\contentsline {subsubsection}{\numberline {4.7.2}负载构造与门级活动采样}{11}{subsubsection.53}%
+\contentsline {subsubsection}{\numberline {4.7.3}基线 DP 的功能面积划分}{11}{subsubsection.55}%
+\contentsline {subsubsection}{\numberline {4.7.4}面积、功耗与扩展代价}{12}{subsubsection.57}%
+\contentsline {section}{\numberline {5}阵列组织及预算约束下的配比分析}{13}{section.60}%
+\contentsline {subsection}{\numberline {5.1}同构与异构阵列实现同一配比}{13}{subsection.61}%
+\contentsline {subsection}{\numberline {5.2}等吞吐点的计算单元成本}{14}{subsection.63}%
+\contentsline {subsection}{\numberline {5.3}同构阵列下从单 DP 数据推导可用算力}{14}{subsection.65}%
+\contentsline {subsection}{\numberline {5.4}DeepSeek-V4.1-Flash 工作量和迁移场景}{14}{subsection.70}%
+\contentsline {subsection}{\numberline {5.5}配比选择的阶段性结论}{15}{subsection.73}%
+\contentsline {section}{\numberline {6}开题方案调整与当前主要问题}{16}{section.76}%
+\contentsline {subsection}{\numberline {6.1}与开题报告的对应关系}{16}{subsection.77}%
+\contentsline {subsection}{\numberline {6.2}当前主要问题}{16}{subsection.79}%
+\contentsline {section}{\numberline {7}下一阶段研究内容与计划}{17}{section.80}%
+\contentsline {subsection}{\numberline {7.1}同一算力配比下的 $K$ 维和 $N$ 维扩展}{17}{subsection.81}%
+\contentsline {subsection}{\numberline {7.2}接入华为昇腾 NPU 系统模型}{17}{subsection.82}%
+\contentsline {section}{\numberline {8}中期结论}{17}{section.84}%
+\contentsline {section}{参考文献}{18}{section*.85}%

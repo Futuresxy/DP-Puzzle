@@ -1,0 +1,10 @@
+{
+  "name": "Timeloop",
+  "upstream": "https://github.com/NVlabs/timeloop",
+  "url": "https://github.com/Futuresxy/timeloop.git",
+  "commit": "32370826fdf1aa3c8deb0c93e6b2a2fc7cf053aa",
+  "license": "BSD-3-Clause",
+  "checkout": ".deps/timeloop-futuresxy",
+  "purpose": "Analytical mapping and storage model for vector-dot deployments",
+  "paper": "https://accelergy.mit.edu/timeloop.pdf"
+}

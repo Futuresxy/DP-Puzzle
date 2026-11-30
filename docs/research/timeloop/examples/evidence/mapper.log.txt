@@ -1,0 +1,35 @@
+input file: /tmp/timeloop_demo_agent/mapper.yaml
+input file: /tmp/timeloop_demo_agent/prices.yaml
+  _______                __                
+ /_  __(_)___ ___  ___  / /___  ____  ____ 
+  / / / / __ `__ \/ _ \/ / __ \/ __ \/ __ \
+ / / / / / / / / /  __/ / /_/ / /_/ / /_/ /
+/_/ /_/_/ /_/ /_/\___/_/\____/\____/ .___/ 
+                                  /_/      
+
+Problem configuration complete.
+Found Accelergy ERT (energy reference table), replacing internal energy model.
+Found Accelergy ART (area reference table), replacing internal area model.
+Architecture configuration complete.
+Sparse optimization configuration complete.
+Using threads = 1
+Mapper configuration complete.
+Initializing Index Factorization subspace.
+  Factorization options along problem dimension M = 2
+  Factorization options along problem dimension N = 2
+  Factorization options along problem dimension K = 1
+Mapspace Dimension [IndexFactorization] Size: 4
+Mapspace Dimension [LoopPermutation] Size: 1
+Mapspace Dimension [Spatial] Size: 1
+Mapspace Dimension [DatatypeBypass] Size: 1
+Mapspace split! Per-split Mapping Dimension [IndexFactorization] Size: 4 Residue: 0
+Mapspace construction complete.
+Search configuration complete.
+Start Parsering Layout
+No Layout specified, so using bandwidth based modeling
+[  0] Utilization = 1.00 | pJ/Compute =   21.250 | L3[ABC] K1 - L2[B] K1 - L1[A] K1 M2Y N2X - L0[C] K4  | Cycles = 4
+[  0] STATEMENT: search algorithm is done, terminating search.
+
+
+Summary stats for best mapping found by mapper:
+  Utilization = 1.00 | pJ/Compute =   21.250 | Cycles = 4

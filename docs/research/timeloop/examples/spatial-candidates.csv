@@ -1,0 +1,5 @@
+spatial_m,spatial_n,cycles,utilization,l1_a_reads,l1_b_reads,energy_pj,energy_pj_per_compute
+1,1,16,0.25,16,16,372,23.25
+2,1,8,0.50,16,8,356,22.25
+1,2,8,0.50,8,16,356,22.25
+2,2,4,1.00,8,8,340,21.25

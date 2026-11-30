@@ -1,0 +1,921 @@
+Rc files read:
+  /etc/LatexMk
+Latexmk: This is Latexmk, John Collins, 31 Jan. 2024. Version 4.83.
+No existing .aux file, so I'll make a simple one, and require run of *latex.
+Latexmk: applying rule 'xelatex'...
+Rule 'xelatex':  Reasons for rerun
+Category 'other':
+  Rerun of 'xelatex' forced or previously required:
+    Reason or flag: 'Initial setup'
+
+------------
+Run number 1 of rule 'xelatex'
+------------
+------------
+Running 'xelatex -no-pdf -synctex=1 -interaction=nonstopmode -halt-on-error -file-line-error -recorder -output-directory="build"  "midterm_report.tex"'
+------------
+This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex)
+ restricted \write18 enabled.
+entering extended mode
+(./midterm_report.tex
+LaTeX2e <2023-11-01> patch level 1
+L3 programming layer <2024-01-22>
+(/usr/share/texlive/texmf-dist/tex/latex/base/fix-cm.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/ts1enc.def)) (./CjC.cls
+Document Class: CjC 2019/01/01 v0.1 CjC LaTeX Chinese template class
+(/usr/share/texlive/texmf-dist/tex/latex/base/article.cls
+Document Class: article 2023/05/17 v1.4n Standard LaTeX document class
+(/usr/share/texlive/texmf-dist/tex/latex/base/size10.clo))
+(/usr/share/texlive/texmf-dist/tex/latex/base/ifthen.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/sttools/flushend.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphicx.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/keyval.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphics.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/trig.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/graphics.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-def/xetex.def)))
+(/usr/share/texlive/texmf-dist/tex/latex/psnfss/times.sty) (./picins.sty
+Option `picins' Version 3.0 Sep. 1992, TH Darmstadt/HRZ)
+(/usr/share/texlive/texmf-dist/tex/latex/ccaption/ccaption.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/tools/calc.sty))
+(/usr/share/texlive/texmf-dist/tex/xelatex/xecjk/xeCJK.sty
+(/usr/share/texlive/texmf-dist/tex/latex/l3kernel/expl3.sty
+(/usr/share/texlive/texmf-dist/tex/latex/l3backend/l3backend-xetex.def))
+(/usr/share/texlive/texmf-dist/tex/latex/ctex/ctexhook.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/l3packages/xtemplate/xtemplate.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec.sty
+(/usr/share/texlive/texmf-dist/tex/latex/l3packages/xparse/xparse.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec-xetex.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/fontenc.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec.cfg)))
+(/usr/share/texlive/texmf-dist/tex/xelatex/xecjk/xeCJK.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+For additional information on amsmath, use the `?' option.
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amstext.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsgen.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsbsy.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsopn.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amssymb.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/booktabs/booktabs.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/tools/tabularx.sty
+(/usr/share/texlive/texmf-dist/tex/latex/tools/array.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/fancyhdr/fancyhdr.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/placeins/placeins.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/natbib/natbib.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/xurl/xurl.sty
+(/usr/share/texlive/texmf-dist/tex/latex/url/url.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/iftex/iftex.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/kvsetkeys/kvsetkeys.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/pdfescape/pdfescape.sty
+(/usr/share/texlive/texmf-dist/tex/generic/ltxcmds/ltxcmds.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/pdftexcmds/pdftexcmds.sty
+(/usr/share/texlive/texmf-dist/tex/generic/infwarerr/infwarerr.sty)))
+(/usr/share/texlive/texmf-dist/tex/latex/hycolor/hycolor.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/auxhook/auxhook.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/nameref.sty
+(/usr/share/texlive/texmf-dist/tex/latex/refcount/refcount.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/gettitlestring/gettitlestring.sty
+(/usr/share/texlive/texmf-dist/tex/latex/kvoptions/kvoptions.sty)))
+(/usr/share/texlive/texmf-dist/tex/latex/etoolbox/etoolbox.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/pd1enc.def)
+(/usr/share/texlive/texmf-dist/tex/generic/intcalc/intcalc.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/puenc.def)
+(/usr/share/texlive/texmf-dist/tex/generic/bitset/bitset.sty
+(/usr/share/texlive/texmf-dist/tex/generic/bigintcalc/bigintcalc.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/base/atbegshi-ltx.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hxetex.def
+(/usr/share/texlive/texmf-dist/tex/generic/stringenc/stringenc.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/rerunfilecheck/rerunfilecheck.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/atveryend-ltx.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/uniquecounter/uniquecounter.sty)))
+
+LaTeX Warning: Unused global option(s):
+    [10.5pt,journal].
+
+(build/midterm_report.aux)
+
+Package hyperref Warning: Rerun to get /PageLabels entry.
+
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd) [1]
+No file midterm_report.toc.
+[2]
+
+LaTeX Warning: Reference `tab:industry-ratios' on page 1 undefined on input lin
+e 94.
+
+
+Package natbib Warning: Citation `nvidiahgx' on page 1 undefined on input line 
+104.
+
+
+Package natbib Warning: Citation `nvidiahgx' on page 1 undefined on input line 
+105.
+
+
+Package natbib Warning: Citation `nvidiaverarubin' on page 1 undefined on input
+ line 106.
+
+
+Package natbib Warning: Citation `amdmi355x' on page 1 undefined on input line 
+107.
+
+
+Package natbib Warning: Citation `amdmi455x' on page 1 undefined on input line 
+108.
+
+
+Package natbib Warning: Citation `huawei950' on page 1 undefined on input line 
+109.
+
+
+Package natbib Warning: Citation `huawei2025roadmap' on page 1 undefined on inp
+ut line 115.
+
+
+Package natbib Warning: Citation `huawei960roadmap' on page 1 undefined on inpu
+t line 115.
+
+
+Package natbib Warning: Citation `vaswani2017attention' on page 1 undefined on 
+input line 119.
+
+
+Package natbib Warning: Citation `qwen3technicalreport' on page 1 undefined on 
+input line 119.
+
+
+Package natbib Warning: Citation `deepseekv41source' on page 1 undefined on inp
+ut line 119.
+
+
+Package natbib Warning: Citation `ocpmx2023' on page 1 undefined on input line 
+127.
+
+
+Package natbib Warning: Citation `microscaling2023' on page 1 undefined on inpu
+t line 127.
+
+
+Package natbib Warning: Citation `nvidia2025nvfp4' on page 1 undefined on input
+ line 127.
+
+
+Package natbib Warning: Citation `hifloat4' on page 1 undefined on input line 1
+27.
+
+[1]
+
+Package natbib Warning: Citation `gptq' on page 2 undefined on input line 129.
+
+
+Package natbib Warning: Citation `awq' on page 2 undefined on input line 129.
+
+
+Package natbib Warning: Citation `razer' on page 2 undefined on input line 129.
+
+
+
+Package natbib Warning: Citation `bitfusion2018' on page 2 undefined on input l
+ine 133.
+
+
+Package natbib Warning: Citation `park2022unified' on page 2 undefined on input
+ line 133.
+
+
+Package natbib Warning: Citation `transdot2026' on page 2 undefined on input li
+ne 133.
+
+
+Package natbib Warning: Citation `abdelaziz2021overheads' on page 2 undefined o
+n input line 135.
+
+
+Package natbib Warning: Citation `tenfour' on page 2 undefined on input line 13
+5.
+
+
+Package natbib Warning: Citation `islamoglu2025mxdotp' on page 2 undefined on i
+nput line 135.
+
+
+Package natbib Warning: Citation `lutz2024fused' on page 2 undefined on input l
+ine 139.
+
+
+Package natbib Warning: Citation `bertaccini2022minifloat' on page 2 undefined 
+on input line 139.
+
+
+Package natbib Warning: Citation `sun2023tensorcores' on page 2 undefined on in
+put line 141.
+
+
+Package natbib Warning: Citation `xie2025mmasim' on page 2 undefined on input l
+ine 141.
+
+
+Package natbib Warning: Citation `tensorgauge' on page 2 undefined on input lin
+e 141.
+
+
+Package natbib Warning: Citation `timeloop2019' on page 2 undefined on input li
+ne 141.
+
+
+Package natbib Warning: Citation `llmcompass' on page 2 undefined on input line
+ 141.
+
+[2]
+
+Package natbib Warning: Citation `merity2016pointer' on page 3 undefined on inp
+ut line 162.
+
+
+Package natbib Warning: Citation `mmluredux' on page 3 undefined on input line 
+169.
+
+
+LaTeX Warning: Reference `tab:qwen' on page 3 undefined on input line 200.
+
+
+LaTeX Warning: Reference `tab:qs' on page 3 undefined on input line 200.
+
+[3]
+
+LaTeX Warning: Reference `tab:storage' on page 4 undefined on input line 226.
+
+
+LaTeX Warning: Reference `eq:dot' on page 4 undefined on input line 262.
+
+
+LaTeX Warning: Reference `fig:baseline' on page 4 undefined on input line 271.
+
+
+LaTeX Warning: Reference `fig:dp-formats' on page 4 undefined on input line 288
+.
+
+[4] [5]
+
+LaTeX Warning: Reference `fig:dp-unpack' on page 6 undefined on input line 303.
+
+
+
+LaTeX Warning: Reference `eq:q-unpack' on page 6 undefined on input line 313.
+
+[6]
+
+LaTeX Warning: Reference `tab:lane-routing' on page 7 undefined on input line 3
+45.
+
+[7]
+
+LaTeX Warning: Reference `tab:pipeline' on page 8 undefined on input line 401.
+
+[8]
+
+LaTeX Warning: Reference `eq:ratio-groups' on page 9 undefined on input line 41
+3.
+
+
+LaTeX Warning: Reference `tab:groups' on page 9 undefined on input line 438.
+
+
+LaTeX Warning: Reference `sec:dse' on page 9 undefined on input line 440.
+
+
+Package natbib Warning: Citation `ieee754' on page 9 undefined on input line 44
+6.
+
+
+Package natbib Warning: Citation `Goldberg1991' on page 9 undefined on input li
+ne 446.
+
+[9]
+
+LaTeX Warning: Reference `eq:local-align' on page 10 undefined on input line 46
+4.
+
+
+LaTeX Warning: Reference `tab:numeric' on page 10 undefined on input line 516.
+
+
+LaTeX Warning: Reference `tab:numeric-by-format' on page 10 undefined on input 
+line 516.
+
+[10]
+
+LaTeX Warning: Reference `tab:timing' on page 11 undefined on input line 523.
+
+
+LaTeX Warning: Reference `tab:baseline-power' on page 11 undefined on input lin
+e 573.
+
+
+LaTeX Warning: Reference `tab:baseline-area' on page 11 undefined on input line
+ 577.
+
+
+LaTeX Warning: Reference `tab:ppa' on page 11 undefined on input line 603.
+
+[11]
+
+LaTeX Warning: Reference `tab:baseline-area' on page 12 undefined on input line
+ 644.
+
+[12]
+
+LaTeX Warning: Reference `tab:array-traffic' on page 13 undefined on input line
+ 666.
+
+
+LaTeX Warning: Reference `tab:array-traffic' on page 13 undefined on input line
+ 684.
+
+
+LaTeX Warning: Reference `tab:kn-local' on page 13 undefined on input line 688.
+
+
+[13]
+
+LaTeX Warning: Reference `tab:ppa' on page 14 undefined on input line 704.
+
+
+Package natbib Warning: Citation `luo2024hifloat8area' on page 14 undefined on 
+input line 711.
+
+
+LaTeX Warning: Reference `eq:physical' on page 14 undefined on input line 731.
+
+
+LaTeX Warning: Reference `eq:rate' on page 14 undefined on input line 731.
+
+
+Package natbib Warning: Citation `deepseekv41source' on page 14 undefined on in
+put line 735.
+
+
+LaTeX Warning: Reference `tab:migration' on page 14 undefined on input line 758
+.
+
+
+Package natbib Warning: Citation `nvidiav41routed2026' on page 14 undefined on 
+input line 758.
+
+
+Package natbib Warning: Citation `flashattention3' on page 14 undefined on inpu
+t line 758.
+
+
+Package natbib Warning: Citation `sageattention3' on page 14 undefined on input
+ line 758.
+
+
+Package natbib Warning: Citation `nixon2026requests' on page 14 undefined on in
+put line 760.
+
+
+LaTeX Warning: Reference `eq:dsetime' on page 14 undefined on input line 769.
+
+[14]
+
+LaTeX Warning: Reference `eq:dsetime' on page 15 undefined on input line 776.
+
+
+LaTeX Warning: Reference `eq:dsetime' on page 15 undefined on input line 776.
+
+
+LaTeX Warning: Reference `tab:dse' on page 15 undefined on input line 808.
+
+
+LaTeX Warning: Reference `fig:dse' on page 15 undefined on input line 808.
+
+
+LaTeX Warning: Reference `eq:dsetime' on page 15 undefined on input line 808.
+
+
+LaTeX Warning: Reference `eq:rate' on page 15 undefined on input line 811.
+
+[15]
+
+LaTeX Warning: Reference `tab:progress' on page 16 undefined on input line 838.
+
+
+[16]
+
+LaTeX Warning: Reference `tab:kn-local' on page 17 undefined on input line 857.
+
+
+
+Package natbib Warning: Citation `roofline' on page 17 undefined on input line 
+863.
+
+
+Package natbib Warning: Citation `scientificagentskills' on page 17 undefined o
+n input line 886.
+
+[17]
+No file midterm_report.bbl.
+[18]
+
+Package natbib Warning: There were undefined citations.
+
+(build/midterm_report.aux)
+
+LaTeX Warning: There were undefined references.
+
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+
+Package rerunfilecheck Warning: File `midterm_report.out' has changed.
+(rerunfilecheck)                Rerun to get outlines right
+(rerunfilecheck)                or use package `bookmark'.
+
+ )
+Output written on build/midterm_report.xdv (20 pages, 474672 bytes).
+SyncTeX written on build/midterm_report.synctex.gz.
+Transcript written on build/midterm_report.log.
+Latexmk: Missing input file 'midterm_report.toc' (or dependence on it) from following:
+  No file midterm_report.toc.
+Latexmk: Missing bbl file 'build/midterm_report.bbl' in following:
+ No file midterm_report.bbl.
+Latexmk: Getting log file 'build/midterm_report.log'
+Latexmk: Examining 'build/midterm_report.fls'
+Latexmk: Examining 'build/midterm_report.log'
+Latexmk: References changed.
+Latexmk: References changed.
+Latexmk: References changed.
+Latexmk: Log file says output to 'build/midterm_report.xdv'
+Latexmk: Found bibliography file(s):
+  ./midterm_references.bib
+Latexmk: applying rule 'bibtex build/midterm_report'...
+Rule 'bibtex build/midterm_report':  Reasons for rerun
+Category 'other':
+  Rerun of 'bibtex build/midterm_report' forced or previously required:
+    Reason or flag: 'Initial set up of rule'
+
+------------
+Run number 1 of rule 'bibtex build/midterm_report'
+------------
+====== ENV{BIBINPUTS} changed to '/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term:build:/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term/build:'
+Latexmk: Change directory to 'build/'.
+To assist finding of files in document directory, I set
+  BIBINPUTS='/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term:build:/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term/build:'
+  BSTINPUTS='/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term:'.
+------------
+Running 'bibtex  "midterm_report.aux"'
+------------
+This is BibTeX, Version 0.99d (TeX Live 2023/Debian)
+The top-level auxiliary file: midterm_report.aux
+The style file: gbt7714-numerical.bst
+Database file #1: midterm_references.bib
+Latexmk: Change directory back to '/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term'
+Latexmk: applying rule 'xelatex'...
+Rule 'xelatex':  Reasons for rerun
+Changed files or newly in use/created:
+  build/midterm_report.aux
+  build/midterm_report.bbl
+  build/midterm_report.out
+  build/midterm_report.toc
+
+------------
+Run number 2 of rule 'xelatex'
+------------
+------------
+Running 'xelatex -no-pdf -synctex=1 -interaction=nonstopmode -halt-on-error -file-line-error -recorder -output-directory="build"  "midterm_report.tex"'
+------------
+This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex)
+ restricted \write18 enabled.
+entering extended mode
+(./midterm_report.tex
+LaTeX2e <2023-11-01> patch level 1
+L3 programming layer <2024-01-22>
+(/usr/share/texlive/texmf-dist/tex/latex/base/fix-cm.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/ts1enc.def)) (./CjC.cls
+Document Class: CjC 2019/01/01 v0.1 CjC LaTeX Chinese template class
+(/usr/share/texlive/texmf-dist/tex/latex/base/article.cls
+Document Class: article 2023/05/17 v1.4n Standard LaTeX document class
+(/usr/share/texlive/texmf-dist/tex/latex/base/size10.clo))
+(/usr/share/texlive/texmf-dist/tex/latex/base/ifthen.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/sttools/flushend.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphicx.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/keyval.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphics.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/trig.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/graphics.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-def/xetex.def)))
+(/usr/share/texlive/texmf-dist/tex/latex/psnfss/times.sty) (./picins.sty
+Option `picins' Version 3.0 Sep. 1992, TH Darmstadt/HRZ)
+(/usr/share/texlive/texmf-dist/tex/latex/ccaption/ccaption.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/tools/calc.sty))
+(/usr/share/texlive/texmf-dist/tex/xelatex/xecjk/xeCJK.sty
+(/usr/share/texlive/texmf-dist/tex/latex/l3kernel/expl3.sty
+(/usr/share/texlive/texmf-dist/tex/latex/l3backend/l3backend-xetex.def))
+(/usr/share/texlive/texmf-dist/tex/latex/ctex/ctexhook.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/l3packages/xtemplate/xtemplate.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec.sty
+(/usr/share/texlive/texmf-dist/tex/latex/l3packages/xparse/xparse.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec-xetex.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/fontenc.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec.cfg)))
+(/usr/share/texlive/texmf-dist/tex/xelatex/xecjk/xeCJK.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+For additional information on amsmath, use the `?' option.
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amstext.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsgen.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsbsy.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsopn.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amssymb.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/booktabs/booktabs.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/tools/tabularx.sty
+(/usr/share/texlive/texmf-dist/tex/latex/tools/array.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/fancyhdr/fancyhdr.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/placeins/placeins.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/natbib/natbib.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/xurl/xurl.sty
+(/usr/share/texlive/texmf-dist/tex/latex/url/url.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/iftex/iftex.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/kvsetkeys/kvsetkeys.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/pdfescape/pdfescape.sty
+(/usr/share/texlive/texmf-dist/tex/generic/ltxcmds/ltxcmds.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/pdftexcmds/pdftexcmds.sty
+(/usr/share/texlive/texmf-dist/tex/generic/infwarerr/infwarerr.sty)))
+(/usr/share/texlive/texmf-dist/tex/latex/hycolor/hycolor.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/auxhook/auxhook.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/nameref.sty
+(/usr/share/texlive/texmf-dist/tex/latex/refcount/refcount.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/gettitlestring/gettitlestring.sty
+(/usr/share/texlive/texmf-dist/tex/latex/kvoptions/kvoptions.sty)))
+(/usr/share/texlive/texmf-dist/tex/latex/etoolbox/etoolbox.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/pd1enc.def)
+(/usr/share/texlive/texmf-dist/tex/generic/intcalc/intcalc.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/puenc.def)
+(/usr/share/texlive/texmf-dist/tex/generic/bitset/bitset.sty
+(/usr/share/texlive/texmf-dist/tex/generic/bigintcalc/bigintcalc.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/base/atbegshi-ltx.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hxetex.def
+(/usr/share/texlive/texmf-dist/tex/generic/stringenc/stringenc.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/rerunfilecheck/rerunfilecheck.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/atveryend-ltx.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/uniquecounter/uniquecounter.sty)))
+
+LaTeX Warning: Unused global option(s):
+    [10.5pt,journal].
+
+(build/midterm_report.aux) (build/midterm_report.out) (build/midterm_report.out
+) (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd) [1]
+(build/midterm_report.toc) [2]
+
+Package natbib Warning: Citation `nvidiahgx' on page 1 undefined on input line 
+104.
+
+
+Package natbib Warning: Citation `nvidiahgx' on page 1 undefined on input line 
+105.
+
+
+Package natbib Warning: Citation `nvidiaverarubin' on page 1 undefined on input
+ line 106.
+
+
+Package natbib Warning: Citation `amdmi355x' on page 1 undefined on input line 
+107.
+
+
+Package natbib Warning: Citation `amdmi455x' on page 1 undefined on input line 
+108.
+
+
+Package natbib Warning: Citation `huawei950' on page 1 undefined on input line 
+109.
+
+
+Package natbib Warning: Citation `huawei2025roadmap' on page 1 undefined on inp
+ut line 115.
+
+
+Package natbib Warning: Citation `huawei960roadmap' on page 1 undefined on inpu
+t line 115.
+
+
+Package natbib Warning: Citation `vaswani2017attention' on page 1 undefined on 
+input line 119.
+
+
+Package natbib Warning: Citation `qwen3technicalreport' on page 1 undefined on 
+input line 119.
+
+
+Package natbib Warning: Citation `deepseekv41source' on page 1 undefined on inp
+ut line 119.
+
+
+Package natbib Warning: Citation `ocpmx2023' on page 1 undefined on input line 
+127.
+
+
+Package natbib Warning: Citation `microscaling2023' on page 1 undefined on inpu
+t line 127.
+
+
+Package natbib Warning: Citation `nvidia2025nvfp4' on page 1 undefined on input
+ line 127.
+
+
+Package natbib Warning: Citation `hifloat4' on page 1 undefined on input line 1
+27.
+
+[1]
+
+Package natbib Warning: Citation `gptq' on page 2 undefined on input line 129.
+
+
+Package natbib Warning: Citation `awq' on page 2 undefined on input line 129.
+
+
+Package natbib Warning: Citation `razer' on page 2 undefined on input line 129.
+
+
+
+Package natbib Warning: Citation `bitfusion2018' on page 2 undefined on input l
+ine 133.
+
+
+Package natbib Warning: Citation `park2022unified' on page 2 undefined on input
+ line 133.
+
+
+Package natbib Warning: Citation `transdot2026' on page 2 undefined on input li
+ne 133.
+
+
+Package natbib Warning: Citation `abdelaziz2021overheads' on page 2 undefined o
+n input line 135.
+
+
+Package natbib Warning: Citation `tenfour' on page 2 undefined on input line 13
+5.
+
+
+Package natbib Warning: Citation `islamoglu2025mxdotp' on page 2 undefined on i
+nput line 135.
+
+
+Package natbib Warning: Citation `lutz2024fused' on page 2 undefined on input l
+ine 139.
+
+
+Package natbib Warning: Citation `bertaccini2022minifloat' on page 2 undefined 
+on input line 139.
+
+
+Package natbib Warning: Citation `sun2023tensorcores' on page 2 undefined on in
+put line 141.
+
+
+Package natbib Warning: Citation `xie2025mmasim' on page 2 undefined on input l
+ine 141.
+
+
+Package natbib Warning: Citation `tensorgauge' on page 2 undefined on input lin
+e 141.
+
+
+Package natbib Warning: Citation `timeloop2019' on page 2 undefined on input li
+ne 141.
+
+
+Package natbib Warning: Citation `llmcompass' on page 2 undefined on input line
+ 141.
+
+[2]
+
+Package natbib Warning: Citation `merity2016pointer' on page 3 undefined on inp
+ut line 162.
+
+
+Package natbib Warning: Citation `mmluredux' on page 3 undefined on input line 
+169.
+
+[3] [4] [5] [6] [7] [8]
+
+Package natbib Warning: Citation `ieee754' on page 9 undefined on input line 44
+6.
+
+
+Package natbib Warning: Citation `Goldberg1991' on page 9 undefined on input li
+ne 446.
+
+[9] [10] [11] [12] [13]
+
+Package natbib Warning: Citation `luo2024hifloat8area' on page 14 undefined on 
+input line 711.
+
+
+Package natbib Warning: Citation `deepseekv41source' on page 14 undefined on in
+put line 735.
+
+
+Package natbib Warning: Citation `nvidiav41routed2026' on page 14 undefined on 
+input line 758.
+
+
+Package natbib Warning: Citation `flashattention3' on page 14 undefined on inpu
+t line 758.
+
+
+Package natbib Warning: Citation `sageattention3' on page 14 undefined on input
+ line 758.
+
+
+Package natbib Warning: Citation `nixon2026requests' on page 14 undefined on in
+put line 760.
+
+[14] [15] [16]
+
+Package natbib Warning: Citation `roofline' on page 17 undefined on input line 
+863.
+
+
+Package natbib Warning: Citation `scientificagentskills' on page 17 undefined o
+n input line 886.
+
+[17] (build/midterm_report.bbl [18]) [19]
+
+Package natbib Warning: There were undefined citations.
+
+(build/midterm_report.aux
+
+Package natbib Warning: Citation(s) may have changed.
+(natbib)                Rerun to get citations correct.
+
+) )
+Output written on build/midterm_report.xdv (21 pages, 633496 bytes).
+SyncTeX written on build/midterm_report.synctex.gz.
+Transcript written on build/midterm_report.log.
+Latexmk: Getting log file 'build/midterm_report.log'
+Latexmk: Examining 'build/midterm_report.fls'
+Latexmk: Examining 'build/midterm_report.log'
+Latexmk: Found input bbl file 'build/midterm_report.bbl'
+Latexmk: References changed.
+Latexmk: Log file says output to 'build/midterm_report.xdv'
+Latexmk: Found bibliography file(s):
+  ./midterm_references.bib
+Latexmk: applying rule 'bibtex build/midterm_report'...
+Rule 'bibtex build/midterm_report':  Reasons for rerun
+Changed files or newly in use/created:
+  build/midterm_report.aux
+
+------------
+Run number 2 of rule 'bibtex build/midterm_report'
+------------
+====== ENV{BIBINPUTS} changed to '/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term:build:/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term/build:'
+Latexmk: Change directory to 'build/'.
+To assist finding of files in document directory, I set
+  BIBINPUTS='/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term:build:/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term/build:'
+  BSTINPUTS='/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term:'.
+------------
+Running 'bibtex  "midterm_report.aux"'
+------------
+This is BibTeX, Version 0.99d (TeX Live 2023/Debian)
+The top-level auxiliary file: midterm_report.aux
+The style file: gbt7714-numerical.bst
+Database file #1: midterm_references.bib
+Latexmk: Change directory back to '/home/songxy/workspace/DP-Puzzel/dp-puzzle_dac2027/middle_term'
+Latexmk: applying rule 'xelatex'...
+Rule 'xelatex':  Reasons for rerun
+Changed files or newly in use/created:
+  build/midterm_report.aux
+
+------------
+Run number 3 of rule 'xelatex'
+------------
+------------
+Running 'xelatex -no-pdf -synctex=1 -interaction=nonstopmode -halt-on-error -file-line-error -recorder -output-directory="build"  "midterm_report.tex"'
+------------
+This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex)
+ restricted \write18 enabled.
+entering extended mode
+(./midterm_report.tex
+LaTeX2e <2023-11-01> patch level 1
+L3 programming layer <2024-01-22>
+(/usr/share/texlive/texmf-dist/tex/latex/base/fix-cm.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/ts1enc.def)) (./CjC.cls
+Document Class: CjC 2019/01/01 v0.1 CjC LaTeX Chinese template class
+(/usr/share/texlive/texmf-dist/tex/latex/base/article.cls
+Document Class: article 2023/05/17 v1.4n Standard LaTeX document class
+(/usr/share/texlive/texmf-dist/tex/latex/base/size10.clo))
+(/usr/share/texlive/texmf-dist/tex/latex/base/ifthen.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/sttools/flushend.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphicx.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/keyval.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/graphics.sty
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/trig.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/graphics.cfg)
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-def/xetex.def)))
+(/usr/share/texlive/texmf-dist/tex/latex/psnfss/times.sty) (./picins.sty
+Option `picins' Version 3.0 Sep. 1992, TH Darmstadt/HRZ)
+(/usr/share/texlive/texmf-dist/tex/latex/ccaption/ccaption.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/tools/calc.sty))
+(/usr/share/texlive/texmf-dist/tex/xelatex/xecjk/xeCJK.sty
+(/usr/share/texlive/texmf-dist/tex/latex/l3kernel/expl3.sty
+(/usr/share/texlive/texmf-dist/tex/latex/l3backend/l3backend-xetex.def))
+(/usr/share/texlive/texmf-dist/tex/latex/ctex/ctexhook.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/l3packages/xtemplate/xtemplate.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec.sty
+(/usr/share/texlive/texmf-dist/tex/latex/l3packages/xparse/xparse.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec-xetex.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/fontenc.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec.cfg)))
+(/usr/share/texlive/texmf-dist/tex/xelatex/xecjk/xeCJK.cfg))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
+For additional information on amsmath, use the `?' option.
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amstext.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsgen.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsbsy.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsopn.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amssymb.sty
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/booktabs/booktabs.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/tools/tabularx.sty
+(/usr/share/texlive/texmf-dist/tex/latex/tools/array.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/fancyhdr/fancyhdr.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/placeins/placeins.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/natbib/natbib.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/xurl/xurl.sty
+(/usr/share/texlive/texmf-dist/tex/latex/url/url.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
+(/usr/share/texlive/texmf-dist/tex/generic/iftex/iftex.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/kvsetkeys/kvsetkeys.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/pdfescape/pdfescape.sty
+(/usr/share/texlive/texmf-dist/tex/generic/ltxcmds/ltxcmds.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/pdftexcmds/pdftexcmds.sty
+(/usr/share/texlive/texmf-dist/tex/generic/infwarerr/infwarerr.sty)))
+(/usr/share/texlive/texmf-dist/tex/latex/hycolor/hycolor.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/auxhook/auxhook.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/nameref.sty
+(/usr/share/texlive/texmf-dist/tex/latex/refcount/refcount.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/gettitlestring/gettitlestring.sty
+(/usr/share/texlive/texmf-dist/tex/latex/kvoptions/kvoptions.sty)))
+(/usr/share/texlive/texmf-dist/tex/latex/etoolbox/etoolbox.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/pd1enc.def)
+(/usr/share/texlive/texmf-dist/tex/generic/intcalc/intcalc.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/puenc.def)
+(/usr/share/texlive/texmf-dist/tex/generic/bitset/bitset.sty
+(/usr/share/texlive/texmf-dist/tex/generic/bigintcalc/bigintcalc.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/base/atbegshi-ltx.sty))
+(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hxetex.def
+(/usr/share/texlive/texmf-dist/tex/generic/stringenc/stringenc.sty)
+(/usr/share/texlive/texmf-dist/tex/latex/rerunfilecheck/rerunfilecheck.sty
+(/usr/share/texlive/texmf-dist/tex/latex/base/atveryend-ltx.sty)
+(/usr/share/texlive/texmf-dist/tex/generic/uniquecounter/uniquecounter.sty)))
+
+LaTeX Warning: Unused global option(s):
+    [10.5pt,journal].
+
+(build/midterm_report.aux) (build/midterm_report.out) (build/midterm_report.out
+) (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd)
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd) [1]
+(build/midterm_report.toc) [2] [1] [2] [3] [4] [5] [6] [7] [8] [9] [10]
+[11] [12] [13] [14] [15] [16] [17] (build/midterm_report.bbl [18]) [19]
+(build/midterm_report.aux) )
+Output written on build/midterm_report.xdv (21 pages, 639248 bytes).
+SyncTeX written on build/midterm_report.synctex.gz.
+Transcript written on build/midterm_report.log.
+Latexmk: Getting log file 'build/midterm_report.log'
+Latexmk: Examining 'build/midterm_report.fls'
+Latexmk: Examining 'build/midterm_report.log'
+Latexmk: Found input bbl file 'build/midterm_report.bbl'
+Latexmk: Log file says output to 'build/midterm_report.xdv'
+Latexmk: Found bibliography file(s):
+  ./midterm_references.bib
+Latexmk: applying rule 'xdvipdfmx'...
+Rule 'xdvipdfmx':  Reasons for rerun
+Changed files or newly in use/created:
+  build/midterm_report.xdv
+Category 'changed_source_rules':
+  xelatex
+Category 'no_dest':
+  xdvipdfmx
+
+------------
+Run number 1 of rule 'xdvipdfmx'
+------------
+------------
+Running 'xdvipdfmx -E -o "build/midterm_report.pdf"  "build/midterm_report.xdv"'
+------------
+build/midterm_report.xdv -> build/midterm_report.pdf
+[1][2][3][4][5][6][7][8][9][10][11][12][13][14][15][16][17][18][19][20][21]
+1083635 bytes written
+Latexmk: All targets (build/midterm_report.xdv build/midterm_report.pdf) are up-to-date
+

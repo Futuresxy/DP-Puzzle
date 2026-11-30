@@ -1,0 +1,41 @@
+# Scalar GEMM, M=N=2 and K=4. One native Timeloop compute is one MAC.
+problem:
+  shape:
+    name: GEMM
+    dimensions: [M, N, K]
+    data_spaces:
+    - {name: A, projection: [[[M]], [[K]]]}
+    - {name: B, projection: [[[K]], [[N]]]}
+    - {name: C, projection: [[[M]], [[N]]], read_write: true}
+  instance: {M: 2, N: 2, K: 4}
+
+arch:
+  arithmetic:
+    name: MAC
+    instances: 4
+    meshX: 2
+    word_bits: 8
+  storage:
+  - {name: Accumulator, instances: 4, meshX: 2, entries: 1, word_bits: 32, block_size: 1, addr_gen_energy: 0.0}
+  - {name: L1_A, instances: 1, entries: 8, word_bits: 8, block_size: 1, addr_gen_energy: 0.0, read_bandwidth: 2.0}
+  - {name: L1_B, instances: 1, entries: 8, word_bits: 8, block_size: 1, addr_gen_energy: 0.0}
+  - {name: DRAM, instances: 1, technology: DRAM, word_bits: 8, block_size: 1, addr_gen_energy: 0.0}
+
+mapper:
+  algorithm: exhaustive
+  num_threads: 1
+  optimization_metrics: [delay, energy]
+  search_size: 0
+  victory_condition: 0
+  timeout: 1000
+mapspace:
+  constraints:
+  - {target: L1_A, type: spatial, permutation: NMK, split: 1, factors: K=1}
+  - {target: Accumulator, type: temporal, permutation: KMN, factors: M=1 N=1 K=4}
+  - {target: L1_A, type: temporal, permutation: KMN, factors: K=1}
+  - {target: L1_B, type: temporal, permutation: KMN, factors: M=1 N=1 K=1}
+  - {target: DRAM, type: temporal, permutation: KMN, factors: M=1 N=1 K=1}
+  - {target: Accumulator, type: datatype, keep: [C], bypass: [A, B]}
+  - {target: L1_A, type: datatype, keep: [A], bypass: [B, C]}
+  - {target: L1_B, type: datatype, keep: [B], bypass: [A, C]}
+  - {target: DRAM, type: datatype, keep: [A, B, C], bypass: []}

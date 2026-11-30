@@ -2,6 +2,19 @@
   "files.watcherExclude": {
     "**/target/**": true
   },
+  "files.associations": {
+    "*.vh": "verilog"
+  },
+  "verible.arguments": [
+    "--lsp_enable_hover"
+  ],
+  "ctags-companion.documentSelector": {
+    "scheme": "file",
+    "pattern": "**/src/verilog/**/*.{v,vh}"
+  },
+  "ctags-companion.command": "ctags --options=NONE --langmap=Verilog:+.vh --kinds-Verilog=c --fields=+nKz -f .vscode/dp-macros.tags src/verilog/parameter/dp_defs.vh",
+  "ctags-companion.readtagsGoToDefinitionCommand": "readtags -t .vscode/dp-macros.tags -en",
+  "ctags-companion.readtagsGoToSymbolInWorkspaceCommand": "readtags -t .vscode/dp-macros.tags -enpi",
   "latex-workshop.latex.autoBuild.run": "onSave",
   "latex-workshop.latex.outDir": "%DIR%/build",
   "latex-workshop.latex.recipe.default": "DP-Puzzel (XeLaTeX)",

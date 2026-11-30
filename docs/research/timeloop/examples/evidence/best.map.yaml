@@ -1,0 +1,51 @@
+mapping:
+  - target: Accumulator
+    type: datatype
+    keep:
+      - C
+    bypass:
+      - A
+      - B
+  - target: L1_A
+    type: datatype
+    keep:
+      - A
+    bypass:
+      - B
+      - C
+  - target: L1_B
+    type: datatype
+    keep:
+      - B
+    bypass:
+      - A
+      - C
+  - target: DRAM
+    type: datatype
+    keep:
+      - A
+      - B
+      - C
+    bypass:
+      []
+  - target: Accumulator
+    type: temporal
+    factors: M1 N1 K4
+    permutation: KMN
+  - target: L1_A
+    type: spatial
+    factors: M2 N2 K1
+    permutation: NMK
+    split: 1
+  - target: L1_A
+    type: temporal
+    factors: M1 N1 K1
+    permutation: MNK
+  - target: L1_B
+    type: temporal
+    factors: M1 N1 K1
+    permutation: MNK
+  - target: DRAM
+    type: temporal
+    factors: M1 N1 K1
+    permutation: MNK

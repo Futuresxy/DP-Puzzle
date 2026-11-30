@@ -15,3 +15,7 @@ Chisel 构建使用 Maven 发布依赖，由 Mill/Coursier 获取并缓存，源
 DP CModel 使用系统头文件依赖 Boost 1.83.0 和 nlohmann_json 3.11.3，来源、许可证与关键头文件SHA256见 [cmodel.json](cmodel.json)。CMake用EXACT核对版本，未vendoring第三方源码，也不自动下载。
 
 单DP功耗审计使用固定MIT依赖 [petile-power.json](petile-power.json) 中的3个Python标准库模块及LICENSE。通过 `python3.11 hw/power/scripts/setup_dependency.py --source-repo /path/to/upstream-clone` 从指定完整commit提取至 `.deps/`，逐文件核对SHA256；不依赖上游工作树或浮动分支、不复制整个参考工程。来源声明见 [NOTICE](../hw/power/NOTICE.md)。
+
+多精度配比仿真使用 MIT 许可的 [SCALE-Sim v3.0.0](scalesim.json)。使用 `python simulator/setup_dependency.py` 固定并核对 `.deps/scale-sim-v3` 的源码，DP 适配层与复现实验见 [simulator](../simulator/README.md)。
+
+配比主框架与原生试验采用 BSD-3-Clause 许可的 [Futuresxy Timeloop fork](timeloop.json)。固定版本、实验边界及重放入口见 [配比仿真框架选型](../simulator/framework_selection.md)。

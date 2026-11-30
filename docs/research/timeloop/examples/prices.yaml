@@ -1,0 +1,22 @@
+# Synthetic teaching prices, pJ/action and um^2 per hardware instance.
+ERT:
+  version: 0.3
+  tables:
+  - name: MAC
+    actions: [{name: mac, energy: 1.5}]
+  - name: Accumulator
+    actions: [{name: read, energy: 1}, {name: write, energy: 1}]
+  - name: L1_A
+    actions: [{name: read, energy: 2}, {name: write, energy: 3}]
+  - name: L1_B
+    actions: [{name: read, energy: 2}, {name: write, energy: 3}]
+  - name: DRAM
+    actions: [{name: read, energy: 10}, {name: write, energy: 12}]
+ART:
+  version: 0.3
+  tables:
+  - {name: MAC, area: 10}
+  - {name: Accumulator, area: 2}
+  - {name: L1_A, area: 20}
+  - {name: L1_B, area: 20}
+  - {name: DRAM, area: 0}
