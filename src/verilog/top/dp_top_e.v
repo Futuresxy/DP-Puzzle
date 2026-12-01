@@ -82,6 +82,7 @@ module dp_top_e #(
   // ==== Stages 1-5: E16 Group Frontends and Raw C Pipeline ====
   wire [   N*GLOBAL_MAG_W-1:0] source_magnitude;
   wire [       N*ANCHOR_W-1:0] source_anchor;
+  wire [       N*ANCHOR_W-1:0] source_compare_exp;
   wire [            N*Z_W-1:0] source_z;
   wire [                N-1:0] source_negative;
   wire [N*`DP_SPECIAL_W-1:0]   source_special;
@@ -91,7 +92,7 @@ module dp_top_e #(
     for (group_index = 0; group_index < GROUPS; group_index = group_index + 1) begin : g_group
       wire [              GROUP_MAG_W-1:0] group_align_magnitude;
       wire signed [          ANCHOR_W-1:0] group_align_anchor;
-      wire signed [          ANCHOR_W-1:0] unused_compare_exp;
+      wire signed [          ANCHOR_W-1:0] group_align_compare_exp;
       wire [$clog2(GROUP_MAG_W+1)-1:0]     group_align_leading_zero_count;
       wire                                 group_align_negative;
       wire                                 group_top_valid;
@@ -118,21 +119,19 @@ module dp_top_e #(
         .out_negative      (group_align_negative),
         .out_magnitude     (group_align_magnitude),
         .out_anchor        (group_align_anchor),
-        .out_compare_exp   (unused_compare_exp),
-        .out_z             (group_align_leading_zero_count),
+        .out_compare_exp   (group_align_compare_exp),
         .out_special       (group_align_special)
       );
 
+      assign group_align_leading_zero_count = {$clog2(GROUP_MAG_W+1){1'b0}};
       assign source_magnitude[group_index*GLOBAL_MAG_W+:GLOBAL_MAG_W] = {
         group_align_magnitude,
         {(GLOBAL_MAG_W - GROUP_MAG_W){1'b0}}
       };
       assign source_negative[group_index]                             = group_align_negative;
       assign source_anchor[group_index*ANCHOR_W+:ANCHOR_W]            = group_align_anchor;
-      assign source_z[group_index*Z_W+:Z_W]                           = {
-        {(Z_W - $clog2(GROUP_MAG_W + 1)){1'b0}},
-        group_align_leading_zero_count
-      };
+      assign source_compare_exp[group_index*ANCHOR_W+:ANCHOR_W]       = group_align_compare_exp;
+      assign source_z[group_index*Z_W+:Z_W]                           = {Z_W{1'b0}};
       assign source_special[group_index*`DP_SPECIAL_W+:`DP_SPECIAL_W] = group_align_special;
     end
   endgenerate
@@ -212,12 +211,14 @@ module dp_top_e #(
   };
   assign source_negative[GROUPS]                             = c_negative_q;
   assign source_anchor[GROUPS*ANCHOR_W+:ANCHOR_W]            = c_anchor_q;
-  assign source_z[GROUPS*Z_W+:Z_W]                           = c_z_q;
+  assign source_compare_exp[GROUPS*ANCHOR_W+:ANCHOR_W]       = c_anchor_q;
+  assign source_z[GROUPS*Z_W+:Z_W]                           = {Z_W{1'b0}};
   assign source_special[GROUPS*`DP_SPECIAL_W+:`DP_SPECIAL_W] = c_special_q;
 
   // ==== Stage 6: Global Alignment ====
   wire [            N*GLOBAL_W-1:0] leaves_d;
   wire [            N*GLOBAL_W-1:0] leaves_q;
+  wire [       $clog2(N + 1)-1:0]   unused_cin_sum;
   wire signed [       ANCHOR_W-1:0] common_d;
   wire signed [       ANCHOR_W-1:0] common_s6_q;
   wire                              negative_zero_d;
@@ -226,20 +227,23 @@ module dp_top_e #(
   wire [         `DP_SPECIAL_W-1:0] special_s6_q;
 
   dp_global_align #(
-    .N        (N),
-    .MAG_W    (GLOBAL_MAG_W),
-    .ANCHOR_W (ANCHOR_W)
+    .PRECOMPUTED_EXPONENT (1),
+    .N                    (N),
+    .MAG_W                (GLOBAL_MAG_W),
+    .ANCHOR_W             (ANCHOR_W)
   ) u_global_alignment (
     .in_integer        (1'b0),
     .in_enable         (valid_q[4]),
+    .in_source_active  ({N{1'b1}}),
     .in_magnitude      (source_magnitude),
     .in_anchor         (source_anchor),
-    .in_compare_exp    ({(N * ANCHOR_W){1'b0}}),
+    .in_compare_exp    (source_compare_exp),
     .in_z              (source_z),
     .in_negative       (source_negative),
     .in_special        (source_special),
     .in_c_int          ({`DP_FP32_W{1'b0}}),
     .out_leaves        (leaves_d),
+    .out_cin_sum       (unused_cin_sum),
     .out_anchor        (common_d),
     .out_negative_zero (negative_zero_d),
     .out_special       (special_d)

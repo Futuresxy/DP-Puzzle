@@ -1,8 +1,8 @@
 # 多精度 DP · 手写 RTL
 
-当前基础 `dp_top` 已实现 [v1.8 架构](../spec/dp/dptop/dp-top-v1.8.md)：E 窄 pair/本地 e2、S3 anchor、S5 compare_exp、C 无 LZD、S7 CSA。三个混合顶层与Q32E64已迁移[v1.9](../spec/dp/dptop/mixed-precision-expansion.md)，[冻结功能验证](../../test/results/mixed-rtl-v1.9.md)通过；E64及dp_top_e保留原实现。DC/功耗依据各自新网表回执。
+当前基础 `dp_top` 已完成 [v2.0 微架构](../spec/dp/dptop/dp-top-v2.0.md) S1–S8 全流水优化（`LOCAL_W=27`、`GLOBAL_W=37`、统一解包、`dp_mul_unit`、S3→S4 与 S6→S7 延迟 `+1` 反码 CSA、可扩展 `N=2..15` 后端与零比较器 25b RNE 舍入），全量 11 格式 308,500 用例 bit-exact 回归通过（`backend_v2_L27_G37`）。三个既有混合顶层与 Q32E64 保留 [v1.9](../spec/dp/dptop/mixed-precision-expansion.md) 顶层结构并同步复用新解包/S3/S4/S8 模块；E64 及 `dp_top_e` 保留原实现。DC/功耗待新一轮重测前仍以历史网表回执为准。
 
-实现单个 `scaled_dot(A,B)+C` 点积单元，分别遵循基础v1.8与混合/QE v1.9合同。默认 T8H16Q32E64、八级流水、II=1，逐请求切换格式；没有跨请求累加状态或计算阵列。
+实现单个 `scaled_dot(A,B)+C` 点积单元。默认 T8H16Q32E64（支持 `GROUPS=1..14` 扩展）、八级流水、II=1，逐请求切换格式；没有跨请求累加状态或计算阵列。
 
 | 实现 | 编译清单 | 顶层 |
 | --- | --- | --- |
@@ -26,11 +26,11 @@ awk '/^\+incdir\+|\.v$/ {print}' src/verilog/files*.f | LC_ALL=C sort -u > verib
 
 ## 参数与层级
 
-| 参数 | 默认值 | 合同 |
+| 参数 | 默认值（v2.0） | 合同 |
 | --- | --- | --- |
-| `K_FP16` | 16 | 4 / 8 / 16；基本组数 `G=K_FP16/4` |
-| `LOCAL_W` | 28 | S3 幅值窗口，至少 27；T/H/Q 小数位为 `LOCAL_W−2` |
-| `GLOBAL_W` | 40 | S6 补码叶宽，幅值移位器为 `GLOBAL_W−1`；要求 `GLOBAL_W >= max(LOCAL_W+4, 33)` |
+| `K_FP16` | 16 | 4 的倍数，`GROUPS = K_FP16 / 4` 支持 `1..14`（`K_FP16 = 4..56`） |
+| `LOCAL_W` | 27 | S3 幅值窗口，至少 24；T/H/Q 小数位为 `LOCAL_W−2`（默认 25） |
+| `GLOBAL_W` | 37 | S6 含符号叶宽，幅值移位器为 `GLOBAL_W−1`（默认 36）；`INT_GLOBAL_F = 4` |
 
 `GROUPS` 等派生参数不可独立改变。组宽、树深、自然增长位、LZD 计数与 anchor 宽度从格式常量、项数和窗口推导。固定编码字段与共享粒度集中在 [dp_defs.vh](parameter/dp_defs.vh)，数值坐标公式在 [dp_functions.vh](parameter/dp_functions.vh)。这些是架构常量，不是允许任意改变输入编码的旋钮。
 
@@ -50,7 +50,7 @@ dp_top                              单个 DP，C 传递/解包及 S6–S8
 └── u_fp32_output                   S8 RNE、渐进下溢与 FP32 打包
 ```
 
-每个 module 单独同名文件。组合模块不暗加寄存器；S1 payload 寄存器由 `dp_lane_unpack` 内两份 `dp_lane_operand_unpack` 持有，其余流水由 lane、group、top 三层持有。同步低有效 `rst_n` 清除有效控制并取消在途请求；数据寄存器以有效使能保持，不进行全数据复位。握手、阶段映射、源文件和统计归属见 [RTL 实现合同](../spec/dp/implementation/verilog.md)。
+每个 module 单独同名文件。组合模块不暗加寄存器；S1 payload 寄存器由各统一解包顶层（`dp_lane_unpack`、`dp_lane_unpack_q`、`dp_lane_unpack_e`）持有，其余流水由 lane、group、top 三层持有。同步低有效 `rst_n` 清除有效控制并取消在途请求；数据寄存器以有效使能保持，不进行全数据复位。握手、阶段映射、源文件和统计归属见 [dp_top v2.0 规范](../spec/dp/dptop/dp-top-v2.0.md) 与 [RTL 实现合同](../spec/dp/implementation/verilog.md)。
 
 尾数定点格式注释使用对齐表格，每行一种或一类精度，独立列出 S、I、F。表前说明 SM 独立符号或 TC 二补码，以及 P、L 等参数的定义。乘法器输入和输出分别列出各自的 S、I、F。解包和尾数乘法表列有效 coefficient 的格式；通用槽的高位零扩展不增加 F，树和级间输出表按数值通路宽度列示。
 
@@ -118,7 +118,7 @@ E 元素解包独立位于 [unpack/dp_lane_unpack_e.v](unpack/dp_lane_unpack_e.v
 
 `dp_lane.v` 使用 `r1_valid`～`r4_valid` 明确阶段，寄存数据使用 `rN_<功能>`；参数、端口和局部变量在声明前解释作用。完整条件/函数调用按语义换行，同组赋值按等号对齐。本次解包与 bank 也遵循该排版；其余模块按任务范围逐步整理。TB 通过 dp_tb_trace_names.vh 分别映射当前 lane 和冻结 SV 的内部观察点。
 
-紧凑解包阅读入口：[A/B 解包及分类](unpack/dp_lane_unpack.v) → [单侧 S1 保存](unpack/dp_lane_operand_unpack.v) → [元素译码](unpack/dp_operand_unpack.v)。数值输出直接连接 [尾数 bank](lane/dp_mantissa_bank.v) 和 [指数 bank](lane/dp_exponent_bank.v)，不恢复每侧 184 位 Number；S1 声明寄存宽度保持 84 位/侧，L8/II=1 不变。[前后对比与验收](../../test/results/dp-compact-unpack-v1.6.4.md)记录接口、分类位置及回归证据。
+v2.0 统一解包阅读入口（3 纯组合积木 + 3 顶层）：[dp_decode_q_byte.v](unpack/dp_decode_q_byte.v)、[dp_decode_e_nibble.v](unpack/dp_decode_e_nibble.v)、[dp_decode_th_int.v](unpack/dp_decode_th_int.v) → [dp_lane_unpack.v](unpack/dp_lane_unpack.v)（All/QE 合一）、[dp_lane_unpack_q.v](unpack/dp_lane_unpack_q.v)（Q-only）、[dp_lane_unpack_e.v](unpack/dp_lane_unpack_e.v)（E-only）。S2 乘加阅读入口：[dp_mul_unit.v](lane/dp_mul_unit.v) → [dp_mantissa_bank.v](lane/dp_mantissa_bank.v)（106b 紧凑输出）与 [dp_exponent_bank.v](lane/dp_exponent_bank.v)（30b T/H/Q 输出）；S3/S4 阅读入口：[dp_lane_align.v](lane/dp_lane_align.v)（专用 THQ/HQ/Q 移位器、单 10b FP4 融合、纯反码 + 3b `cin_sum`）→ [dp_lane.v](lane/dp_lane.v)（4:2+3:2 CSA + 单 30b CPA）。详请见 [dp_top v2.0 规范](../spec/dp/dptop/dp-top-v2.0.md)。
 
 ## 现用混合配比顶层（v1.7.6）
 
@@ -137,7 +137,7 @@ python3.11 test/run_mixed_verilog.py --frontend t8h16q64e128_opt
 ## 四组低精度独立顶层（v1.7.4）
 
 - `top/dp_top_e64.v` / `files_e64.f`：四个 `dp_group_e`，MXFP4/NVFP4/HiF4，E64。
-- `top/dp_top_q32e64.v` / `files_q32e64.f`：四个 `dp_group_qe(COMPACT_UNPACK=1)`，MXFP8/6 和三种 E，Q32E64。
+- `top/dp_top_q32e64.v` / `files_q32e64.f`：四个 `dp_group_qe`（复用统一 `dp_lane_unpack(QE_ONLY=1)`），MXFP8/6 和三种 E，Q32E64。
 
 两个薄封装静态选择 `dp_top_lowp` 的前端，统一使用四组+C的五源后端、L8/II=1、LOCAL28/GLOBAL40；T/H/INT8拒收。旧 `dp_top_e` 参数化入口保留。详见 [组织合同](../spec/dp/dptop/low-precision-tops.md) 与 [独立快照验证](../../test/results/lowp-tops-v1.7.4.md)。
 

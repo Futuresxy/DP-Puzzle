@@ -1,8 +1,8 @@
-> 功能：汇总新版规格入口和生效范围；范围：TensorCore、DP-Group、DP 及共用合同；版本：v1.12；修改时间：2026-11-12 20:25:00 +0800；对应代码：[CModel include/dp/model.hpp](../cmodel/include/dp/model.hpp)；分组主方案手写 RTL：[dp_top.v](../verilog/top/dp_top.v)；Chisel 尚未实现。
+> 功能：汇总新版规格入口和生效范围；范围：TensorCore、DP-Group、DP 及共用合同；版本：v2.0；修改时间：2026-12-01 23:50:00 +0800；对应代码：[CModel include/dp/model.hpp](../cmodel/include/dp/model.hpp)；分组主方案手写 RTL：[dp_top.v](../verilog/top/dp_top.v)；Chisel 尚未实现。
 
 # 多精度 DP / Cube 设计规范
 
-本规范定义一套由 CModel、Chisel 与独立手写 Verilog 共同遵循的硬件合同。**基础 dp_top 当前合同为 [v1.8](dp/dptop/dp-top-v1.8.md)，三个既有混合顶层与 Q32E64 采用 v1.9，独立 E64 保持原合同；新增 [Q 专用扩展](dp/dptop/t8h16q64e64.md)采用 v1.10，[E192/E256](dp/dptop/e192-e256-expansion-analysis.md)采用 v1.11；当前维护 DP CModel 与手写 Verilog；SystemVerilog 冻结为 T8H16Q32E64 历史参考，Chisel 与阵列尚未实现。**
+本规范定义一套由 CModel、Chisel 与独立手写 Verilog 共同遵循的硬件合同。**基础 dp_top 当前合同已升级至 [v2.0](dp/dptop/dp-top-v2.0.md)（已完成 S1–S4 统一解包与 Lane 电路重构并锁定 `LOCAL_W=27`，S5–S8 按同框架继续推进；旧版 v1.8 保留对照），三个既有混合顶层与 Q32E64 采用 v1.9（解包已同步接入 v2.0 统一体系），独立 E64 保持原合同；新增 [Q 专用扩展](dp/dptop/t8h16q64e64.md)采用 v1.10，[E192/E256](dp/dptop/e192-e256-expansion-analysis.md)采用 v1.11，[QE192/QE256](dp/dptop/qe192-qe256-expansion.md)采用 v1.12；当前维护 DP CModel 与手写 Verilog；SystemVerilog 冻结为 T8H16Q32E64 历史参考，Chisel 与阵列尚未实现。**
 
 ## 1. 阅读路径
 
@@ -30,7 +30,7 @@
 | --- | --- |
 | 阵列 | TensorCore 为 16×4 DP；四个 4×4 广播 DP-Group 竖直拼接；组内无脉动 |
 | DP 组织 | T1H2Q4E8 → T2H4Q8E16 → T8H16Q32E64 |
-| 配置 | FP16 基准 K∈{4,8,16}，基本组数 G=K/4；局部/全局窗口默认 28/40 |
+| 配置 | FP16 基准 K∈{4,8,16}，基本组数 G=K/4；局部窗口 `LOCAL_W=27`（v2.0），全局目标 `GLOBAL_W=37`（S6 36b 双向移位） |
 | 数值格式 | TF32、FP16、BF16、MXFP8/6/4、NVFP4、HiF4、INT8；不支持 HiF8 |
 | 运算边界 | 一笔请求完成 scaled_dot(A,B)+C；浮点输出 FP32，整数输出 INT32 |
 | 流水 | 默认 L8、II=1；L9 仅为静态备用探索；无输出背压 |

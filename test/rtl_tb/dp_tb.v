@@ -201,6 +201,7 @@ module dp_tb;
 `endif
   integer source_index;
   always @(negedge clock) if(trace_fd) begin
+`ifdef DP_E_FRONTEND
     if(dut.valid_q[4]) $fdisplay(trace_fd,"%0d 5 c 0 %h %0d %0d %0d %h",pending[4],dut.c_magnitude_q,
       $signed(dut.c_anchor_q),dut.c_z_q,dut.c_negative_q,dut.c_special_q);
     if(dut.valid_q[5]) begin
@@ -209,6 +210,16 @@ module dp_tb;
           $signed(dut.leaves_q[source_index*GLOBAL_W+:GLOBAL_W]),$signed(dut.common_s6_q));
     end
     if(dut.valid_q[6]) $fdisplay(trace_fd,"%0d 7 sum 0 %0d",pending[6],$signed(dut.sum_q));
+`else
+    if(dut.valid_q[4]) $fdisplay(trace_fd,"%0d 5 c 0 %h %0d 0 %0d %h",pending[4],{dut.r5_c_mag24, 8'h00},
+      $signed(dut.r5_c_anchor),dut.r5_c_negative,dut.r5_c_special);
+    if(dut.valid_q[5]) begin
+      for(source_index=0;source_index<G+1;source_index=source_index+1)
+        $fdisplay(trace_fd,"%0d 6 aligned %0d %0d %0d",pending[5],source_index,
+          $signed(dut.r6_leaves[source_index*GLOBAL_W+:GLOBAL_W]),$signed(dut.r6_common));
+    end
+    if(dut.valid_q[6]) $fdisplay(trace_fd,"%0d 7 sum 0 %0d",pending[6],$signed(dut.r7_sum));
+`endif
   end
 
 endmodule

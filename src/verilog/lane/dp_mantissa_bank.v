@@ -19,11 +19,11 @@ module dp_mantissa_bank (
   input  wire [`DP_UNPACK_MANT_W-1:0]  in_a_mantissas,
   input  wire [`DP_UNPACK_MANT_W-1:0]  in_b_mantissas,
 
-  // Compact zero-waste logical product slots (2x22b + 2x16b + 4x8b = 108b)
+  // Compact zero-waste logical product slots (2x22b + 2x15b + 4x8b = 106b)
   output wire [`DP_PRODUCT_W-1:0]      out_p0,
   output wire [`DP_PRODUCT_W-1:0]      out_p1,
-  output wire [`DP_INT_PRODUCT_W-1:0]  out_p2,
-  output wire [`DP_INT_PRODUCT_W-1:0]  out_p3,
+  output wire [`DP_INT_PRODUCT_W-2:0]  out_p2,
+  output wire [`DP_INT_PRODUCT_W-2:0]  out_p3,
   output wire [4*2*`DP_MUL_LO-1:0]     out_e_hi
 );
 
@@ -51,12 +51,12 @@ module dp_mantissa_bank (
 
   // 2. Two reusable quad-multiplier units (bank 0 handles atom 0 & TF32; bank 1 handles atom 1)
   wire [`DP_PRODUCT_W-1:0]     b0_p0;
-  wire [`DP_INT_PRODUCT_W-1:0] b0_p1;
+  wire [`DP_INT_PRODUCT_W-2:0] b0_p1;
   wire [2*`DP_MUL_LO-1:0]      b0_p2;
   wire [2*`DP_MUL_LO-1:0]      b0_p3;
 
   wire [`DP_PRODUCT_W-1:0]     b1_p0;
-  wire [`DP_INT_PRODUCT_W-1:0] b1_p1;
+  wire [`DP_INT_PRODUCT_W-2:0] b1_p1;
   wire [2*`DP_MUL_LO-1:0]      b1_p2;
   wire [2*`DP_MUL_LO-1:0]      b1_p3;
 
@@ -88,15 +88,15 @@ module dp_mantissa_bank (
     .out_p3     (b1_p3)
   );
 
-  // 3. Minimal-mux routing to logical slots 0..7 (only 32 bits need a 2-to-1 mux)
+  // 3. Minimal-mux routing to logical slots 0..7 (only 31 bits need a 2-to-1 mux)
   assign out_p0   = b0_p0;
   assign out_p1   = {
     b1_p0[21:16],
-    is_int8 ? b0_p1[15:8] : b1_p0[15:8],
-    is_h    ? b1_p0[7:0]  : b0_p1[7:0]
+    is_int8 ? {1'b0, b0_p1[14:8]} : b1_p0[15:8],
+    is_h    ? b1_p0[7:0]          : b0_p1[7:0]
   };
-  assign out_p2   = {b1_p0[15:8], (is_e ? b0_p2 : b1_p0[7:0])};
-  assign out_p3   = {b1_p1[15:8], (is_e ? b0_p3 : b1_p1[7:0])};
+  assign out_p2   = {b1_p0[14:8], (is_e ? b0_p2 : b1_p0[7:0])};
+  assign out_p3   = {b1_p1[14:8], (is_e ? b0_p3 : b1_p1[7:0])};
   assign out_e_hi = {b1_p3, b1_p2, b1_p1[7:0], b1_p0[7:0]};
 
 endmodule

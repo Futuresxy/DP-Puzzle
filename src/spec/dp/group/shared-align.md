@@ -1,6 +1,6 @@
-> 功能：定义分组共享对齐微架构；范围：T2H4Q8E16 基本组、lane 规约和资源共享；版本：v1.8；修改时间：2026-11-09 17:59:28 +0800；对应代码：现有文件链接见下文；dp_top v1.8 CModel/RTL 已实现并通过本批功能验证；其他顶层保留v1.7。
+> 功能：定义分组共享对齐微架构；范围：T2H4Q8E16 基本组、lane 规约和资源共享；版本：v2.0；修改时间：2026-12-02 00:25:00 +08:00；对应代码：[dp_group.v](../../../verilog/group/dp_group.v)、[dp_lane.v](../../../verilog/lane/dp_lane.v)。
 
-**适用范围更新：dp_top 当前批准合同为 [v1.8](../dptop/dp-top-v1.8.md)，包括新的 E 坐标、无偏 scale、A_raw/compare_exp、C 非正规策略和 CSA。下文旧数值/接口仅适用于尚未迁移的 v1.7 E/QE/混合实现，不作为 dp_top v1.8 合同。**
+**适用范围更新：基础 `dp_top` 已升级至 [v2.0 微架构合同](../dptop/dp-top-v2.0.md)（默认 `LOCAL_W = 27`，统一 S1–S4 Lane 优化、S5 组门控与无加法器 LZD）。**
 # 当前主方案：T2H4Q8E16 分组共享对齐
 
 状态：作为当前 DP 微架构主方案继续细化；不是独立架构对比版已实现。`T2H4Q8E16` 对应 FP16 K4，每组含两个 `T1H2Q4E8` lane。DP 先消除 lane 内模式项数差异，之后按 1/2/4 个基本组配置形成 K4/K8/K16 结果。
@@ -41,4 +41,4 @@ T/H/Q 不各建一套移位器：每 lane 四个固定参数宽度实例，由�
 
 ## 5. 当前组 token
 
-S5 在 scale 后做 LZD 只计数，注册原幅值/原 anchor/z；S6 用真实 e 求 MAX 并按 z-d 一次双向移位。精确双单向方案保留作数值等价、面积/功耗/时序对照。共享 scale 乘法与完整小数点见[scale](scale.md)、[出口表](../common/stage-formats.md)。
+S5 在 scale 后做无加法器 LZD 计数，输出 `out_magnitude`（默认 30 位、`P=25`）、容器 MSB 指数 `out_anchor` 与归一化比较指数 `out_compare_exp`（已吸收 `leading_zeros`）；`dp_top` 已直接使用 `out_compare_exp`，不再输出冗余 `out_z`。S6 用 `out_compare_exp` 求 `E_max` 并按 `out_anchor - E_max` 一次双向移位。详见 [scale](scale.md) 与 [dp-top-v2.0](../dptop/dp-top-v2.0.md)。

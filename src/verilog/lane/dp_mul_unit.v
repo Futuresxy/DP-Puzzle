@@ -16,11 +16,11 @@ module dp_mul_unit (
   input  wire [`DP_HALF_W-1:0] in_a_atom,
   input  wire [`DP_HALF_W-1:0] in_b_atom,
 
-  // Compact zero-waste bank outputs (p0: 22b, p1: 16b, p2/p3: 8b E-only)
-  output wire [`DP_PRODUCT_W-1:0]     out_p0,
-  output wire [`DP_INT_PRODUCT_W-1:0] out_p1,
-  output wire [2*`DP_MUL_LO-1:0]      out_p2,
-  output wire [2*`DP_MUL_LO-1:0]      out_p3
+  // Compact zero-waste bank outputs (p0: 22b, p1: 15b [max INT8 128*128=16384], p2/p3: 8b E-only)
+  output wire [`DP_PRODUCT_W-1:0]       out_p0,
+  output wire [`DP_INT_PRODUCT_W-2:0]   out_p1,
+  output wire [2*`DP_MUL_LO-1:0]        out_p2,
+  output wire [2*`DP_MUL_LO-1:0]        out_p3
 );
 
   // 1. Flat operand isolation for HH (8x8), HL (8x4), LH (4x8), and LL (4x4)
@@ -90,11 +90,11 @@ module dp_mul_unit (
   wire [11:0]                 mid_sum;
   wire [17:0]                 th_upper;
   wire [`DP_PRODUCT_W-1:0]    th_prod;
-  wire [`DP_INT_PRODUCT_W-1:0] int8_odd_prod;
+  wire [`DP_INT_PRODUCT_W-2:0] int8_odd_prod;
 
   assign mid_add_a     = in_en_int8 ? {4'd0, hl[11:4]} : {1'b0, hl[10:0]};
   assign mid_sum       = mid_add_a + lh;
-  assign int8_odd_prod = {mid_sum, hl[3:0]};
+  assign int8_odd_prod = {mid_sum[10:0], hl[3:0]};
   assign th_upper      = {hh[13:0], ll[7:4]} + {6'd0, mid_sum};
   assign th_prod       = {th_upper, ll[3:0]};
 
@@ -105,7 +105,7 @@ module dp_mul_unit (
     in_en_th ? th_prod[7:0]   : (in_en_q ? ll : hh[7:0])
   };
   assign out_p1 = {
-    in_en_int8 ? int8_odd_prod[15:8] : 8'd0,
+    in_en_int8 ? int8_odd_prod[14:8] : 7'd0,
     in_en_int8 ? int8_odd_prod[7:0]  : (in_en_q ? lh[7:0] : hl[7:0])
   };
   assign out_p2 = lh[7:0];

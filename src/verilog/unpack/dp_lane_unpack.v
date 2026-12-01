@@ -27,9 +27,9 @@ module dp_lane_unpack #(
   output wire [`DP_UNPACK_EXP_W-1:0]  out_a_exponents,
   output wire [`DP_UNPACK_EXP_W-1:0]  out_b_exponents,
 
-  // S1 registered paired product sign, activity, and special summary
+  // S1 registered paired product sign, T/H/Q activity (slots 0..3 only), and special summary
   output wire [`DP_E_LANES-1:0]       out_product_negative,
-  output wire [`DP_E_LANES-1:0]       out_product_active,
+  output wire [`DP_Q_LANES-1:0]       out_product_active,
   output wire [`DP_SPECIAL_W-1:0]     out_special,
   output wire                         out_all_negative
 );
@@ -305,7 +305,7 @@ module dp_lane_unpack #(
   // 3. Pre-S1 elementwise A/B pairing and special-value reduction
   // Pairing precedes OR reduction so Inf on one element and Zero on another never alias to 0*Inf.
   wire [`DP_E_LANES-1:0]   product_negative_d;
-  wire [`DP_E_LANES-1:0]   product_active_d;
+  wire [`DP_Q_LANES-1:0]   product_active_d;
   wire [`DP_E_LANES-1:0]   nan_sources;
   wire [`DP_E_LANES-1:0]   invalid_sources;
   wire [`DP_E_LANES-1:0]   positive_inf_sources;
@@ -366,9 +366,11 @@ module dp_lane_unpack #(
       assign pair_zero                           = (a_class == `DP_CLASS_ZERO) | (b_class == `DP_CLASS_ZERO);
       assign pair_infinity                       = element_used & pair_inf & ~pair_zero & ~pair_nan;
       assign product_negative_d[element_index]   = element_used & (a_sign ^ b_sign);
-      assign product_active_d[element_index]     = element_used &
+      if (element_index < `DP_Q_LANES) begin : g_active
+        assign product_active_d[element_index]   = element_used &
                                                    (a_class == `DP_CLASS_FINITE) &
                                                    (b_class == `DP_CLASS_FINITE);
+      end
       assign nan_sources[element_index]          = element_used & pair_nan;
       assign invalid_sources[element_index]      = element_used & (a_signaling | b_signaling | (pair_inf & pair_zero));
       assign positive_inf_sources[element_index] = pair_infinity & ~product_negative_d[element_index];
@@ -484,8 +486,8 @@ module dp_lane_unpack #(
     end
   endgenerate
 
-  // Paired sideband registers (17-bit bundled sign/active/all_negative + 4-bit gated special)
-  dp_lib_DFFE #(.WIDTH(2 * `DP_E_LANES + 1))
+  // Paired sideband registers (13-bit bundled sign/active/all_negative + 4-bit gated special)
+  dp_lib_DFFE #(.WIDTH(`DP_E_LANES + `DP_Q_LANES + 1))
   ff_s0_s1_pair_flags (.clock(clock), .in_en(s0_base_en), .in_d({product_negative_d, product_active_d, all_negative_d}), .out_q({out_product_negative, out_product_active, out_all_negative}));
 
   generate

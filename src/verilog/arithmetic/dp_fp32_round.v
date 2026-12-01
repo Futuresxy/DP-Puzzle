@@ -1,15 +1,19 @@
 `include "dp_defs.vh"
 
 // Stage 8 combinational finite SOP-to-FP32 normalizer and RNE rounder.
-// Handles normal numbers, subnormals, ties-to-even, signed zero, and overflow to Inf.
+// Architecture:
+//   1. Sign-magnitude + LZD -> single unidirectional SUM_W-bit left normalizer (parallel with exponent).
+//   2. Normal path slices {sig24, G, S} directly with zero comparators.
+//   3. Subnormal path uses a compact 26-bit 5-stage sticky-preserving right barrel shifter.
+//   4. Unified 25-bit RNE incrementer handles rounding, subnormal-to-normal promotion, and Inf overflow.
 // Precision / signal | S | I                  | F
 // ------------------ | - | ------------------ | --------------
 // Input SOP (TC)     | 1 | SUM_W-GLOBAL_MAG_W | GLOBAL_MAG_W-1
 // Rounded magnitude  | 0 | 1                  | 23
 module dp_fp32_round #(
-  parameter integer SUM_W        = 43,
+  parameter integer SUM_W        = 40,
   parameter integer ANCHOR_W     = 10,
-  parameter integer GLOBAL_MAG_W = 39
+  parameter integer GLOBAL_MAG_W = 36
 ) (
   input  wire signed [   SUM_W-1:0] in_sum,
   input  wire signed [ANCHOR_W-1:0] in_anchor,
@@ -19,16 +23,18 @@ module dp_fp32_round #(
 
   `include "dp_functions.vh"
 
-  localparam integer                    COUNT_W           = $clog2(SUM_W + 1);
-  localparam integer                    ROUND_W           = SUM_W + 1;
-  localparam integer                    EXP_CALC_W        = ANCHOR_W + 1;
-  localparam integer                    WINDOW_OFFSET_INT = GLOBAL_MAG_W - 1;
-  localparam signed [EXP_CALC_W-1:0]    WINDOW_OFFSET     = WINDOW_OFFSET_INT[EXP_CALC_W-1:0];
-  localparam signed [EXP_CALC_W-1:0]    MIN_EXP           = `DP_FP32_MIN_E;
-  localparam signed [EXP_CALC_W-1:0]    MAX_EXP           = `DP_FP32_MAX_E;
-  localparam signed [EXP_CALC_W-1:0]    BIAS              = `DP_FP32_BIAS;
+  localparam integer                    COUNT_W        = $clog2(SUM_W + 1);
+  localparam integer                    NORM_SHIFT_W   = $clog2(SUM_W);
+  localparam integer                    EXP_CALC_W     = ANCHOR_W + 1;
+  localparam integer                    MSB_OFFSET_INT = SUM_W - GLOBAL_MAG_W;
+  localparam signed [EXP_CALC_W-1:0]    MSB_OFFSET     = MSB_OFFSET_INT[EXP_CALC_W-1:0];
+  localparam signed [EXP_CALC_W-1:0]    MIN_EXP        = `DP_FP32_MIN_E;
+  localparam signed [EXP_CALC_W-1:0]    MAX_EXP        = `DP_FP32_MAX_E;
+  localparam signed [EXP_CALC_W-1:0]    BIAS           = `DP_FP32_BIAS;
+  localparam signed [EXP_CALC_W-1:0]    SUB_MAX_SHIFT  = 25;
+  localparam integer                    WIN_W          = `DP_FP32_M + 2; // {sig24[23:0], G, S}
 
-  // 1. Extract sign and magnitude and detect leading zeros
+  // 1. Extract sign-magnitude and detect leading zeros
   wire               sign_value;
   wire [  SUM_W-1:0] magnitude;
   wire [COUNT_W-1:0] leading;
@@ -45,58 +51,77 @@ module dp_fp32_round #(
     .out_active   (active)
   );
 
-  // 2. Compute normalized exponent coordinate and alignment shift
-  // Normal numbers align to 24-bit significand; subnormals align to fixed 2^-149 LSB.
-  wire signed [EXP_CALC_W-1:0] lsb_value;
+  // 2. Single unidirectional left normalizer (places leading 1 at MSB) in parallel with exponent
+  wire [           SUM_W-1:0] norm_magnitude;
   wire signed [EXP_CALC_W-1:0] exponent_value;
-  wire signed [          31:0] highest_bit_index;
-  wire signed [          31:0] shift_value;
-  wire                         normal_result;
-  wire [          ROUND_W-1:0] shifted_magnitude;
+  wire                         is_normal;
+  wire signed [EXP_CALC_W-1:0] subnormal_shift_full;
+  wire                         subnormal_underflow;
+  wire [                 4:0] subnormal_shift_amt;
 
-  assign highest_bit_index = SUM_W - 1 - {{(32 - COUNT_W){1'b0}}, leading};
-  assign lsb_value         = $signed({in_anchor[ANCHOR_W-1], in_anchor}) - WINDOW_OFFSET;
-  assign exponent_value    = lsb_value + $signed(highest_bit_index[EXP_CALC_W-1:0]);
-  assign normal_result     = (exponent_value >= MIN_EXP);
-  assign shift_value       = normal_result ?
-                             (highest_bit_index - (`DP_FP32_M - 1)) :
-                             (`DP_FP32_MIN_LSB - $signed({{(32 - EXP_CALC_W){lsb_value[EXP_CALC_W-1]}}, lsb_value}));
-  assign shifted_magnitude = (shift_value <= 0) ?
-                             ({1'b0, magnitude} << (-shift_value)) :
-                             ({1'b0, magnitude} >> shift_value);
+  assign norm_magnitude       = magnitude << leading[NORM_SHIFT_W-1:0];
+  assign exponent_value       = $signed({in_anchor[ANCHOR_W-1], in_anchor}) +
+                                MSB_OFFSET -
+                                $signed({{(EXP_CALC_W - COUNT_W){1'b0}}, leading});
+  assign is_normal            = (exponent_value >= MIN_EXP);
+  assign subnormal_shift_full = MIN_EXP - exponent_value;
+  assign subnormal_underflow  = (subnormal_shift_full >= SUB_MAX_SHIFT);
+  assign subnormal_shift_amt  = subnormal_shift_full[4:0];
 
-  // 3. Round-to-Nearest-Even (RNE) guard/sticky evaluation and increment
-  wire [  SUM_W-1:0] guard_candidates;
-  wire [  SUM_W-1:0] sticky_candidates;
-  wire               round_increment;
-  wire [ROUND_W-1:0] rounded;
+  // 3. Extract 26-bit {sig24, G, S} window; subnormals apply compact sticky-preserving right shift
+  wire [WIN_W-1:0] norm_window;
+  wire [WIN_W-1:0] sub_stage1;
+  wire [WIN_W-1:0] sub_stage2;
+  wire [WIN_W-1:0] sub_stage3;
+  wire [WIN_W-1:0] sub_stage4;
+  wire [WIN_W-1:0] sub_stage5;
+  wire [WIN_W-1:0] subnormal_window;
+  wire [WIN_W-1:0] round_window;
 
-  genvar bit_index;
-  generate
-    for (bit_index = 0; bit_index < SUM_W; bit_index = bit_index + 1) begin : g_round_bits
-      assign guard_candidates[bit_index]  = magnitude[bit_index] & (bit_index == (shift_value - 1));
-      assign sticky_candidates[bit_index] = magnitude[bit_index] & (bit_index < (shift_value - 1));
-    end
-  endgenerate
+  assign norm_window      = {
+    norm_magnitude[SUM_W-1-:`DP_FP32_M],
+    norm_magnitude[SUM_W-`DP_FP32_M-1],
+    (|norm_magnitude[SUM_W-`DP_FP32_M-2:0])
+  };
+  assign sub_stage1       = subnormal_shift_amt[0] ?
+                            {1'b0,  norm_window[WIN_W-1:2],  (|norm_window[1:0])}  : norm_window;
+  assign sub_stage2       = subnormal_shift_amt[1] ?
+                            {2'b0,  sub_stage1[WIN_W-1:3],   (|sub_stage1[2:0])}   : sub_stage1;
+  assign sub_stage3       = subnormal_shift_amt[2] ?
+                            {4'b0,  sub_stage2[WIN_W-1:5],   (|sub_stage2[4:0])}   : sub_stage2;
+  assign sub_stage4       = subnormal_shift_amt[3] ?
+                            {8'b0,  sub_stage3[WIN_W-1:9],   (|sub_stage3[8:0])}   : sub_stage3;
+  assign sub_stage5       = subnormal_shift_amt[4] ?
+                            {16'b0, sub_stage4[WIN_W-1:17],  (|sub_stage4[16:0])}  : sub_stage4;
+  assign subnormal_window = subnormal_underflow ? {{(WIN_W - 1){1'b0}}, (|norm_window)} : sub_stage5;
+  assign round_window     = is_normal ? norm_window : subnormal_window;
 
-  assign round_increment = (shift_value > 0) & (|guard_candidates) &
-                           ((|sticky_candidates) | shifted_magnitude[0]);
-  assign rounded         = shifted_magnitude + {{(ROUND_W - 1){1'b0}}, round_increment};
-
-  // 4. Post-rounding carry normalization, overflow clamp, and FP32 packing
-  wire [          ROUND_W-1:0] normalized;
+  // 4. Unified 25-bit RNE rounding incrementer, carry adjustment, overflow clamp, and FP32 packing
+  wire [      `DP_FP32_M-1:0] significand_pre;
+  wire                        guard_bit;
+  wire                        sticky_bit;
+  wire                        round_increment;
+  wire [        `DP_FP32_M:0] significand_rounded;
+  wire                        normal_carry;
   wire signed [EXP_CALC_W-1:0] exponent_after_carry;
   wire signed [EXP_CALC_W-1:0] biased_exponent;
-  wire [       `DP_FP32_W-1:0] finite_bits;
+  wire [      `DP_FP32_W-1:0] finite_bits;
 
-  assign normalized           = (normal_result & rounded[`DP_FP32_M]) ? (rounded >> 1) : rounded;
-  assign exponent_after_carry = exponent_value +
-                                {{(EXP_CALC_W - 1){1'b0}}, (normal_result & rounded[`DP_FP32_M])};
+  assign significand_pre      = round_window[WIN_W-1:2];
+  assign guard_bit            = round_window[1];
+  assign sticky_bit           = round_window[0];
+  assign round_increment      = guard_bit & (sticky_bit | significand_pre[0]);
+  assign significand_rounded  = {1'b0, significand_pre} + {{`DP_FP32_M{1'b0}}, round_increment};
+  assign normal_carry         = is_normal & significand_rounded[`DP_FP32_M];
+  assign exponent_after_carry = exponent_value + {{(EXP_CALC_W - 1){1'b0}}, normal_carry};
   assign biased_exponent      = exponent_after_carry + BIAS;
-  assign finite_bits          = normal_result ?
-                                ((exponent_after_carry > MAX_EXP) ? `DP_FP32_INF :
-                                 {1'b0, biased_exponent[`DP_FP32_E-1:0], normalized[`DP_FP32_F-1:0]}) :
-                                rounded[`DP_FP32_W-1:0];
-  assign out_bits             = {sign_value, {(`DP_FP32_W - 1){1'b0}}} | (active ? finite_bits : {`DP_FP32_W{1'b0}});
+  assign finite_bits          = is_normal ?
+                                ((exponent_after_carry > MAX_EXP) ?
+                                 `DP_FP32_INF :
+                                 {1'b0, biased_exponent[`DP_FP32_E-1:0],
+                                  normal_carry ? {`DP_FP32_F{1'b0}} : significand_rounded[`DP_FP32_F-1:0]}) :
+                                {{(`DP_FP32_W - `DP_FP32_M){1'b0}}, significand_rounded[`DP_FP32_M-1:0]};
+  assign out_bits             = {sign_value, {(`DP_FP32_W - 1){1'b0}}} |
+                                (active ? finite_bits : {`DP_FP32_W{1'b0}});
 
 endmodule

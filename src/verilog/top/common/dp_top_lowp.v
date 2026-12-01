@@ -125,9 +125,8 @@ module dp_top_lowp #(
 
       if (QE_FRONTEND != 0) begin : g_qe
         dp_group_qe #(
-          .ARCHITECTURE_V19 (1),
-          .LOCAL_W          (LOCAL_W),
-          .ANCHOR_W         (ANCHOR_W)
+          .LOCAL_W  (LOCAL_W),
+          .ANCHOR_W (ANCHOR_W)
         ) u_group_unit (
           .clock             (clock),
           .rst_n             (rst_n),
@@ -147,7 +146,6 @@ module dp_top_lowp #(
           .out_magnitude     (group_align_magnitude),
           .out_anchor        (group_align_anchor),
           .out_compare_exp   (group_align_compare_exp),
-          .out_z             (group_align_leading_zero_count),
           .out_special       (group_align_special)
         );
       end else begin : g_e
@@ -173,10 +171,10 @@ module dp_top_lowp #(
           .out_magnitude     (group_align_magnitude),
           .out_anchor        (group_align_anchor),
           .out_compare_exp   (group_align_compare_exp),
-          .out_z             (group_align_leading_zero_count),
           .out_special       (group_align_special)
         );
       end
+      assign group_align_leading_zero_count = {$clog2(GROUP_MAG_W+1){1'b0}};
 
       assign source_magnitude[group_index*GLOBAL_MAG_W+:GLOBAL_MAG_W] = {
         group_align_magnitude,
@@ -236,7 +234,7 @@ module dp_top_lowp #(
   wire [         `DP_SPECIAL_W-1:0] r5_c_special;
 
   dp_c_unpack #(
-    .DETECT_LEADING_ZERO ((QE_FRONTEND == 0) ? 1 : 0),
+    .DETECT_LEADING_ZERO (0),
     .ANCHOR_W            (ANCHOR_W)
   ) u_c_unpack (
     .in_data       (r4_c_raw),
@@ -276,6 +274,7 @@ module dp_top_lowp #(
   // ==== Stage 6: Global Alignment ====
   wire [SOURCE_COUNT*GLOBAL_W-1:0] leaves_d;
   wire [SOURCE_COUNT*GLOBAL_W-1:0] r6_leaves;
+  wire [$clog2(SOURCE_COUNT+1)-1:0] unused_cin_sum;
   wire signed [      ANCHOR_W-1:0] common_d;
   wire signed [      ANCHOR_W-1:0] r6_common;
   wire                             negative_zero_d;
@@ -284,13 +283,14 @@ module dp_top_lowp #(
   wire [        `DP_SPECIAL_W-1:0] r6_special;
 
   dp_global_align #(
-    .PRECOMPUTED_EXPONENT (QE_FRONTEND),
+    .PRECOMPUTED_EXPONENT (1),
     .N                    (SOURCE_COUNT),
     .MAG_W                (GLOBAL_MAG_W),
     .ANCHOR_W             (ANCHOR_W)
   ) u_global_alignment (
     .in_integer        (1'b0),
     .in_enable         (r5_valid),
+    .in_source_active  ({SOURCE_COUNT{1'b1}}),
     .in_magnitude      (source_magnitude),
     .in_anchor         (source_anchor),
     .in_compare_exp    (source_compare_exp),
@@ -299,6 +299,7 @@ module dp_top_lowp #(
     .in_special        (source_special),
     .in_c_int          ({`DP_FP32_W{1'b0}}),
     .out_leaves        (leaves_d),
+    .out_cin_sum       (unused_cin_sum),
     .out_anchor        (common_d),
     .out_negative_zero (negative_zero_d),
     .out_special       (special_d)
@@ -331,6 +332,7 @@ module dp_top_lowp #(
         .W (GLOBAL_W)
       ) u_final_sop_compress (
         .in_values        (r6_leaves),
+        .in_cin_sum       ({$clog2(SOURCE_COUNT + 1){1'b0}}),
         .in_c_override_en (1'b0),
         .in_c_override    ({SUM_W{1'b0}}),
         .out_sum          (sum_d)

@@ -146,9 +146,8 @@ module dp_top_mixed #(
 
       if (group_index < BASE_GROUPS) begin : g_base
         dp_group #(
-          .BASELINE_V18 (1),
-          .LOCAL_W      (LOCAL_W),
-          .ANCHOR_W     (ANCHOR_W)
+          .LOCAL_W  (LOCAL_W),
+          .ANCHOR_W (ANCHOR_W)
         ) u_group_unit (
           .clock             (clock),
           .rst_n             (rst_n),
@@ -168,9 +167,9 @@ module dp_top_mixed #(
           .out_magnitude     (group_align_magnitude),
           .out_anchor        (group_align_anchor),
           .out_compare_exp   (group_align_compare_exp),
-          .out_z             (group_align_leading_zero_count),
           .out_special       (group_align_special)
         );
+        assign group_align_leading_zero_count = {$clog2(GROUP_MAG_W+1){1'b0}};
       end else if (EXT_Q_ONLY != 0) begin : g_q
         dp_group_q #(
           .LOCAL_W  (LOCAL_W),
@@ -189,14 +188,13 @@ module dp_top_mixed #(
           .out_magnitude   (group_align_magnitude),
           .out_anchor      (group_align_anchor),
           .out_compare_exp (group_align_compare_exp),
-          .out_z           (group_align_leading_zero_count),
           .out_special     (group_align_special)
         );
+        assign group_align_leading_zero_count = {$clog2(GROUP_MAG_W+1){1'b0}};
       end else if (EXT_QE != 0) begin : g_qe
         dp_group_qe #(
-          .ARCHITECTURE_V19 (1),
-          .LOCAL_W          (LOCAL_W),
-          .ANCHOR_W         (ANCHOR_W)
+          .LOCAL_W  (LOCAL_W),
+          .ANCHOR_W (ANCHOR_W)
         ) u_group_unit (
           .clock             (clock),
           .rst_n             (rst_n),
@@ -216,14 +214,13 @@ module dp_top_mixed #(
           .out_magnitude     (group_align_magnitude),
           .out_anchor        (group_align_anchor),
           .out_compare_exp   (group_align_compare_exp),
-          .out_z             (group_align_leading_zero_count),
           .out_special       (group_align_special)
         );
+        assign group_align_leading_zero_count = {$clog2(GROUP_MAG_W+1){1'b0}};
       end else begin : g_e
         dp_group_e #(
-          .ARCHITECTURE_V19 (1),
-          .LOCAL_W          (LOCAL_W),
-          .ANCHOR_W         (ANCHOR_W)
+          .LOCAL_W  (LOCAL_W),
+          .ANCHOR_W (ANCHOR_W)
         ) u_group_unit (
           .clock             (clock),
           .rst_n             (rst_n),
@@ -243,9 +240,9 @@ module dp_top_mixed #(
           .out_magnitude     (group_align_magnitude),
           .out_anchor        (group_align_anchor),
           .out_compare_exp   (group_align_compare_exp),
-          .out_z             (group_align_leading_zero_count),
           .out_special       (group_align_special)
         );
+        assign group_align_leading_zero_count = {$clog2(GROUP_MAG_W+1){1'b0}};
       end
 
       if (group_index >= BASE_GROUPS) begin : g_float_extension_layout

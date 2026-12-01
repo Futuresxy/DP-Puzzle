@@ -1,53 +1,57 @@
 `include "dp_defs.vh"
 
-// Dedicated E16 group: two E8 lanes, S4 two-lane sum & abs, S5 unsigned scale multiply, LZD, & token.
+// Dedicated E16 group (MXFP4/NVFP4/HiF4, v2.0 microarchitecture):
+// Two E8 lanes, S1-S3 single-bit mode & gated scale pipeline, S4 two-lane sum/abs, and S5 14x8
+// scale multiply, narrow U22 LZD, and 22-FF precision-gated output magnitude (bottom bits hardwired 0).
+// Output port contract is 1:1 aligned with dp_group (no redundant out_z subtractor).
 // Precision    | S4 S | I  | F | Scale A S | I  | F | Scale B S | I | F | Product S | I  | F
 // ------------ | ---- | -- | - | --------- | -- | - | --------- | - | - | --------- | -- | --
 // NVFP4/HiF4   | 1    | 10 | 4 | 0         | 10 | 4 | 0         | 2 | 6 | 0         | 12 | 10
 // MXFP4        | 1    | 10 | 4 | bypass    | 10 | 4 | unused    | - | - | bypass    | 10 | 4
-// S5 output (SM, M = LOCAL_W + 3): MXFP4 = S1 I10 F(M-10); NVFP4/HiF4 = S1 I12 F(M-12).
+// S5 output (SM, M = LOCAL_W + 3, default 30): MXFP4 = S1 I10 F(M-10); NVFP4/HiF4 = S1 I12 F(M-12).
 module dp_group_e #(
-  parameter integer ARCHITECTURE_V19 = 0, // 1 enables v1.9 narrow U22 LZD and registered compare_exp
-  parameter integer LOCAL_W          = `DP_DEFAULT_LOCAL_W,
-  parameter integer MAG_W            = LOCAL_W + 3,
-  parameter integer ANCHOR_W         = anchor_width(MAG_W)
+  parameter integer LOCAL_W  = `DP_DEFAULT_LOCAL_W,
+  parameter integer MAG_W    = LOCAL_W + 3,
+  parameter integer ANCHOR_W = anchor_width(MAG_W)
 ) (
   // Control and format configuration
-  input  wire                               clock,
-  input  wire                               rst_n,
-  input  wire                               in_valid,
-  input  wire [             `DP_TYPE_W-1:0] in_datatype,
+  input  wire                             clock,
+  input  wire                             rst_n,
+  input  wire                             in_valid,
+  input  wire [           `DP_TYPE_W-1:0] in_datatype,
 
   // Packed 2-lane operands, block scales, and HiF4 shared exponents
-  input  wire [  `DP_LANES*`DP_LANE_W-1:0]  in_a,
-  input  wire [  `DP_LANES*`DP_LANE_W-1:0]  in_b,
-  input  wire [            `DP_SCALE_W-1:0] in_scale_a,
-  input  wire [            `DP_SCALE_W-1:0] in_scale_b,
-  input  wire [       `DP_SCALE_TYPE_W-1:0] in_scale_datatype,
-  input  wire [                        3:0] in_e1_a,
-  input  wire [                        3:0] in_e1_b,
-  input  wire [                        1:0] in_e2_a,
-  input  wire [                        1:0] in_e2_b,
+  input  wire [`DP_LANES*`DP_LANE_W-1:0]  in_a,
+  input  wire [`DP_LANES*`DP_LANE_W-1:0]  in_b,
+  input  wire [          `DP_SCALE_W-1:0] in_scale_a,
+  input  wire [          `DP_SCALE_W-1:0] in_scale_b,
+  input  wire [     `DP_SCALE_TYPE_W-1:0] in_scale_datatype,
+  input  wire [                      3:0] in_e1_a,
+  input  wire [                      3:0] in_e1_b,
+  input  wire [                      1:0] in_e2_a,
+  input  wire [                      1:0] in_e2_b,
 
-  // Stage 5 group token outputs
-  output wire                               out_valid,
-  output wire                               out_negative,
-  output wire [                  MAG_W-1:0] out_magnitude,
-  output wire signed [        ANCHOR_W-1:0] out_anchor,
-  output wire signed [        ANCHOR_W-1:0] out_compare_exp,
-  output wire [       $clog2(MAG_W+1)-1:0]  out_z,
-  output wire [          `DP_SPECIAL_W-1:0] out_special
+  // Stage 5 group token outputs (1:1 aligned with dp_group)
+  output wire                             out_valid,
+  output wire                             out_negative,
+  output wire [                MAG_W-1:0] out_magnitude,
+  output wire signed [      ANCHOR_W-1:0] out_anchor,
+  output wire signed [      ANCHOR_W-1:0] out_compare_exp,
+  output wire [        `DP_SPECIAL_W-1:0] out_special
 );
 
   `include "dp_functions.vh"
 
-  localparam integer PAIR_W    = 2 * `DP_MUL_LO + 2;
-  localparam integer LANE_W    = PAIR_W + $clog2(`DP_E_LANES / 2);
-  localparam integer FUSED_W   = LANE_W + `DP_E_GUARD;
-  localparam integer GROUP_W   = FUSED_W + $clog2(`DP_LANES);
-  localparam integer COMPACT_W = GROUP_W - 1;
-  localparam integer COEFF_W   = 2 * `DP_SCALE_M;
-  localparam integer PRODUCT_W = COMPACT_W + COEFF_W;
+  localparam integer               PAIR_W             = 2 * `DP_MUL_LO + 2;
+  localparam integer               LANE_W             = PAIR_W + $clog2(`DP_E_LANES / 2);
+  localparam integer               FUSED_W            = LANE_W + `DP_E_GUARD;
+  localparam integer               GROUP_W            = FUSED_W + $clog2(`DP_LANES);
+  localparam integer               COMPACT_W          = GROUP_W - 1;       // 14 bits
+  localparam integer               COEFF_W            = 2 * `DP_SCALE_M;   // 8 bits
+  localparam integer               PRODUCT_W          = COMPACT_W + COEFF_W; // 22 bits
+  localparam integer               LOW_ZERO_PAD       = MAG_W - PRODUCT_W;
+  localparam signed [ANCHOR_W-1:0] MX_MSB_OFFSET      = 9;
+  localparam signed [ANCHOR_W-1:0] SCALED_MSB_OFFSET  = 11;
 
   // ==== Lanes (Stages 1-3) ====
   wire [`DP_LANES*FUSED_W-1:0] lane_group_sum;
@@ -57,9 +61,7 @@ module dp_group_e #(
   genvar lane_index;
   generate
     for (lane_index = 0; lane_index < `DP_LANES; lane_index = lane_index + 1) begin : g_lane
-      dp_lane_e #(
-        .ARCHITECTURE_V19 (ARCHITECTURE_V19)
-      ) u_lane (
+      dp_lane_e u_lane (
         .clock            (clock),
         .rst_n            (rst_n),
         .in_valid         (in_valid),
@@ -77,120 +79,114 @@ module dp_group_e #(
     end
   endgenerate
 
-  // ==== Stages 1-3: Block-Scale Unpack, Pair Multiply, and Anchor Precomputation ====
-  wire [                  3:0] valid_q;
-  wire [       `DP_TYPE_W-1:0] type_s1_q;
-  wire [       `DP_TYPE_W-1:0] type_s2_q;
-  wire [       `DP_TYPE_W-1:0] type_s3_q;
-  wire [       `DP_TYPE_W-1:0] type_s4_q;
-  wire [      `DP_SCALE_M-1:0] scale_a_magnitude_d;
-  wire [      `DP_SCALE_M-1:0] scale_b_magnitude_d;
-  wire [        `DP_EXP_W-1:0] scale_a_exponent_d;
-  wire [        `DP_EXP_W-1:0] scale_b_exponent_d;
-  wire                         scale_a_nan_d;
-  wire                         scale_b_nan_d;
-  wire [      `DP_SCALE_M-1:0] scale_a_magnitude_s1_q;
-  wire [      `DP_SCALE_M-1:0] scale_b_magnitude_s1_q;
-  wire [        `DP_EXP_W-1:0] scale_a_exponent_s1_q;
-  wire [        `DP_EXP_W-1:0] scale_b_exponent_s1_q;
-  wire                         nan_s1_q;
-  wire                         nan_s2_q;
-  wire                         nan_s3_q;
-  wire                         nan_s4_q;
-  wire [          COEFF_W-1:0] coefficient_d;
-  wire [          COEFF_W-1:0] coeff_s2_q;
-  wire [          COEFF_W-1:0] coeff_s3_q;
-  wire [          COEFF_W-1:0] coeff_s4_q;
-  wire [`DP_PRODUCT_EXP_W-1:0] scale_exponent_sum_d;
-  wire [`DP_PRODUCT_EXP_W-1:0] scale_exp_s2_q;
-  wire signed [          31:0] anchor_work;
-  wire signed [  ANCHOR_W-1:0] anchor_s3_q;
-  wire signed [  ANCHOR_W-1:0] anchor_s4_q;
+  // ==== Stages 1-3: Scale Unpack, Gated 4x4 Pair Multiply, and 10-bit MSB Exponent ====
+  // After S1 scale unpack, NVFP4 and HiF4 share identical group datapath; 1-bit is_scaled_e suffices.
+  wire                               in_is_scaled_e;
+  wire                               r1_valid;
+  wire                               r2_valid;
+  wire                               r3_valid;
+  wire                               r4_valid;
+  wire                               r1_is_scaled_e;
+  wire                               r2_is_scaled_e;
+  wire                               r3_is_scaled_e;
+  wire                               r4_is_scaled_e;
+  wire                               r5_is_scaled_e;
 
-  dp_scale_unpack #(
-    .UNBIASED_EXPONENT (ARCHITECTURE_V19)
-  ) u_scale_unpack_a (
+  wire [            `DP_SCALE_M-1:0] scale_a_mag_d;
+  wire [            `DP_SCALE_M-1:0] scale_b_mag_d;
+  wire signed [       `DP_EXP_W-1:0] scale_a_exp_d;
+  wire signed [       `DP_EXP_W-1:0] scale_b_exp_d;
+  wire                               scale_a_nan_d;
+  wire                               scale_b_nan_d;
+
+  wire [            `DP_SCALE_M-1:0] r1_scale_a_mag;
+  wire [            `DP_SCALE_M-1:0] r1_scale_b_mag;
+  wire signed [       `DP_EXP_W-1:0] r1_scale_a_exp;
+  wire signed [       `DP_EXP_W-1:0] r1_scale_b_exp;
+  wire                               r1_scale_nan;
+
+  wire [                COEFF_W-1:0] scale_coeff_d;
+  wire [                COEFF_W-1:0] r2_scale_coeff;
+  wire [                COEFF_W-1:0] r3_scale_coeff;
+  wire [                COEFF_W-1:0] r4_scale_coeff;
+  wire signed [`DP_PRODUCT_EXP_W-1:0] scale_exp_sum_d;
+  wire signed [`DP_PRODUCT_EXP_W-1:0] r2_scale_exp;
+  wire                               r2_scale_nan;
+  wire                               r3_scale_nan;
+  wire                               r4_scale_nan;
+
+  wire signed [        ANCHOR_W-1:0] msb_exp_d;
+  wire signed [        ANCHOR_W-1:0] r3_msb_exp;
+  wire signed [        ANCHOR_W-1:0] r4_msb_exp;
+
+  assign in_is_scaled_e = (in_datatype != `DP_DT_MXFP4);
+
+  dp_scale_unpack u_scale_unpack_a (
     .in_data       (in_scale_a),
     .in_datatype   (in_scale_datatype),
-    .out_magnitude (scale_a_magnitude_d),
-    .out_exponent  (scale_a_exponent_d),
+    .out_magnitude (scale_a_mag_d),
+    .out_exponent  (scale_a_exp_d),
     .out_nan       (scale_a_nan_d)
   );
 
-  dp_scale_unpack #(
-    .UNBIASED_EXPONENT (ARCHITECTURE_V19)
-  ) u_scale_unpack_b (
+  dp_scale_unpack u_scale_unpack_b (
     .in_data       (in_scale_b),
     .in_datatype   (in_scale_datatype),
-    .out_magnitude (scale_b_magnitude_d),
-    .out_exponent  (scale_b_exponent_d),
+    .out_magnitude (scale_b_mag_d),
+    .out_exponent  (scale_b_exp_d),
     .out_nan       (scale_b_nan_d)
   );
 
-  // Stage 1 scale registers
+  // Stage 1 scale registers (scale magnitudes gated strictly to NVFP4/HiF4)
   dp_lib_DFFRU #(.WIDTH(1))
-  ff_s0_s1_valid (.clock(clock), .rst_n(rst_n), .in_d(in_valid), .out_q(valid_q[0]));
-  dp_lib_DFFE #(.WIDTH(`DP_TYPE_W))
-  ff_s0_s1_type_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(in_datatype), .out_q(type_s1_q));
-  dp_lib_DFFE #(.WIDTH(`DP_SCALE_M))
-  ff_s0_s1_sa_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(scale_a_magnitude_d), .out_q(scale_a_magnitude_s1_q));
-  dp_lib_DFFE #(.WIDTH(`DP_SCALE_M))
-  ff_s0_s1_sb_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(scale_b_magnitude_d), .out_q(scale_b_magnitude_s1_q));
-  dp_lib_DFFE #(.WIDTH(`DP_EXP_W))
-  ff_s0_s1_ea_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(scale_a_exponent_d), .out_q(scale_a_exponent_s1_q));
-  dp_lib_DFFE #(.WIDTH(`DP_EXP_W))
-  ff_s0_s1_eb_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(scale_b_exponent_d), .out_q(scale_b_exponent_s1_q));
-  dp_lib_DFFE #(.WIDTH(1))
-  ff_s0_s1_nan_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(scale_a_nan_d | scale_b_nan_d), .out_q(nan_s1_q));
+  ff_s0_s1_valid (.clock(clock), .rst_n(rst_n), .in_d(in_valid), .out_q(r1_valid));
+  dp_lib_DFFE #(.WIDTH(1 + 2 * `DP_EXP_W + 1))
+  ff_s0_s1_scale_exp (.clock(clock), .in_en(rst_n & in_valid), .in_d({in_is_scaled_e, scale_a_exp_d, scale_b_exp_d, (scale_a_nan_d | scale_b_nan_d)}), .out_q({r1_is_scaled_e, r1_scale_a_exp, r1_scale_b_exp, r1_scale_nan}));
+  dp_lib_DFFE #(.WIDTH(2 * `DP_SCALE_M))
+  ff_s0_s1_scale_mag (.clock(clock), .in_en(rst_n & in_valid & in_is_scaled_e), .in_d({scale_a_mag_d, scale_b_mag_d}), .out_q({r1_scale_a_mag, r1_scale_b_mag}));
 
-  // Stage 2 scale coefficient product and exponent sum
+  // Stage 2 gated 4x4 scale coefficient product and 9-bit signed scale exponent sum
+  wire [`DP_SCALE_M-1:0] mul_scale_a;
+  wire [`DP_SCALE_M-1:0] mul_scale_b;
+
+  assign mul_scale_a     = (r1_valid & r1_is_scaled_e) ? r1_scale_a_mag : {`DP_SCALE_M{1'b0}};
+  assign mul_scale_b     = (r1_valid & r1_is_scaled_e) ? r1_scale_b_mag : {`DP_SCALE_M{1'b0}};
+  assign scale_exp_sum_d = $signed({r1_scale_a_exp[`DP_EXP_W-1], r1_scale_a_exp}) +
+                           $signed({r1_scale_b_exp[`DP_EXP_W-1], r1_scale_b_exp});
+
   dp_mul_unsigned #(
     .A_W (`DP_SCALE_M),
     .B_W (`DP_SCALE_M)
   ) u_scale_pair_mul (
-    .in_a        (scale_a_magnitude_s1_q),
-    .in_b        (scale_b_magnitude_s1_q),
-    .out_product (coefficient_d)
+    .in_a        (mul_scale_a),
+    .in_b        (mul_scale_b),
+    .out_product (scale_coeff_d)
   );
 
-  assign scale_exponent_sum_d = (ARCHITECTURE_V19 != 0) ?
-    ({scale_a_exponent_s1_q[`DP_EXP_W-1], scale_a_exponent_s1_q} +
-     {scale_b_exponent_s1_q[`DP_EXP_W-1], scale_b_exponent_s1_q}) :
-    ({1'b0, scale_a_exponent_s1_q} + {1'b0, scale_b_exponent_s1_q});
+  dp_lib_DFFRU #(.WIDTH(1))
+  ff_s1_s2_valid (.clock(clock), .rst_n(rst_n), .in_d(r1_valid), .out_q(r2_valid));
+  dp_lib_DFFE #(.WIDTH(1 + `DP_PRODUCT_EXP_W + 1))
+  ff_s1_s2_scale_exp (.clock(clock), .in_en(rst_n & r1_valid), .in_d({r1_is_scaled_e, scale_exp_sum_d, r1_scale_nan}), .out_q({r2_is_scaled_e, r2_scale_exp, r2_scale_nan}));
+  dp_lib_DFFE #(.WIDTH(COEFF_W))
+  ff_s1_s2_scale_coeff (.clock(clock), .in_en(rst_n & r1_valid & r1_is_scaled_e), .in_d(scale_coeff_d), .out_q(r2_scale_coeff));
+
+  // Stage 3 10-bit container MSB exponent precomputation: scale_exp + (9 for MXFP4, 11 for NVFP4/HiF4)
+  assign msb_exp_d = $signed({{(ANCHOR_W - `DP_PRODUCT_EXP_W){r2_scale_exp[`DP_PRODUCT_EXP_W-1]}}, r2_scale_exp}) +
+                     (r2_is_scaled_e ? SCALED_MSB_OFFSET : MX_MSB_OFFSET);
 
   dp_lib_DFFRU #(.WIDTH(1))
-  ff_s1_s2_valid (.clock(clock), .rst_n(rst_n), .in_d(valid_q[0]), .out_q(valid_q[1]));
-  dp_lib_DFFE #(.WIDTH(`DP_TYPE_W))
-  ff_s1_s2_type_s2 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(type_s1_q), .out_q(type_s2_q));
+  ff_s2_s3_valid (.clock(clock), .rst_n(rst_n), .in_d(r2_valid), .out_q(r3_valid));
+  dp_lib_DFFE #(.WIDTH(1 + ANCHOR_W + 1))
+  ff_s2_s3_meta (.clock(clock), .in_en(rst_n & r2_valid), .in_d({r2_is_scaled_e, msb_exp_d, r2_scale_nan}), .out_q({r3_is_scaled_e, r3_msb_exp, r3_scale_nan}));
   dp_lib_DFFE #(.WIDTH(COEFF_W))
-  ff_s1_s2_coeff_s2 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(coefficient_d), .out_q(coeff_s2_q));
-  dp_lib_DFFE #(.WIDTH(`DP_PRODUCT_EXP_W))
-  ff_s1_s2_scale_exp_s2 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(scale_exponent_sum_d), .out_q(scale_exp_s2_q));
-  dp_lib_DFFE #(.WIDTH(1))
-  ff_s1_s2_nan_s2 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(nan_s1_q), .out_q(nan_s2_q));
-
-  // Stage 3 anchor precomputation: alpha - F + M - 1, where M - 1 - F = 9 (MXFP4) or 11 (NVFP4/HiF4)
-  assign anchor_work = ((ARCHITECTURE_V19 != 0) ?
-                        $signed({{(32 - `DP_PRODUCT_EXP_W){scale_exp_s2_q[`DP_PRODUCT_EXP_W-1]}}, scale_exp_s2_q}) :
-                        ($signed({{(32 - `DP_PRODUCT_EXP_W){1'b0}}, scale_exp_s2_q}) - 2 * `DP_SCALE_BIAS)) +
-                       ((type_s2_q == `DP_DT_MXFP4) ? 32'sd9 : 32'sd11);
-
-  dp_lib_DFFRU #(.WIDTH(1))
-  ff_s2_s3_valid (.clock(clock), .rst_n(rst_n), .in_d(valid_q[1]), .out_q(valid_q[2]));
-  dp_lib_DFFE #(.WIDTH(`DP_TYPE_W))
-  ff_s2_s3_type_s3 (.clock(clock), .in_en(rst_n & valid_q[1]), .in_d(type_s2_q), .out_q(type_s3_q));
-  dp_lib_DFFE #(.WIDTH(COEFF_W))
-  ff_s2_s3_coeff_s3 (.clock(clock), .in_en(rst_n & valid_q[1]), .in_d(coeff_s2_q), .out_q(coeff_s3_q));
-  dp_lib_DFFE #(.WIDTH(1))
-  ff_s2_s3_nan_s3 (.clock(clock), .in_en(rst_n & valid_q[1]), .in_d(nan_s2_q), .out_q(nan_s3_q));
-  dp_lib_DFFE #(.WIDTH(ANCHOR_W))
-  ff_s2_s3_anchor_s3 (.clock(clock), .in_en(rst_n & valid_q[1]), .in_d(anchor_work[ANCHOR_W-1:0]), .out_q(anchor_s3_q));
+  ff_s2_s3_scale_coeff (.clock(clock), .in_en(rst_n & r2_valid & r2_is_scaled_e), .in_d(r2_scale_coeff), .out_q(r3_scale_coeff));
 
   // ==== Stage 4: Two-Lane Sum and Absolute Value Capture ====
   wire signed [GROUP_W-1:0] group_sum;
-  wire [       GROUP_W-1:0] absolute_sop;
-  wire [     COMPACT_W-1:0] magnitude_s4_q;
-  wire                      negative_s4_q;
+  wire [       GROUP_W-1:0] abs_group_sum;
+  wire                      negative_s4_d;
+  wire [     COMPACT_W-1:0] r4_mag14;
+  wire                      r4_negative;
 
   dp_sum_tree #(
     .N (`DP_LANES),
@@ -200,104 +196,68 @@ module dp_group_e #(
     .out_sum   (group_sum)
   );
 
-  assign absolute_sop = group_sum[GROUP_W-1] ? -group_sum : group_sum;
+  assign abs_group_sum = group_sum[GROUP_W-1] ? -group_sum : group_sum;
+  assign negative_s4_d = group_sum[GROUP_W-1] | ((group_sum == 0) & (&lane_group_all_negative));
 
   dp_lib_DFFRU #(.WIDTH(1))
-  ff_s3_s4_valid (.clock(clock), .rst_n(rst_n), .in_d(valid_q[2]), .out_q(valid_q[3]));
-  dp_lib_DFFE #(.WIDTH(`DP_TYPE_W))
-  ff_s3_s4_type_s4 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(type_s3_q), .out_q(type_s4_q));
+  ff_s3_s4_valid (.clock(clock), .rst_n(rst_n), .in_d(r3_valid), .out_q(r4_valid));
+  dp_lib_DFFE #(.WIDTH(1 + ANCHOR_W + 1 + COMPACT_W + 1))
+  ff_s3_s4_payload (.clock(clock), .in_en(rst_n & r3_valid), .in_d({r3_is_scaled_e, r3_msb_exp, r3_scale_nan, abs_group_sum[COMPACT_W-1:0], negative_s4_d}), .out_q({r4_is_scaled_e, r4_msb_exp, r4_scale_nan, r4_mag14, r4_negative}));
   dp_lib_DFFE #(.WIDTH(COEFF_W))
-  ff_s3_s4_coeff_s4 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(coeff_s3_q), .out_q(coeff_s4_q));
-  dp_lib_DFFE #(.WIDTH(1))
-  ff_s3_s4_nan_s4 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(nan_s3_q), .out_q(nan_s4_q));
-  dp_lib_DFFE #(.WIDTH(ANCHOR_W))
-  ff_s3_s4_anchor_s4 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(anchor_s3_q), .out_q(anchor_s4_q));
-  dp_lib_DFFE #(.WIDTH(COMPACT_W))
-  ff_s3_s4_magnitude_s4 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(absolute_sop[COMPACT_W-1:0]), .out_q(magnitude_s4_q));
-  dp_lib_DFFE #(.WIDTH(1))
-  ff_s3_s4_negative_s4 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(group_sum[GROUP_W-1] | ((group_sum == 0) & (&lane_group_all_negative))), .out_q(negative_s4_q));
+  ff_s3_s4_scale_coeff (.clock(clock), .in_en(rst_n & r3_valid & r3_is_scaled_e), .in_d(r3_scale_coeff), .out_q(r4_scale_coeff));
 
-  // ==== Stage 5: Scale Multiply, LZD, and Group Token Output ====
-  wire                          inject_scale;
-  wire [         COMPACT_W-1:0] scale_magnitude;
-  wire [           COEFF_W-1:0] scale_coefficient;
-  wire [         PRODUCT_W-1:0] scale_product;
-  wire [             MAG_W-1:0] magnitude_d;
-  wire [  $clog2(MAG_W+1)-1:0]  leading_d;
-  wire                          magnitude_active;
+  // ==== Stage 5: Gated 14x8 Scale Multiply, Narrow U22 LZD, and 22-FF Group Token ====
+  wire                           use_scale_mul;
+  wire [          COMPACT_W-1:0] scale_mul_mag;
+  wire [            COEFF_W-1:0] scale_mul_coeff;
+  wire [          PRODUCT_W-1:0] scale_product;
+  wire [          PRODUCT_W-1:0] mag22_d;
+  wire [$clog2(PRODUCT_W+1)-1:0] leading_zeros_d;
+  wire                           magnitude_active;
+  wire                           group_exp_valid;
+  wire signed [    ANCHOR_W-1:0] out_msb_exp_d;
+  wire signed [    ANCHOR_W-1:0] norm_exp_d;
 
-  assign inject_scale      = valid_q[3] & (type_s4_q != `DP_DT_MXFP4);
-  assign scale_magnitude   = inject_scale ? magnitude_s4_q : {COMPACT_W{1'b0}};
-  assign scale_coefficient = inject_scale ? coeff_s4_q     : {COEFF_W{1'b0}};
+  assign use_scale_mul   = r4_valid & r4_is_scaled_e;
+  assign scale_mul_mag   = use_scale_mul ? r4_mag14       : {COMPACT_W{1'b0}};
+  assign scale_mul_coeff = use_scale_mul ? r4_scale_coeff : {COEFF_W{1'b0}};
 
   dp_scale_multiply u_group_scale_mul (
-    .in_magnitude   (scale_magnitude),
-    .in_coefficient (scale_coefficient),
+    .in_magnitude   (scale_mul_mag),
+    .in_coefficient (scale_mul_coeff),
     .out_product    (scale_product)
   );
 
-  assign magnitude_d = inject_scale ?
-                       {scale_product, {(MAG_W - PRODUCT_W){1'b0}}} :
-                       {magnitude_s4_q, {(MAG_W - COMPACT_W){1'b0}}};
+  // NVFP4/HiF4 U22 product and MXFP4 U14<<8 share MSB alignment; narrow U22 LZD covers all E modes
+  assign mag22_d = use_scale_mul ? scale_product : {r4_mag14, {COEFF_W{1'b0}}};
 
-  generate
-    if (ARCHITECTURE_V19 != 0) begin : g_narrow_lzd
-      // NVFP4/HiF4 U22 product and MXFP4 U14<<8 share identical MSB position; narrow U22 LZD suffices
-      wire [              PRODUCT_W-1:0] lzd_magnitude;
-      wire [$clog2(PRODUCT_W+1)-1:0]     leading_zero_count;
+  dp_lzd #(
+    .W (PRODUCT_W)
+  ) u_group_leading_detect (
+    .in_magnitude (mag22_d),
+    .out_count    (leading_zeros_d),
+    .out_active   (magnitude_active)
+  );
 
-      assign lzd_magnitude = inject_scale ? scale_product : {magnitude_s4_q, {COEFF_W{1'b0}}};
+  assign group_exp_valid = magnitude_active & ~r4_scale_nan;
+  assign out_msb_exp_d   = group_exp_valid ? r4_msb_exp : {ANCHOR_W{1'b0}};
+  assign norm_exp_d      = group_exp_valid ?
+                           (r4_msb_exp - $signed({{(ANCHOR_W - $clog2(PRODUCT_W + 1)){1'b0}}, leading_zeros_d})) :
+                           {ANCHOR_W{1'b0}};
 
-      dp_lzd #(
-        .W (PRODUCT_W)
-      ) u_group_leading_detect (
-        .in_magnitude (lzd_magnitude),
-        .out_count    (leading_zero_count),
-        .out_active   (magnitude_active)
-      );
+  // Stage 5 registers: only 22 FFs for magnitude (8 low FFs gated off in MXFP4; bottom 8b hardwired 0)
+  wire [COMPACT_W-1:0] r5_mag_hi14;
+  wire [  COEFF_W-1:0] r5_mag_lo8;
+  wire                 r5_nan;
 
-      assign leading_d = {{($clog2(MAG_W + 1) - $clog2(PRODUCT_W + 1)){1'b0}}, leading_zero_count};
-    end else begin : g_legacy_lzd
-      dp_lzd #(
-        .W (MAG_W)
-      ) u_group_leading_detect (
-        .in_magnitude (magnitude_d),
-        .out_count    (leading_d),
-        .out_active   (magnitude_active)
-      );
-    end
-  endgenerate
-
-  // Stage 5 output token registers
   dp_lib_DFFRU #(.WIDTH(1))
-  ff_s4_s5_out_valid (.clock(clock), .rst_n(rst_n), .in_d(valid_q[3]), .out_q(out_valid));
-  dp_lib_DFFE #(.WIDTH(MAG_W))
-  ff_s4_s5_out_magnitude (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d(magnitude_d), .out_q(out_magnitude));
-  dp_lib_DFFE #(.WIDTH(1))
-  ff_s4_s5_out_negative (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d(negative_s4_q), .out_q(out_negative));
-  dp_lib_DFFE #(.WIDTH(`DP_SPECIAL_W))
-  ff_s4_s5_out_special (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d({nan_s4_q, 3'b000}), .out_q(out_special));
-  dp_lib_DFFE #(.WIDTH(ANCHOR_W))
-  ff_s4_s5_out_anchor (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d((magnitude_active & ~nan_s4_q) ? anchor_s4_q : {ANCHOR_W{1'b0}}), .out_q(out_anchor));
+  ff_s4_s5_valid (.clock(clock), .rst_n(rst_n), .in_d(r4_valid), .out_q(out_valid));
+  dp_lib_DFFE #(.WIDTH(1 + COMPACT_W + 1 + 1 + 2 * ANCHOR_W))
+  ff_s4_s5_token (.clock(clock), .in_en(rst_n & r4_valid), .in_d({r4_is_scaled_e, mag22_d[PRODUCT_W-1-:COMPACT_W], r4_negative, r4_scale_nan, out_msb_exp_d, norm_exp_d}), .out_q({r5_is_scaled_e, r5_mag_hi14, out_negative, r5_nan, out_anchor, out_compare_exp}));
+  dp_lib_DFFE #(.WIDTH(COEFF_W))
+  ff_s4_s5_mag_lo8 (.clock(clock), .in_en(rst_n & r4_valid & r4_is_scaled_e), .in_d(mag22_d[COEFF_W-1:0]), .out_q(r5_mag_lo8));
 
-  wire signed [ANCHOR_W-1:0] compare_exp_d;
-  wire [       ANCHOR_W-1:0] observed_zero_count;
-
-  assign compare_exp_d       = (magnitude_active & ~nan_s4_q) ?
-                               (anchor_s4_q - $signed({{(ANCHOR_W - $clog2(MAG_W + 1)){1'b0}}, leading_d})) :
-                               {ANCHOR_W{1'b0}};
-  assign observed_zero_count = out_anchor - out_compare_exp;
-
-  generate
-    if (ARCHITECTURE_V19 != 0) begin : g_compare_register
-      dp_lib_DFFE #(.WIDTH(ANCHOR_W))
-      ff_s4_s5_compare_exp (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d(compare_exp_d), .out_q(out_compare_exp));
-      assign out_z = observed_zero_count[$clog2(MAG_W+1)-1:0];
-    end else begin : g_legacy_z_register
-      dp_lib_DFFE #(.WIDTH($clog2(MAG_W + 1)))
-      ff_s4_s5_out_z (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d(nan_s4_q ? {$clog2(MAG_W+1){1'b0}} : leading_d), .out_q(out_z));
-      assign out_compare_exp = out_anchor - $signed({{(ANCHOR_W - $clog2(MAG_W + 1)){1'b0}}, out_z});
-    end
-  endgenerate
+  assign out_magnitude = {r5_mag_hi14, (r5_is_scaled_e ? r5_mag_lo8 : {COEFF_W{1'b0}}), {LOW_ZERO_PAD{1'b0}}};
+  assign out_special   = {r5_nan, 3'b000};
 
 endmodule
