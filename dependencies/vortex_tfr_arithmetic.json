@@ -1,0 +1,19 @@
+{
+  "url": "https://github.com/vortexgpgpu/vortex",
+  "commit": "d6e0c68bd846d1bb7f79bd3139fdf44e7473cb82",
+  "license": "Apache-2.0",
+  "purpose": "Pinned native ASIC TFR arithmetic for the lab/mul_compare multiplier probe",
+  "rtl_sources": [
+    "hw/rtl/libs/VX_csa_32.sv",
+    "hw/rtl/libs/VX_csa_42.sv",
+    "hw/rtl/libs/VX_csa_tree.sv",
+    "hw/rtl/libs/VX_ks_adder.sv",
+    "hw/rtl/libs/VX_wallace_mul.sv",
+    "hw/rtl/libs/VX_pipe_register.sv",
+    "hw/rtl/tcu/tfr/VX_tcu_tfr_wmul.sv"
+  ],
+  "rtl_headers": [
+    "hw/rtl/VX_platform.vh",
+    "hw/rtl/VX_scope.vh"
+  ]
+}

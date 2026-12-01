@@ -37,7 +37,7 @@ module dp_mul_compare_tb;
       $finish;
     end
     vector_file = $fopen(vector_path, "r");
-    if (!vector_file) begin
+    if (vector_file == 0) begin
       $display("FAIL cannot open vector file");
       $finish;
     end

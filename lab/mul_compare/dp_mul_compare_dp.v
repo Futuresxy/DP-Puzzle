@@ -44,6 +44,18 @@ module dp_mul_compare_dp (
 
   wire [`DP_UNPACK_MANT_W-1:0] a_mantissas;
   wire [`DP_UNPACK_MANT_W-1:0] b_mantissas;
+  wire [`DP_UNPACK_MANT_W-1:0] a_int_magnitudes;
+  wire [`DP_UNPACK_MANT_W-1:0] b_int_magnitudes;
+  wire [`DP_PRODUCT_W-1:0]     bank_p0;
+  wire [`DP_PRODUCT_W-1:0]     bank_p1;
+  wire [`DP_INT_PRODUCT_W-2:0] bank_p2;
+  wire [`DP_INT_PRODUCT_W-2:0] bank_p3;
+  wire [8*`DP_MUL_LO-1:0]      bank_e_hi;
+  wire [4*`DP_INT_PRODUCT_W-1:0] int_magnitude_products;
+  wire [`DP_INT_PRODUCT_W-1:0]   int_products [0:`DP_Q_LANES-1];
+
+  assign int_magnitude_products = {1'b0, bank_p3, 1'b0, bank_p2, bank_p1[15:0], bank_p0[15:0]};
+
   genvar element_index;
   generate
     for (element_index = 0; element_index < `DP_E_LANES; element_index = element_index + 1) begin : g_e
@@ -53,19 +65,29 @@ module dp_mul_compare_dp (
       assign b_mantissas[OFFSET+:`DP_MUL_LO] = is_e ?
         fold_e2m1(in_b_payload[OFFSET+:3]) : in_b_payload[OFFSET+:`DP_MUL_LO];
     end
-  endgenerate
+    for (element_index = 0; element_index < `DP_Q_LANES; element_index = element_index + 1) begin : g_int8
+      localparam integer INPUT_OFFSET = element_index * `DP_QUARTER_W;
+      localparam integer PRODUCT_OFFSET = element_index * `DP_INT_PRODUCT_W;
+      wire [`DP_QUARTER_W-1:0] a_byte;
+      wire [`DP_QUARTER_W-1:0] b_byte;
+      wire [`DP_INT_PRODUCT_W-1:0] magnitude;
 
-  wire [`DP_PRODUCT_W-1:0]     bank_p1;
-  wire [`DP_INT_PRODUCT_W-1:0] bank_p2;
-  wire [`DP_INT_PRODUCT_W-1:0] bank_p3;
-  wire [8*`DP_MUL_LO-1:0]     bank_e_hi;
+      assign a_byte = in_a_payload[INPUT_OFFSET+:`DP_QUARTER_W];
+      assign b_byte = in_b_payload[INPUT_OFFSET+:`DP_QUARTER_W];
+      assign magnitude = int_magnitude_products[PRODUCT_OFFSET+:`DP_INT_PRODUCT_W];
+      // The production bank consumes unsigned absolute values, including 0x80 for INT8_MIN.
+      assign a_int_magnitudes[INPUT_OFFSET+:`DP_QUARTER_W] = a_byte[7] ? -a_byte : a_byte;
+      assign b_int_magnitudes[INPUT_OFFSET+:`DP_QUARTER_W] = b_byte[7] ? -b_byte : b_byte;
+      assign int_products[element_index] = (a_byte[7] ^ b_byte[7]) ? -magnitude : magnitude;
+    end
+  endgenerate
 
   dp_mantissa_bank u_bank (
     .in_datatype    (in_datatype),
     .in_enable      (bank_enabled),
-    .in_a_mantissas (a_mantissas),
-    .in_b_mantissas (b_mantissas),
-    .out_p0         (out_p0),
+    .in_a_mantissas (is_int8 ? a_int_magnitudes : a_mantissas),
+    .in_b_mantissas (is_int8 ? b_int_magnitudes : b_mantissas),
+    .out_p0         (bank_p0),
     .out_p1         (bank_p1),
     .out_p2         (bank_p2),
     .out_p3         (bank_p3),
@@ -73,9 +95,11 @@ module dp_mul_compare_dp (
   );
 
   // The production consumer observes only active slots. Define zeros at the comparison boundary.
-  assign out_p1   = (is_h | uses_p2_p3) ? bank_p1 : {`DP_PRODUCT_W{1'b0}};
-  assign out_p2   = uses_p2_p3 ? bank_p2 : {`DP_INT_PRODUCT_W{1'b0}};
-  assign out_p3   = uses_p2_p3 ? bank_p3 : {`DP_INT_PRODUCT_W{1'b0}};
+  assign out_p0   = is_int8 ? {6'd0, int_products[0]} : bank_p0;
+  assign out_p1   = is_int8 ? {6'd0, int_products[1]} :
+                    (is_h | uses_p2_p3) ? bank_p1 : {`DP_PRODUCT_W{1'b0}};
+  assign out_p2   = is_int8 ? int_products[2] : (uses_p2_p3 ? {1'b0, bank_p2} : {`DP_INT_PRODUCT_W{1'b0}});
+  assign out_p3   = is_int8 ? int_products[3] : (uses_p2_p3 ? {1'b0, bank_p3} : {`DP_INT_PRODUCT_W{1'b0}});
   assign out_e_hi = is_e ? bank_e_hi : {(8*`DP_MUL_LO){1'b0}};
 
 endmodule
