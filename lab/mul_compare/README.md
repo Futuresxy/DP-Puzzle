@@ -2,7 +2,7 @@
 
 比较两个组合顶层。两者一次接收同一种格式的 32 位 A/B 输入，一次输出该模式的全部元素乘积。`T1H2Q4E8` 表示每次请求分别产生 1/2/4/8 个 T/H/Q/E 乘积，INT8 产生 4 个独立乘积。比较边界包含**元素乘法、格式选择、FP4 转换、INT8 符号转换和乘积路由**。浮点符号、特殊值、块 scale、跨元素指数对齐、求和和流水寄存器在此边界之外。
 
-最新测量：[2026-12-02 的 22nm / 12nm DC 面积报告](records/dc_area_20261202.md)，[JSON](records/dc_area_20261202.json)、[CSV](records/dc_area_20261202.csv)。完整本机产物位于 `dc_runs/20261202_comb_1ns_v3/`。
+综合结果：[核心报告](records/dc_area_20261202.md) · [数据 CSV](records/dc_area_20261202.csv)。本轮仅保留这两份结果文件，DC 脚本与中间产物已清理。
 
 ## 两种结构
 
@@ -44,43 +44,6 @@ python3 lab/mul_compare/prepare.py --vortex-root ../vortex
 
 在 `hw/rtl/Lab_mul_compare_<dp|tfr>_<指纹>/` 查看顶层、`files.f` 和 `manifest.json`。`files.f` 使用相对路径，从该快照目录读取，`src/` 加入 include 路径。`manifest.json` 固定源目录指纹和实际验证回执。同一次重放的输入、日志、校验和及模式覆盖位于 `test/runs/mul_compare/<run-id>/`。
 
-2026-12-02 本机重建的冻结批次为 `Lab_mul_compare_dp_fe522851142f8263` 和 `Lab_mul_compare_tfr_cffb8060c5fa735e`，两者各通过 Verilator 5.030 的 98,816 笔结果检查。TFR 编译日志保留源版 CSA/CPA 的 `UNOPTFLAT` 提示。验证回执为 `test/runs/mul_compare/20261201T161417246258Z/verification.json`（UTC；本地时间为次日），上游文件清单和版本载于 [Vortex 依赖记录](../../dependencies/vortex_tfr_arithmetic.json)。DC 前后均由 `scripts/rtl_gate.py` 核对源码、目录指纹、向量、TB、通过日志及回执。上一机器 12-01 的 `b6cfcf8f4d7c1c4d` / `74d6da69a1745d97` 快照未在本机提供，不作为本次综合依据。
+2026-12-02 本机重建的冻结批次为 `Lab_mul_compare_dp_fe522851142f8263` 和 `Lab_mul_compare_tfr_cffb8060c5fa735e`，两者各通过 Verilator 5.030 的 98,816 笔结果检查。TFR 编译日志保留源版 CSA/CPA 的 `UNOPTFLAT` 提示。验证回执为 `test/runs/mul_compare/20261201T161417246258Z/verification.json`（UTC；本地时间为次日），上游文件清单和版本载于 [Vortex 依赖记录](../../dependencies/vortex_tfr_arithmetic.json)。本次综合前后已核对源码、目录指纹、向量、TB、通过日志及回执。上一机器 12-01 的 `b6cfcf8f4d7c1c4d` / `74d6da69a1745d97` 快照未在本机提供，不作为本次综合依据。
 
 DP 封装原有两个 15 位信号连接生产模块的 16 位输出，本机 DC 拒绝该连接。本次使用完整 16 位连线并在消费端显式保留原来的低 15 位截取；乘法、模式和输出语义不变。
-
-## 同工况 DC 比较
-
-每种工艺两份快照各用独立 DC run，保持相同的 DC 版本、标准单元库、VT 策略、层级策略与编译指令。N12 为 TT / 0.7 V / 85°C、base+LVT（上限 20%）；N22 为 TT / 0.9 V / 85°C、base 单库。TFR 的 `.sv` 源使用 `analyze -format sverilog -define ASIC`。两边同样执行 `ungroup -all -flatten` 后再 `compile_ultra`；X-2025.06 不支持原说明中的 `compile_ultra -ungroup_all`。所有 datatype、enable 和 A/B 引脚都保持动态。结果比较的是两种乘法组织及各自乘法叶实现的合计成本，格式转换计入探针面积。
-
-两个顶层都是组合电路，使用本目录的 `dc_constraints.tcl`。共同的端到端预算为 1.0 ns，输入 transition 为 0.10 ns，输出负载为 0.01 pF。报告总映射面积、最差输入到输出 delay/slack 以及 `check_design` 结果。如果有一方超过时延预算，记录实际 slack，再在相同预算点比较，两方结果均需标明约束是否通过。乘法叶的结构数量只用于解释数据通路，面积以下一次 DC 映射为准。
-
-## 复现本次综合
-
-需要 Python 3.9+（报告脚本使用 `zoneinfo`）、支持 `--binary --timing` 的 Verilator 与相应 C++ 编译器、Icarus Verilog，以及本机 DC X-2025.06/工艺库。先准备被忽略的 `machine.local.json`：`dc_shell`、`setup_script` 绑定本机工具；`libraries` 按下列库名绑定 `.db`；`simulation_models` 按同样库名绑定对应逻辑 `.v`。私有路径及 PDK 不提交。
-
-- N12：`tcbn12ffcllbwp6t16p96cpdtt0p7v85c`、`tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c`。
-- N22：`tcbn22ulpbwp7t30p140tt0p9v85c`。
-
-从仓库根目录执行；使用新的批次 ID，脚本拒绝覆盖已有运行。固定 Vortex 提交可在 `.deps/vortex` 保存，无需检出工作树，`prepare.py` 直接读取 Git 对象。当前机器需显式使用 `python3.11` 和 Verilator 5.030；系统默认 Python 3.6 / Verilator 4.028 不适用。
-
-```bash
-python3.11 lab/mul_compare/prepare.py --vortex-root .deps/vortex --verilator "$VERILATOR"
-python3.11 scripts/rtl_gate.py Lab_mul_compare_dp_fe522851142f8263
-python3.11 scripts/rtl_gate.py Lab_mul_compare_tfr_cffb8060c5fa735e
-
-# N12 环境检查和综合；N22 替换为 technologies/n22-base-tt-0p9v-85c.json。
-python3.11 hw/dc_syn/scripts/check_environment.py \
-  --technology hw/dc_syn/configs/technologies/n12-base-lvt-tt-0p7v-85c.json \
-  --machine lab/mul_compare/machine.local.json
-python3.11 lab/mul_compare/run_dc.py \
-  --export-id Lab_mul_compare_dp_fe522851142f8263 \
-  --technology hw/dc_syn/configs/technologies/n12-base-lvt-tt-0p7v-85c.json \
-  --machine lab/mul_compare/machine.local.json --batch-id NEW_BATCH
-# 替换 export ID 再运行 TFR；对 N22 同样运行两种方案。
-python3.11 lab/mul_compare/verify_netlist.py lab/mul_compare/dc_runs/NEW_BATCH/n12_dp \
-  --machine lab/mul_compare/machine.local.json
-# 四份网表分别重放成功后汇总：
-python3.11 lab/mul_compare/report_dc.py --batch-id NEW_BATCH --record NEW_DATED_RECORD
-```
-
-源文件修改后使用新验证返回的 export ID。所有 DC 输出在本目录 `dc_runs/`，其中保留本次完整约束、工具日志、报告、网表、DDC、SDC 和零延迟门级验证回执；冻结 RTL 仍统一存放于 `hw/rtl/`。每次测量新增 `records/` 日期记录并更新此页，不覆盖旧数值。

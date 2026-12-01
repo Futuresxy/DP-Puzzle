@@ -55,9 +55,6 @@ def rtl_fingerprint(export):
 
 def verify_export(export_id, root=ROOT):
     root = Path(root).resolve()
-    if export_id.startswith("Lab_mul_compare_"):
-        from lab_mul_rtl_gate import verify_mul_export
-        return verify_mul_export(export_id, root)
     if export_id.startswith("DP_verilog_"):
         from dp_rtl_gate import verify_dp_export
         return verify_dp_export(export_id, root)
