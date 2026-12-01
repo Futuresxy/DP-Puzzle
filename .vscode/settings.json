@@ -1,4 +1,55 @@
 {
+  "editor.fontFamily": "'Cascadia Mono', 'Cascadia Code', Consolas, 'SF Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', monospace",
+  "editor.fontSize": 15,
+  "editor.lineHeight": 24,
+  "editor.fontLigatures": false,
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": "active",
+  "workbench.colorTheme": "Default Dark Modern",
+  "workbench.colorCustomizations": {
+    "[Default Dark Modern]": {
+      "editor.background": "#151B26",
+      "editor.foreground": "#DCE4F0",
+      "editor.lineHighlightBackground": "#1D2636",
+      "editor.selectionBackground": "#2B4364",
+      "editorLineNumber.foreground": "#8795AD",
+      "editorLineNumber.activeForeground": "#CFDBED",
+      "editorIndentGuide.background1": "#283449",
+      "editorIndentGuide.activeBackground1": "#506687"
+    }
+  },
+  "editor.tokenColorCustomizations": {
+    "[Default Dark Modern]": {
+      "comments": "#A0AEC2",
+      "keywords": "#C7ADFF",
+      "numbers": "#F2CA86",
+      "strings": "#A9DAAE",
+      "textMateRules": [
+        {
+          "scope": [
+            "entity.name.type.module.verilog",
+            "entity.name.tag.module.reference.verilog",
+            "entity.name.type.module.systemverilog",
+            "variable.other.module.systemverilog"
+          ],
+          "settings": {
+            "foreground": "#8ECBFF"
+          }
+        },
+        {
+          "scope": [
+            "keyword.other.compiler.directive.verilog",
+            "variable.other.constant.verilog",
+            "punctuation.definition.directive.systemverilog",
+            "variable.other.constant.preprocessor.systemverilog"
+          ],
+          "settings": {
+            "foreground": "#E8ACCB"
+          }
+        }
+      ]
+    }
+  },
   "files.watcherExclude": {
     "**/target/**": true
   },
