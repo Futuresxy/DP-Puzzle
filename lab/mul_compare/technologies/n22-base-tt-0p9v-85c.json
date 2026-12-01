@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "technology_id": "n22-bwp7t-100d-base-tt-0p9v-85c",
+  "process": "TSMC CLN22ULP",
+  "pvt": {
+    "corner": "TT",
+    "voltage_v": 0.9,
+    "temperature_c": 85
+  },
+  "target_libraries": [
+    "tcbn22ulpbwp7t30p140tt0p9v85c"
+  ],
+  "operating_library": "tcbn22ulpbwp7t30p140tt0p9v85c",
+  "operating_condition": "tt0p9v85c",
+  "wire_load_model": "ZeroWireload",
+  "area_unit": "um2",
+  "reference_dc_version": "X-2025.06",
+  "library_release": "100d (Liberty revision 100)",
+  "standard_cell_type": "BWP7T30P140, 7-track base standard cells",
+  "time_unit": "ns",
+  "capacitance_unit": "pF",
+  "corner_basis": "Nominal 0.9 V TT at 85 C; not multi-corner signoff",
+  "area_unit_evidence": "AN2D0BWP7T30P140: Liberty 100d area 0.392 equals published 100a LEF SIZE 0.560 x 0.700 um; physical/model release differs from timing release and is recorded explicitly"
+}

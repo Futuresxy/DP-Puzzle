@@ -1,0 +1,5 @@
+node,scheme,top,area_um2,report_area_um2,cell_count,delay_ns,slack_ns,flow_pass,timing_pass,electrical_pass,lvt_percent,sequential_cells,unmapped_cells,unconstrained_outputs,export_id,run_path
+n22,dp,dp_mul_compare_dp,903.756,903.756003,1649,0.999967,3.29614e-05,True,True,True,0.0,0,0,0,Lab_mul_compare_dp_fe522851142f8263,lab/mul_compare/dc_runs/20261202_comb_1ns_v3/n22_dp
+n22,tfr,dp_mul_compare_tfr,1127.588,1127.588004,1984,0.99989,0.000109911,True,True,True,0.0,0,0,0,Lab_mul_compare_tfr_cffb8060c5fa735e,lab/mul_compare/dc_runs/20261202_comb_1ns_v3/n22_tfr
+n12,dp,dp_mul_compare_dp,456.56064,456.560648,2105,0.999963,3.68357e-05,True,True,True,1.0451306413301662,0,0,0,Lab_mul_compare_dp_fe522851142f8263,lab/mul_compare/dc_runs/20261202_comb_1ns_v3/n12_dp
+n12,tfr,dp_mul_compare_tfr,493.350912,493.350918,2213,0.999209,0.00079149,True,True,True,0.0903750564844103,0,0,0,Lab_mul_compare_tfr_cffb8060c5fa735e,lab/mul_compare/dc_runs/20261202_comb_1ns_v3/n12_tfr

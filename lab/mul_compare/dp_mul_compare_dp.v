@@ -48,13 +48,14 @@ module dp_mul_compare_dp (
   wire [`DP_UNPACK_MANT_W-1:0] b_int_magnitudes;
   wire [`DP_PRODUCT_W-1:0]     bank_p0;
   wire [`DP_PRODUCT_W-1:0]     bank_p1;
-  wire [`DP_INT_PRODUCT_W-2:0] bank_p2;
-  wire [`DP_INT_PRODUCT_W-2:0] bank_p3;
+  wire [`DP_INT_PRODUCT_W-1:0] bank_p2;
+  wire [`DP_INT_PRODUCT_W-1:0] bank_p3;
   wire [8*`DP_MUL_LO-1:0]      bank_e_hi;
   wire [4*`DP_INT_PRODUCT_W-1:0] int_magnitude_products;
   wire [`DP_INT_PRODUCT_W-1:0]   int_products [0:`DP_Q_LANES-1];
 
-  assign int_magnitude_products = {1'b0, bank_p3, 1'b0, bank_p2, bank_p1[15:0], bank_p0[15:0]};
+  // Preserve the probe's U15 magnitude boundary while connecting the full production ports.
+  assign int_magnitude_products = {1'b0, bank_p3[14:0], 1'b0, bank_p2[14:0], bank_p1[15:0], bank_p0[15:0]};
 
   genvar element_index;
   generate
@@ -98,8 +99,8 @@ module dp_mul_compare_dp (
   assign out_p0   = is_int8 ? {6'd0, int_products[0]} : bank_p0;
   assign out_p1   = is_int8 ? {6'd0, int_products[1]} :
                     (is_h | uses_p2_p3) ? bank_p1 : {`DP_PRODUCT_W{1'b0}};
-  assign out_p2   = is_int8 ? int_products[2] : (uses_p2_p3 ? {1'b0, bank_p2} : {`DP_INT_PRODUCT_W{1'b0}});
-  assign out_p3   = is_int8 ? int_products[3] : (uses_p2_p3 ? {1'b0, bank_p3} : {`DP_INT_PRODUCT_W{1'b0}});
+  assign out_p2   = is_int8 ? int_products[2] : (uses_p2_p3 ? {1'b0, bank_p2[14:0]} : {`DP_INT_PRODUCT_W{1'b0}});
+  assign out_p3   = is_int8 ? int_products[3] : (uses_p2_p3 ? {1'b0, bank_p3[14:0]} : {`DP_INT_PRODUCT_W{1'b0}});
   assign out_e_hi = is_e ? bank_e_hi : {(8*`DP_MUL_LO){1'b0}};
 
 endmodule
