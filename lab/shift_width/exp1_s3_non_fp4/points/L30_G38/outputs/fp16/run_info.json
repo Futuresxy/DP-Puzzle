@@ -1,0 +1,22 @@
+{
+  "format": "fp16",
+  "n_cases": 26500,
+  "total_dataset_cases": 26500,
+  "cycles": 26508,
+  "accepted": 26500,
+  "received": 26500,
+  "latency": 8,
+  "ii": 1,
+  "protocol_pass": true,
+  "elapsed_sec": 0.116498,
+  "cases_per_sec": 227472,
+  "dt_code": 1,
+  "scale_type": "NONE",
+  "out_dtype": "fp32",
+  "k_elems": 16,
+  "conversion": "u16[16] little-endian passthrough",
+  "input_dir": "/home/songxy/workspace/DP-Puzzel/test/testdata_arch/data/dataset_v1/fp16",
+  "output_file": "/home/songxy/workspace/DP-Puzzel/lab/shift_width/exp1_s3_non_fp4/points/L30_G38/outputs/fp16/dut_out.bin",
+  "output_sha256": "7d751444ef84880f655b7e8082a12655a3aa3df1b5a12878e65e9f1b0c1e359c",
+  "dataset_total_cases": 26500
+}

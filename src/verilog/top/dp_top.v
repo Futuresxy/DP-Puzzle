@@ -57,7 +57,7 @@ module dp_top #(
   localparam integer ANCHOR_W     = anchor_width(GLOBAL_MAG_W);
   localparam integer Z_W          = $clog2(GLOBAL_MAG_W + 1);
   localparam integer INT_GROUP_F  = GROUP_W - 1 - `DP_INT_PRODUCT_W - $clog2(`DP_Q_LANES);
-  localparam integer INT_GLOBAL_F = GLOBAL_MAG_W - `DP_FP32_W;
+  localparam integer INT_GLOBAL_F = (GLOBAL_MAG_W >= `DP_FP32_W) ? (GLOBAL_MAG_W - `DP_FP32_W) : 0;
 
   // ==== Input Protocol & Atomic Handshake ====
   wire tuple_legal;
@@ -104,9 +104,8 @@ module dp_top #(
       wire [            `DP_SPECIAL_W-1:0] group_align_special;
 
       dp_group #(
-        .LOCAL_W      (LOCAL_W),
-        .BASELINE_V18 (1),
-        .ANCHOR_W     (ANCHOR_W)
+        .LOCAL_W  (LOCAL_W),
+        .ANCHOR_W (ANCHOR_W)
       ) u_group_unit (
         .clock             (clock),
         .rst_n             (rst_n),
@@ -130,16 +129,26 @@ module dp_top #(
         .out_special       (group_align_special)
       );
 
-      assign source_magnitude[group_index*GLOBAL_MAG_W+:GLOBAL_MAG_W] = c_type_q[4] ?
-        (({{(GLOBAL_MAG_W - GROUP_MAG_W){1'b0}}, group_align_magnitude} >> INT_GROUP_F) << INT_GLOBAL_F) :
-        {group_align_magnitude, {(GLOBAL_MAG_W - GROUP_MAG_W){1'b0}}};
+      if (GLOBAL_MAG_W > GROUP_MAG_W) begin : g_pad_group_mag
+        assign source_magnitude[group_index*GLOBAL_MAG_W+:GLOBAL_MAG_W] = c_type_q[4] ?
+          (({{(GLOBAL_MAG_W - GROUP_MAG_W){1'b0}}, group_align_magnitude} >> INT_GROUP_F) << INT_GLOBAL_F) :
+          {group_align_magnitude, {(GLOBAL_MAG_W - GROUP_MAG_W){1'b0}}};
+      end else begin : g_exact_group_mag
+        assign source_magnitude[group_index*GLOBAL_MAG_W+:GLOBAL_MAG_W] = c_type_q[4] ?
+          ((group_align_magnitude >> INT_GROUP_F) << INT_GLOBAL_F) :
+          group_align_magnitude;
+      end
       assign source_negative[group_index]                             = group_align_negative;
       assign source_anchor[group_index*ANCHOR_W+:ANCHOR_W]            = group_align_anchor;
       assign source_compare_exp[group_index*ANCHOR_W+:ANCHOR_W]       = group_align_compare_exp;
-      assign source_z[group_index*Z_W+:Z_W]                           = {
-        {(Z_W - $clog2(GROUP_MAG_W + 1)){1'b0}},
-        group_align_leading_zero_count
-      };
+      if (Z_W > $clog2(GROUP_MAG_W + 1)) begin : g_pad_group_z
+        assign source_z[group_index*Z_W+:Z_W] = {
+          {(Z_W - $clog2(GROUP_MAG_W + 1)){1'b0}},
+          group_align_leading_zero_count
+        };
+      end else begin : g_exact_group_z
+        assign source_z[group_index*Z_W+:Z_W] = group_align_leading_zero_count;
+      end
       assign source_special[group_index*`DP_SPECIAL_W+:`DP_SPECIAL_W] = group_align_special;
     end
   endgenerate
@@ -223,14 +232,27 @@ module dp_top #(
   dp_lib_DFFE #(.WIDTH(`DP_SPECIAL_W))
   ff_s4_s5_c_special (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d(c_special_d), .out_q(c_special_q));
 
-  assign source_magnitude[GROUPS*GLOBAL_MAG_W+:GLOBAL_MAG_W] = {
-    c_magnitude_q,
-    {(GLOBAL_MAG_W - `DP_FP32_W){1'b0}}
-  };
+  wire [`DP_FP32_W-1:0] c_int_tc_q;
+  assign c_int_tc_q = c_negative_q ? -c_magnitude_q : c_magnitude_q;
+
+  generate
+    if (GLOBAL_MAG_W > `DP_FP32_W) begin : g_pad_c_mag
+      assign source_magnitude[GROUPS*GLOBAL_MAG_W+:GLOBAL_MAG_W] = {
+        c_magnitude_q,
+        {(GLOBAL_MAG_W - `DP_FP32_W){1'b0}}
+      };
+    end else if (GLOBAL_MAG_W == `DP_FP32_W) begin : g_exact_c_mag
+      assign source_magnitude[GROUPS*GLOBAL_MAG_W+:GLOBAL_MAG_W] = c_magnitude_q;
+    end else begin : g_trim_c_mag
+      // FP32 C has 24 significant bits + 8 structural trailing zeros; dropping low zero bits is lossless for GLOBAL_MAG_W >= 24.
+      assign source_magnitude[GROUPS*GLOBAL_MAG_W+:GLOBAL_MAG_W] =
+        c_magnitude_q[`DP_FP32_W-1:`DP_FP32_W-GLOBAL_MAG_W];
+    end
+  endgenerate
   assign source_negative[GROUPS]                             = c_negative_q;
   assign source_anchor[GROUPS*ANCHOR_W+:ANCHOR_W]            = c_anchor_q;
   assign source_compare_exp[GROUPS*ANCHOR_W+:ANCHOR_W]       = c_anchor_q;
-  assign source_z[GROUPS*Z_W+:Z_W]                           = c_z_q;
+  assign source_z[GROUPS*Z_W+:Z_W]                           = {Z_W{1'b0}};
   assign source_special[GROUPS*`DP_SPECIAL_W+:`DP_SPECIAL_W] = c_special_q;
 
   // ==== Stage 6: Global Alignment ====
@@ -247,7 +269,8 @@ module dp_top #(
     .PRECOMPUTED_EXPONENT (1),
     .N                    (N),
     .MAG_W                (GLOBAL_MAG_W),
-    .ANCHOR_W             (ANCHOR_W)
+    .ANCHOR_W             (ANCHOR_W),
+    .INT_GLOBAL_F         (INT_GLOBAL_F)
   ) u_global_alignment (
     .in_integer        (c_type_q[4]),
     .in_enable         (valid_q[4]),
@@ -257,6 +280,7 @@ module dp_top #(
     .in_z              (source_z),
     .in_negative       (source_negative),
     .in_special        (source_special),
+    .in_c_int          (c_int_tc_q),
     .out_leaves        (leaves_d),
     .out_anchor        (common_d),
     .out_negative_zero (negative_zero_d),
@@ -278,6 +302,28 @@ module dp_top #(
   dp_lib_DFFE #(.WIDTH(`DP_SPECIAL_W))
   ff_s5_s6_special_s6 (.clock(clock), .in_en(rst_n & valid_q[4]), .in_d(special_d), .out_q(special_s6_q));
 
+  // Stage 6->7 INT32 C bypass register (active only when GLOBAL_W < 32 so INT32 C feeds 3:2 CSA directly at SUM_W >= 32)
+  wire [  `DP_FP32_W-1:0] c_int_s6_q;
+  wire                    c_int_override_en;
+  wire [       SUM_W-1:0] c_int_override_val;
+
+  generate
+    if (GLOBAL_W < `DP_FP32_W) begin : g_c_int_s6_bypass
+      dp_lib_DFFE #(.WIDTH(`DP_FP32_W))
+      ff_s5_s6_c_int (.clock(clock), .in_en(rst_n & valid_q[4] & c_type_q[4]), .in_d(c_int_tc_q), .out_q(c_int_s6_q));
+      assign c_int_override_en = c_type_q[5];
+      if (SUM_W > `DP_FP32_W) begin : g_c_int_sext
+        assign c_int_override_val = {{(SUM_W - `DP_FP32_W){c_int_s6_q[`DP_FP32_W-1]}}, c_int_s6_q};
+      end else begin : g_c_int_exact32
+        assign c_int_override_val = c_int_s6_q[SUM_W-1:0];
+      end
+    end else begin : g_no_c_int_s6_bypass
+      assign c_int_s6_q         = {`DP_FP32_W{1'b0}};
+      assign c_int_override_en  = 1'b0;
+      assign c_int_override_val = {SUM_W{1'b0}};
+    end
+  endgenerate
+
   // ==== Stage 7: Final Carry-Save SOP Reduction ====
   wire signed [    SUM_W-1:0] sum_d;
   wire signed [    SUM_W-1:0] sum_q;
@@ -289,8 +335,10 @@ module dp_top #(
     .N (N),
     .W (GLOBAL_W)
   ) u_final_sop_tree (
-    .in_values (leaves_q),
-    .out_sum   (sum_d)
+    .in_values        (leaves_q),
+    .in_c_override_en (c_int_override_en),
+    .in_c_override    (c_int_override_val),
+    .out_sum          (sum_d)
   );
 
   dp_lib_DFFRU #(.WIDTH(1))
@@ -354,11 +402,11 @@ module dp_top #(
       $finish;
     end
     if (LOCAL_W < `DP_MIN_LOCAL_W) begin
-      $display("FAIL: %s", "LOCAL_W requires at least F25");
+      $display("FAIL: %s", "LOCAL_W requires at least F22 (LOCAL_W >= 24)");
       $finish;
     end
-    if ((GLOBAL_MAG_W < GROUP_MAG_W) || (GLOBAL_MAG_W < `DP_FP32_W)) begin
-      $display("FAIL: %s", "global window is smaller than source");
+    if ((GLOBAL_MAG_W < GROUP_MAG_W) || (SUM_W < `DP_FP32_W)) begin
+      $display("FAIL: %s", "global window is smaller than source or 32-bit CSA sum");
       $finish;
     end
   end

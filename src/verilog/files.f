@@ -26,12 +26,13 @@ src/verilog/group/dp_group.v
 src/verilog/lane/dp_exponent_bank.v
 src/verilog/lane/dp_lane_align.v
 src/verilog/lane/dp_lane.v
+src/verilog/lane/dp_mul_unit.v
 src/verilog/lane/dp_mantissa_bank.v
 src/verilog/top/common/dp_global_align.v
 src/verilog/top/dp_top.v
 src/verilog/unpack/dp_c_unpack.v
-src/verilog/unpack/dp_unpack_atom.v
-src/verilog/unpack/dp_lane_operand_unpack.v
+src/verilog/unpack/dp_decode_q_byte.v
+src/verilog/unpack/dp_decode_e_nibble.v
+src/verilog/unpack/dp_decode_th_int.v
 src/verilog/unpack/dp_lane_unpack.v
-src/verilog/unpack/dp_operand_unpack.v
 src/verilog/unpack/dp_scale_unpack.v

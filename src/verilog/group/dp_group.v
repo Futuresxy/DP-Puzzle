@@ -15,7 +15,6 @@
 // INT8               | 1 | 18 | P-13
 module dp_group #(
   parameter integer LOCAL_W      = `DP_DEFAULT_LOCAL_W,
-  parameter integer BASELINE_V18 = 0, // 1 enables v1.8 S3 A_raw and S5 registered compare_exp
   parameter integer LANE_SOP_W   = LOCAL_W + 1 + $clog2(`DP_Q_LANES),
   parameter integer GROUP_W      = LANE_SOP_W + $clog2(`DP_LANES),
   parameter integer MAG_W        = GROUP_W - 1,
@@ -63,7 +62,6 @@ module dp_group #(
   wire [                         `DP_LANES-1:0] lane_group_all_negative;
   wire [                         `DP_LANES-1:0] lane_group_valid;
   wire [           `DP_LANES*`DP_SPECIAL_W-1:0] lane_group_special;
-  wire [                 `DP_PRODUCT_EXP_W-1:0] lane_group_anchor [0:`DP_LANES-1];
   wire signed [              `DP_PRODUCT_EXP_W:0] exponent_max_lane_anchor;
   wire                                          max_active;
 
@@ -74,8 +72,7 @@ module dp_group #(
       wire [    `DP_SPECIAL_W-1:0] special_value;
 
       dp_lane #(
-        .LOCAL_W      (LOCAL_W),
-        .BASELINE_V18 (BASELINE_V18)
+        .LOCAL_W (LOCAL_W)
       ) u_lane (
         .clock                (clock),
         .rst_n                (rst_n),
@@ -92,7 +89,6 @@ module dp_group #(
         .in_group_max         (exponent_max_lane_anchor[`DP_PRODUCT_EXP_W-1:0]),
         .out_valid            (lane_group_valid[lane_index]),
         .out_sop              (lane_group_sum[lane_index*LANE_SOP_W+:LANE_SOP_W]),
-        .out_anchor           (lane_group_anchor[lane_index]),
         .out_special          (special_value),
         .out_all_negative     (lane_group_all_negative[lane_index])
       );
@@ -129,7 +125,7 @@ module dp_group #(
   wire [          COEFF_W-1:0] coeff_d;
   wire [          COEFF_W-1:0] coeff_q             [1:3];
   wire [`DP_PRODUCT_EXP_W-1:0] scale_exponent_sum_d;
-  wire [`DP_PRODUCT_EXP_W-1:0] scale_exp_q         [1:3];
+  wire [`DP_PRODUCT_EXP_W-1:0] scale_exp_q;
   wire                         scale_nan_q         [1:3];
   wire [`DP_PRODUCT_EXP_W-1:0] r2_group_max;
   wire signed [          31:0] raw_anchor_work;
@@ -137,7 +133,7 @@ module dp_group #(
   wire signed [  ANCHOR_W-1:0] r4_raw_anchor;
 
   dp_scale_unpack #(
-    .UNBIASED_EXPONENT (BASELINE_V18)
+    .UNBIASED_EXPONENT (1)
   ) u_scale_unpack_a (
     .in_data       (in_scale_a),
     .in_datatype   (in_scale_datatype),
@@ -147,7 +143,7 @@ module dp_group #(
   );
 
   dp_scale_unpack #(
-    .UNBIASED_EXPONENT (BASELINE_V18)
+    .UNBIASED_EXPONENT (1)
   ) u_scale_unpack_b (
     .in_data       (in_scale_b),
     .in_datatype   (in_scale_datatype),
@@ -182,12 +178,12 @@ module dp_group #(
     .out_product (coeff_d)
   );
 
-  assign scale_exponent_sum_d = (BASELINE_V18 != 0) ?
-    ({scale_a_exponent_q[`DP_EXP_W-1], scale_a_exponent_q} + {scale_b_exponent_q[`DP_EXP_W-1], scale_b_exponent_q}) :
-    ({1'b0, scale_a_exponent_q} + {1'b0, scale_b_exponent_q});
+  assign scale_exponent_sum_d =
+    {scale_a_exponent_q[`DP_EXP_W-1], scale_a_exponent_q} +
+    {scale_b_exponent_q[`DP_EXP_W-1], scale_b_exponent_q};
 
   dp_lib_DFFE #(.WIDTH(`DP_PRODUCT_EXP_W))
-  ff_s1_s2_group_max (.clock(clock), .in_en(rst_n & valid_q[0] & (BASELINE_V18 != 0)), .in_d(exponent_max_lane_anchor[`DP_PRODUCT_EXP_W-1:0]), .out_q(r2_group_max));
+  ff_s1_s2_group_max (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(exponent_max_lane_anchor[`DP_PRODUCT_EXP_W-1:0]), .out_q(r2_group_max));
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s1_s2_valid (.clock(clock), .rst_n(rst_n), .in_d(valid_q[0]), .out_q(valid_q[1]));
   dp_lib_DFFE #(.WIDTH(`DP_TYPE_W))
@@ -195,43 +191,39 @@ module dp_group #(
   dp_lib_DFFE #(.WIDTH(COEFF_W))
   ff_s1_s2_coeff_q_1 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(coeff_d), .out_q(coeff_q[1]));
   dp_lib_DFFE #(.WIDTH(`DP_PRODUCT_EXP_W))
-  ff_s1_s2_scale_exp_q_1 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(scale_exponent_sum_d), .out_q(scale_exp_q[1]));
+  ff_s1_s2_scale_exp_q_1 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(scale_exponent_sum_d), .out_q(scale_exp_q));
   dp_lib_DFFE #(.WIDTH(1))
   ff_s1_s2_scale_nan_q_1 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(nan_s1_q), .out_q(scale_nan_q[1]));
 
   // Stage 3 raw anchor precomputation (A_raw = group_max + scale_exp + M - 1 - F - 2*bias)
   assign raw_anchor_work = $signed({{(32 - `DP_PRODUCT_EXP_W){1'b0}}, r2_group_max}) +
     ((scale_type(type_q[1]) != `DP_SC_NONE) ?
-     $signed({{(32 - `DP_PRODUCT_EXP_W){scale_exp_q[1][`DP_PRODUCT_EXP_W-1]}}, scale_exp_q[1]}) :
+     $signed({{(32 - `DP_PRODUCT_EXP_W){scale_exp_q[`DP_PRODUCT_EXP_W-1]}}, scale_exp_q}) :
      32'sd0) +
     MAG_W - 1 -
     group_fraction((type_q[1] == `DP_DT_HIF4) ? `DP_DT_NVFP4 : type_q[1], LOCAL_W) -
     2 * element_bias(type_q[1]);
 
   dp_lib_DFFE #(.WIDTH(ANCHOR_W))
-  ff_s2_s3_raw_anchor (.clock(clock), .in_en(rst_n & valid_q[1] & (BASELINE_V18 != 0)), .in_d(raw_anchor_work[ANCHOR_W-1:0]), .out_q(r3_raw_anchor));
+  ff_s2_s3_raw_anchor (.clock(clock), .in_en(rst_n & valid_q[1]), .in_d(raw_anchor_work[ANCHOR_W-1:0]), .out_q(r3_raw_anchor));
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s2_s3_valid (.clock(clock), .rst_n(rst_n), .in_d(valid_q[1]), .out_q(valid_q[2]));
   dp_lib_DFFE #(.WIDTH(`DP_TYPE_W))
   ff_s2_s3_type_q_2 (.clock(clock), .in_en(rst_n & valid_q[1]), .in_d(type_q[1]), .out_q(type_q[2]));
   dp_lib_DFFE #(.WIDTH(COEFF_W))
   ff_s2_s3_coeff_q_2 (.clock(clock), .in_en(rst_n & valid_q[1]), .in_d(coeff_q[1]), .out_q(coeff_q[2]));
-  dp_lib_DFFE #(.WIDTH(`DP_PRODUCT_EXP_W))
-  ff_s2_s3_scale_exp_q_2 (.clock(clock), .in_en(rst_n & valid_q[1]), .in_d(scale_exp_q[1]), .out_q(scale_exp_q[2]));
   dp_lib_DFFE #(.WIDTH(1))
   ff_s2_s3_scale_nan_q_2 (.clock(clock), .in_en(rst_n & valid_q[1]), .in_d(scale_nan_q[1]), .out_q(scale_nan_q[2]));
 
   // Stage 4 sideband pipeline registers
   dp_lib_DFFE #(.WIDTH(ANCHOR_W))
-  ff_s3_s4_raw_anchor (.clock(clock), .in_en(rst_n & valid_q[2] & (BASELINE_V18 != 0)), .in_d(r3_raw_anchor), .out_q(r4_raw_anchor));
+  ff_s3_s4_raw_anchor (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(r3_raw_anchor), .out_q(r4_raw_anchor));
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s3_s4_valid (.clock(clock), .rst_n(rst_n), .in_d(valid_q[2]), .out_q(valid_q[3]));
   dp_lib_DFFE #(.WIDTH(`DP_TYPE_W))
   ff_s3_s4_type_q_3 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(type_q[2]), .out_q(type_q[3]));
   dp_lib_DFFE #(.WIDTH(COEFF_W))
   ff_s3_s4_coeff_q_3 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(coeff_q[2]), .out_q(coeff_q[3]));
-  dp_lib_DFFE #(.WIDTH(`DP_PRODUCT_EXP_W))
-  ff_s3_s4_scale_exp_q_3 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(scale_exp_q[2]), .out_q(scale_exp_q[3]));
   dp_lib_DFFE #(.WIDTH(1))
   ff_s3_s4_scale_nan_q_3 (.clock(clock), .in_en(rst_n & valid_q[2]), .in_d(scale_nan_q[2]), .out_q(scale_nan_q[3]));
 
@@ -286,7 +278,6 @@ module dp_group #(
   wire                          zero_scale_infinity;
   wire [     `DP_SPECIAL_W-1:0] special_d;
   wire [     `DP_SPECIAL_W-1:0] special_q;
-  wire signed [         31:0]   anchor_work;
   wire signed [   ANCHOR_W-1:0] anchor_d;
   wire signed [   ANCHOR_W-1:0] compare_exp_d;
   wire [          ANCHOR_W-1:0] observed_z;
@@ -302,17 +293,9 @@ module dp_group #(
   assign special_d[`DP_SP_NEG_INF]   = merged_special[`DP_SP_NEG_INF] & ~zero_scale_infinity;
   assign out_special                 = special_q;
 
-  // Legacy S5 anchor fallback when BASELINE_V18 == 0
-  assign anchor_work = {{(32 - `DP_PRODUCT_EXP_W){1'b0}}, lane_group_anchor[0]} -
-                       2 * element_bias(type_q[3]) -
-                       group_fraction(type_q[3], LOCAL_W) +
-                       MAG_W - 1 +
-                       ((scale_type(type_q[3]) != `DP_SC_NONE) ?
-                        ({{(32 - `DP_PRODUCT_EXP_W){1'b0}}, scale_exp_q[3]} - 2 * `DP_SCALE_BIAS) :
-                        32'd0);
   assign anchor_d    = (~magnitude_active | (special_d != 0) | (type_q[3] == `DP_DT_INT8)) ?
                        {ANCHOR_W{1'b0}} :
-                       ((BASELINE_V18 != 0) ? r4_raw_anchor : anchor_work[ANCHOR_W-1:0]);
+                       r4_raw_anchor;
 
   // Stage 5 output token registers
   dp_lib_DFFRU #(.WIDTH(1))
@@ -331,16 +314,8 @@ module dp_group #(
                          {ANCHOR_W{1'b0}};
   assign observed_z    = out_anchor - out_compare_exp;
 
-  generate
-    if (BASELINE_V18 != 0) begin : g_compare_register
-      dp_lib_DFFE #(.WIDTH(ANCHOR_W))
-      ff_s4_s5_compare_exp (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d(compare_exp_d), .out_q(out_compare_exp));
-      assign out_z = observed_z[$clog2(MAG_W+1)-1:0];
-    end else begin : g_legacy_z_register
-      dp_lib_DFFE #(.WIDTH($clog2(MAG_W + 1)))
-      ff_s4_s5_out_z (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d(((special_d == 0) & (type_q[3] != `DP_DT_INT8)) ? z_d : {$clog2(MAG_W+1){1'b0}}), .out_q(out_z));
-      assign out_compare_exp = out_anchor - $signed({{(ANCHOR_W - $clog2(MAG_W + 1)){1'b0}}, out_z});
-    end
-  endgenerate
+  dp_lib_DFFE #(.WIDTH(ANCHOR_W))
+  ff_s4_s5_compare_exp (.clock(clock), .in_en(rst_n & valid_q[3]), .in_d(compare_exp_d), .out_q(out_compare_exp));
+  assign out_z = observed_z[$clog2(MAG_W+1)-1:0];
 
 endmodule

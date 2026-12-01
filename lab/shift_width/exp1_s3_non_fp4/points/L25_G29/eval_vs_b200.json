@@ -1,0 +1,1276 @@
+{
+  "verdict": {
+    "standard": "unified_ulp_hit_v1 (tol=0.10%)",
+    "dut_name": "dp_top_L25_G29",
+    "b200_compared_buckets": 65,
+    "pass_buckets": 51,
+    "fail_buckets": 14,
+    "no_b200_ref_buckets": 0,
+    "failed_buckets": [
+      "tf32/normals",
+      "fp16/normals",
+      "fp16/subnormals",
+      "fp16/real_qwen3_8b",
+      "fp16/swamping",
+      "bf16/normals",
+      "bf16/real_qwen3_8b",
+      "bf16/swamping",
+      "mxfp8_e4m3/normals",
+      "mxfp8_e4m3/wide_scale",
+      "mxfp8_e5m2/normals",
+      "mxfp8_e5m2/subnormals",
+      "mxfp8_e5m2/swamping",
+      "mxfp8_e5m2/wide_scale"
+    ],
+    "min_delta_hit_1ulp": -0.051667,
+    "worst_margin_bucket": "fp16/subnormals"
+  },
+  "b200": {
+    "tf32": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 3980,
+        "special_mismatch": 21,
+        "hit_0ulp": 0.6047738693467337,
+        "hit_1ulp": 0.9869346733668342,
+        "hit_4ulp": 0.9957286432160805
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9226666666666666,
+        "hit_1ulp": 0.9513333333333334,
+        "hit_4ulp": 0.956
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8009,
+        "hit_1ulp": 0.9985,
+        "hit_4ulp": 0.9998
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 2652,
+        "special_mismatch": 81,
+        "hit_0ulp": 0.22586726998491705,
+        "hit_1ulp": 0.22662141779788839,
+        "hit_4ulp": 0.22699849170437406
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.5693333333333334,
+        "hit_1ulp": 0.9933333333333333,
+        "hit_4ulp": 1.0
+      }
+    },
+    "fp16": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.5043333333333333,
+        "hit_1ulp": 0.9621666666666666,
+        "hit_4ulp": 0.9828333333333333
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7336666666666667,
+        "hit_1ulp": 0.92,
+        "hit_4ulp": 0.9546666666666667
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7279,
+        "hit_1ulp": 0.9908,
+        "hit_4ulp": 0.9992
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.191,
+        "hit_1ulp": 0.20733333333333334,
+        "hit_4ulp": 0.21633333333333332
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.523,
+        "hit_1ulp": 0.9706666666666667,
+        "hit_4ulp": 1.0
+      }
+    },
+    "bf16": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 3688,
+        "special_mismatch": 83,
+        "hit_0ulp": 0.8148047722342733,
+        "hit_1ulp": 0.993763557483731,
+        "hit_4ulp": 0.9948481561822126
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9236666666666666,
+        "hit_1ulp": 0.9733333333333334,
+        "hit_4ulp": 0.9793333333333333
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7274,
+        "hit_1ulp": 0.9907,
+        "hit_4ulp": 0.9992
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 2676,
+        "special_mismatch": 124,
+        "hit_0ulp": 0.1468609865470852,
+        "hit_1ulp": 0.1476083707025411,
+        "hit_4ulp": 0.1476083707025411
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.536,
+        "hit_1ulp": 0.9783333333333334,
+        "hit_4ulp": 1.0
+      }
+    },
+    "mxfp8_e4m3": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.752,
+        "hit_1ulp": 0.9785,
+        "hit_4ulp": 0.99
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9543333333333334,
+        "hit_1ulp": 0.9983333333333333,
+        "hit_4ulp": 0.9996666666666667
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9097,
+        "hit_1ulp": 0.9996,
+        "hit_4ulp": 1.0
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.331,
+        "hit_1ulp": 0.3406666666666667,
+        "hit_4ulp": 0.35733333333333334
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7416666666666667,
+        "hit_1ulp": 0.9873333333333333,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.562,
+        "hit_1ulp": 0.96,
+        "hit_4ulp": 0.9843333333333333
+      }
+    },
+    "mxfp8_e5m2": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7588333333333334,
+        "hit_1ulp": 0.9691666666666666,
+        "hit_4ulp": 0.978
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7563333333333333,
+        "hit_1ulp": 0.9793333333333333,
+        "hit_4ulp": 0.9933333333333333
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9406,
+        "hit_1ulp": 0.9999,
+        "hit_4ulp": 1.0
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.23633333333333334,
+        "hit_1ulp": 0.24533333333333332,
+        "hit_4ulp": 0.257
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.6566666666666666,
+        "hit_1ulp": 0.9873333333333333,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.5416666666666666,
+        "hit_1ulp": 0.9406666666666667,
+        "hit_4ulp": 0.9586666666666667
+      }
+    },
+    "mxfp6_e3m2": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8768333333333334,
+        "hit_1ulp": 0.9976666666666667,
+        "hit_4ulp": 0.9991666666666666
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.986,
+        "hit_1ulp": 0.9996666666666667,
+        "hit_4ulp": 0.9996666666666667
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.986,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.5093333333333333,
+        "hit_1ulp": 0.5336666666666666,
+        "hit_4ulp": 0.5606666666666666
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8016666666666666,
+        "hit_1ulp": 0.9906666666666667,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.77,
+        "hit_1ulp": 0.9916666666666667,
+        "hit_4ulp": 0.9976666666666667
+      }
+    },
+    "mxfp6_e2m3": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8911666666666667,
+        "hit_1ulp": 0.9981666666666666,
+        "hit_4ulp": 0.9991666666666666
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.984,
+        "hit_1ulp": 0.999,
+        "hit_4ulp": 0.999
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9924,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7676666666666667,
+        "hit_1ulp": 0.793,
+        "hit_4ulp": 0.793
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.817,
+        "hit_1ulp": 0.9866666666666667,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7766666666666666,
+        "hit_1ulp": 0.9873333333333333,
+        "hit_4ulp": 0.9986666666666667
+      }
+    },
+    "mxfp4_e2m1": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8586666666666667,
+        "hit_1ulp": 0.9998333333333334,
+        "hit_4ulp": 1.0
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8536666666666667,
+        "hit_1ulp": 0.9933333333333333,
+        "hit_4ulp": 0.994
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9931,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.793,
+        "hit_1ulp": 0.8046666666666666,
+        "hit_4ulp": 0.8046666666666666
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8686666666666667,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.5606666666666666,
+        "hit_1ulp": 0.9993333333333333,
+        "hit_4ulp": 0.9993333333333333
+      }
+    },
+    "nvfp4_e2m1": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.843,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.998,
+        "hit_1ulp": 0.998,
+        "hit_4ulp": 0.998
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9924,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7926666666666666,
+        "hit_1ulp": 0.8066666666666666,
+        "hit_4ulp": 0.8066666666666666
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7616666666666667,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.508,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      }
+    },
+    "int8": {
+      "zeros": {
+        "kind": "int",
+        "n": 500,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "normals": {
+        "kind": "int",
+        "n": 6000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "real_qwen3_8b": {
+        "kind": "int",
+        "n": 10000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "cancel": {
+        "kind": "int",
+        "n": 3000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "swamping": {
+        "kind": "int",
+        "n": 3000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "ALL": {
+        "kind": "int",
+        "n": 22500,
+        "mismatch": 0,
+        "max_ae": 0
+      }
+    },
+    "uint8": {
+      "zeros": {
+        "kind": "int",
+        "n": 500,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "normals": {
+        "kind": "int",
+        "n": 6000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "real_qwen3_8b": {
+        "kind": "int",
+        "n": 10000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "cancel": {
+        "kind": "int",
+        "n": 3000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "swamping": {
+        "kind": "int",
+        "n": 3000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "ALL": {
+        "kind": "int",
+        "n": 22500,
+        "mismatch": 0,
+        "max_ae": 0
+      }
+    }
+  },
+  "dut": {
+    "tf32": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 3980,
+        "special_mismatch": 20,
+        "hit_0ulp": 0.9108040201005025,
+        "hit_1ulp": 0.9771356783919598,
+        "hit_4ulp": 0.9919597989949749
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9596666666666667,
+        "hit_1ulp": 0.974,
+        "hit_4ulp": 0.9766666666666667
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9771,
+        "hit_1ulp": 0.9979,
+        "hit_4ulp": 0.9992
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 2652,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9969834087481146,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7863333333333333,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      }
+    },
+    "fp16": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7651666666666667,
+        "hit_1ulp": 0.9468333333333333,
+        "hit_4ulp": 0.976
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7033333333333334,
+        "hit_1ulp": 0.8683333333333333,
+        "hit_4ulp": 0.9346666666666666
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9404,
+        "hit_1ulp": 0.9885,
+        "hit_4ulp": 0.9971
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7486666666666667,
+        "hit_1ulp": 0.7876666666666666,
+        "hit_4ulp": 0.796
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.732,
+        "hit_1ulp": 0.9673333333333334,
+        "hit_4ulp": 0.9986666666666667
+      }
+    },
+    "bf16": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 3688,
+        "special_mismatch": 66,
+        "hit_0ulp": 0.982646420824295,
+        "hit_1ulp": 0.9926789587852495,
+        "hit_4ulp": 0.9948481561822126
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9466666666666667,
+        "hit_1ulp": 0.979,
+        "hit_4ulp": 0.985
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9399,
+        "hit_1ulp": 0.9884,
+        "hit_4ulp": 0.9971
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 2676,
+        "special_mismatch": 27,
+        "hit_0ulp": 0.8707025411061285,
+        "hit_1ulp": 0.8740657698056801,
+        "hit_4ulp": 0.8740657698056801
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.73,
+        "hit_1ulp": 0.9683333333333334,
+        "hit_4ulp": 1.0
+      }
+    },
+    "mxfp8_e4m3": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8535,
+        "hit_1ulp": 0.9571666666666667,
+        "hit_4ulp": 0.982
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9986666666666667,
+        "hit_1ulp": 0.9996666666666667,
+        "hit_4ulp": 0.9996666666666667
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9895,
+        "hit_1ulp": 0.9986,
+        "hit_4ulp": 0.9997
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8643333333333333,
+        "hit_1ulp": 0.8643333333333333,
+        "hit_4ulp": 0.8683333333333333
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.97,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7063333333333334,
+        "hit_1ulp": 0.9256666666666666,
+        "hit_4ulp": 0.969
+      }
+    },
+    "mxfp8_e5m2": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.886,
+        "hit_1ulp": 0.9595,
+        "hit_4ulp": 0.974
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.819,
+        "hit_1ulp": 0.9396666666666667,
+        "hit_4ulp": 0.9776666666666667
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.995,
+        "hit_1ulp": 0.9991,
+        "hit_4ulp": 0.9999
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.747,
+        "hit_1ulp": 0.757,
+        "hit_4ulp": 0.761
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.8706666666666667,
+        "hit_1ulp": 0.9826666666666667,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.7466666666666667,
+        "hit_1ulp": 0.9226666666666666,
+        "hit_4ulp": 0.948
+      }
+    },
+    "mxfp6_e3m2": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9906666666666667,
+        "hit_1ulp": 0.9988333333333334,
+        "hit_4ulp": 0.9998333333333334
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9996666666666667,
+        "hit_1ulp": 0.9996666666666667,
+        "hit_4ulp": 0.9996666666666667
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9997,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 1.0,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.981,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.978,
+        "hit_1ulp": 0.9963333333333333,
+        "hit_4ulp": 0.999
+      }
+    },
+    "mxfp6_e2m3": {
+      "zeros": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "infinities": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "nans": {
+        "kind": "special",
+        "n": 500,
+        "pass_cnt": 500,
+        "pass_rate": 1.0
+      },
+      "normals": {
+        "kind": "numeric",
+        "n": 6000,
+        "n_fin": 6000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9941666666666666,
+        "hit_1ulp": 0.999,
+        "hit_4ulp": 0.9993333333333333
+      },
+      "subnormals": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.9996666666666667,
+        "hit_1ulp": 0.9996666666666667,
+        "hit_4ulp": 0.9996666666666667
+      },
+      "real_qwen3_8b": {
+        "kind": "numeric",
+        "n": 10000,
+        "n_fin": 10000,
+        "special_mismatch": 0,
+        "hit_0ulp": 1.0,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "cancel": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 1.0,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "swamping": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.985,
+        "hit_1ulp": 1.0,
+        "hit_4ulp": 1.0
+      },
+      "wide_scale": {
+        "kind": "numeric",
+        "n": 3000,
+        "n_fin": 3000,
+        "special_mismatch": 0,
+        "hit_0ulp": 0.969,
+        "hit_1ulp": 0.9976666666666667,
+        "hit_4ulp": 0.9996666666666667
+      }
+    },
+    "int8": {
+      "zeros": {
+        "kind": "int",
+        "n": 500,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "normals": {
+        "kind": "int",
+        "n": 6000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "real_qwen3_8b": {
+        "kind": "int",
+        "n": 10000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "cancel": {
+        "kind": "int",
+        "n": 3000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "swamping": {
+        "kind": "int",
+        "n": 3000,
+        "mismatch": 0,
+        "max_ae": 0
+      },
+      "ALL": {
+        "kind": "int",
+        "n": 22500,
+        "mismatch": 0,
+        "max_ae": 0
+      }
+    }
+  }
+}

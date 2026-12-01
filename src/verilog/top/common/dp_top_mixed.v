@@ -195,7 +195,6 @@ module dp_top_mixed #(
       end else if (EXT_QE != 0) begin : g_qe
         dp_group_qe #(
           .ARCHITECTURE_V19 (1),
-          .COMPACT_UNPACK   (OPTIMIZE_QE),
           .LOCAL_W          (LOCAL_W),
           .ANCHOR_W         (ANCHOR_W)
         ) u_group_unit (

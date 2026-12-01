@@ -34,49 +34,33 @@ module dp_lane_e #(
   // Stage valid pipeline tracking (S1..S3)
   wire [2:0] valid_q;
 
-  // ==== Stage 1: E8 Operand Unpacking and Register Capture ====
-  wire [`DP_E_LANES*`DP_MUL_LO-1:0] a_mantissa_d;
-  wire [`DP_E_LANES*`DP_MUL_LO-1:0] b_mantissa_d;
-  wire [           `DP_E_LANES-1:0] a_sign_d;
-  wire [           `DP_E_LANES-1:0] b_sign_d;
-
+  // ==== Stage 1: Dedicated E8 Unpack and Pre-Paired Sign/Shift Capture ====
   wire [`DP_E_LANES*`DP_MUL_LO-1:0] a_mantissa_s1_q;
   wire [`DP_E_LANES*`DP_MUL_LO-1:0] b_mantissa_s1_q;
-  wire [           `DP_E_LANES-1:0] a_sign_s1_q;
-  wire [           `DP_E_LANES-1:0] b_sign_s1_q;
+  wire [           `DP_E_LANES-1:0] r1_product_negative;
   wire [                       1:0] shift_s1_q;
 
-  dp_lane_unpack_e u_operand_unpack_a (
-    .in_data       (in_a),
-    .in_datatype   (in_datatype),
-    .in_e1         (in_e1_a),
-    .out_magnitude (a_mantissa_d),
-    .out_negative  (a_sign_d)
-  );
-
-  dp_lane_unpack_e u_operand_unpack_b (
-    .in_data       (in_b),
-    .in_datatype   (in_datatype),
-    .in_e1         (in_e1_b),
-    .out_magnitude (b_mantissa_d),
-    .out_negative  (b_sign_d)
+  dp_lane_unpack_e u_lane_unpack (
+    .clock                (clock),
+    .rst_n                (rst_n),
+    .in_valid             (in_valid),
+    .in_datatype          (in_datatype),
+    .in_a                 (in_a),
+    .in_b                 (in_b),
+    .in_e1_a              (in_e1_a),
+    .in_e1_b              (in_e1_b),
+    .in_e2_a              (in_e2_a),
+    .in_e2_b              (in_e2_b),
+    .out_a_magnitudes     (a_mantissa_s1_q),
+    .out_b_magnitudes     (b_mantissa_s1_q),
+    .out_product_negative (r1_product_negative),
+    .out_shift            (shift_s1_q)
   );
 
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s0_s1_valid (.clock(clock), .rst_n(rst_n), .in_d(in_valid), .out_q(valid_q[0]));
-  dp_lib_DFFE #(.WIDTH(`DP_E_LANES))
-  ff_s0_s1_a_sign_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(a_sign_d), .out_q(a_sign_s1_q));
-  dp_lib_DFFE #(.WIDTH(`DP_E_LANES))
-  ff_s0_s1_b_sign_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(b_sign_d), .out_q(b_sign_s1_q));
-  dp_lib_DFFE #(.WIDTH(`DP_E_LANES * `DP_MUL_LO))
-  ff_s0_s1_a_mantissa_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(a_mantissa_d), .out_q(a_mantissa_s1_q));
-  dp_lib_DFFE #(.WIDTH(`DP_E_LANES * `DP_MUL_LO))
-  ff_s0_s1_b_mantissa_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(b_mantissa_d), .out_q(b_mantissa_s1_q));
-  dp_lib_DFFE #(.WIDTH(2))
-  ff_s0_s1_shift_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d((in_datatype == `DP_DT_HIF4) ? ({1'b0, in_e2_a} + {1'b0, in_e2_b}) : 2'd2), .out_q(shift_s1_q));
 
   // ==== Stage 2: 4x4 Unsigned Multiplication and Signed Pair Reduction ====
-  wire [             `DP_E_LANES-1:0] product_negative;
   wire [`DP_E_LANES*(PRODUCT_W+1)-1:0] signed_products;
   wire [            PAIRS*PAIR_W-1:0] pairs_d;
 
@@ -101,9 +85,8 @@ module dp_lane_e #(
         .out_product (magnitude)
       );
 
-      assign product_negative[element_index] = a_sign_s1_q[element_index] ^ b_sign_s1_q[element_index];
       assign signed_products[element_index*(PRODUCT_W+1)+:PRODUCT_W+1] =
-        product_negative[element_index] ? -positive_product : positive_product;
+        r1_product_negative[element_index] ? -positive_product : positive_product;
     end
 
     for (element_index = 0; element_index < PAIRS; element_index = element_index + 1) begin : g_pair
@@ -128,7 +111,7 @@ module dp_lane_e #(
   dp_lib_DFFE #(.WIDTH(PAIRS * PAIR_W))
   ff_s1_s2_pairs_s2 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(pairs_d), .out_q(pairs_s2_q));
   dp_lib_DFFE #(.WIDTH(1))
-  ff_s1_s2_all_negative_s2 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(&product_negative), .out_q(all_negative_s2_q));
+  ff_s1_s2_all_negative_s2 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(&r1_product_negative), .out_q(all_negative_s2_q));
   dp_lib_DFFE #(.WIDTH(2))
   ff_s1_s2_shift_s2 (.clock(clock), .in_en(rst_n & valid_q[0]), .in_d(shift_s1_q), .out_q(shift_s2_q));
 

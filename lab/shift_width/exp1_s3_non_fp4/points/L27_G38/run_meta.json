@@ -1,0 +1,28 @@
+{
+  "schema": "dp_top_eval_v3",
+  "started_utc": "2026-12-01T10:12:51.218371+00:00",
+  "finished_utc": "2026-12-01T10:12:52.273016+00:00",
+  "command": [],
+  "rtl": {
+    "top": "dp_top",
+    "export_id": "DP_verilog_a5b053174a6f7d45",
+    "export_dir": "/home/songxy/workspace/DP-Puzzel/hw/rtl/DP_verilog_a5b053174a6f7d45",
+    "k_fp16": 16,
+    "local_w": 27,
+    "global_w": 38
+  },
+  "simulator": {
+    "name": "verilator",
+    "bin": "/opt/verilator/v5.050/bin/verilator",
+    "version": "Verilator 5.050 2026-07-01 rev v5.050",
+    "harness": "test/dp_top_eval/sim/dp_top_eval_main.cpp",
+    "rebuilt": true
+  },
+  "dataset": {
+    "dir": "/home/songxy/workspace/DP-Puzzel/test/testdata_arch/data/dataset_v1",
+    "version": "dataset_v1",
+    "seed": 20261201,
+    "max_cases": 0
+  },
+  "output_dir": "/home/songxy/workspace/DP-Puzzel/lab/shift_width/exp1_s3_non_fp4/points/L27_G38"
+}

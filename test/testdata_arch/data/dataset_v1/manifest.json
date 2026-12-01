@@ -1,0 +1,338 @@
+{
+  "version": "dataset_v1",
+  "seed": 20261201,
+  "qwen3_source": "/home/songxy/workspace/DP-Puzzel/test/testdata_arch/data/qwen3_8b_raw/qwen3_8b_bf16_pool.npz",
+  "categories": [
+    "zeros",
+    "infinities",
+    "nans",
+    "normals",
+    "subnormals",
+    "real_qwen3_8b",
+    "cancel",
+    "swamping",
+    "wide_scale"
+  ],
+  "formats": {
+    "tf32": {
+      "n_cases": 26500,
+      "k": 8,
+      "storage": "u32",
+      "block_size": 0,
+      "scale_fmt": null,
+      "out_dtype": "fp32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000
+      }
+    },
+    "fp16": {
+      "n_cases": 26500,
+      "k": 16,
+      "storage": "u16",
+      "block_size": 0,
+      "scale_fmt": null,
+      "out_dtype": "fp32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000
+      }
+    },
+    "bf16": {
+      "n_cases": 26500,
+      "k": 16,
+      "storage": "u16",
+      "block_size": 0,
+      "scale_fmt": null,
+      "out_dtype": "fp32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000
+      }
+    },
+    "mxfp8_e4m3": {
+      "n_cases": 29500,
+      "k": 32,
+      "storage": "u8",
+      "block_size": 32,
+      "scale_fmt": "ue8m0",
+      "out_dtype": "fp32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin",
+        "a_scale.bin",
+        "b_scale.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000,
+        "wide_scale": 3000
+      }
+    },
+    "mxfp8_e5m2": {
+      "n_cases": 29500,
+      "k": 32,
+      "storage": "u8",
+      "block_size": 32,
+      "scale_fmt": "ue8m0",
+      "out_dtype": "fp32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin",
+        "a_scale.bin",
+        "b_scale.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000,
+        "wide_scale": 3000
+      }
+    },
+    "mxfp6_e3m2": {
+      "n_cases": 29500,
+      "k": 32,
+      "storage": "u8_high6",
+      "block_size": 32,
+      "scale_fmt": "ue8m0",
+      "out_dtype": "fp32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin",
+        "a_scale.bin",
+        "b_scale.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000,
+        "wide_scale": 3000
+      }
+    },
+    "mxfp6_e2m3": {
+      "n_cases": 29500,
+      "k": 32,
+      "storage": "u8_high6",
+      "block_size": 32,
+      "scale_fmt": "ue8m0",
+      "out_dtype": "fp32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin",
+        "a_scale.bin",
+        "b_scale.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000,
+        "wide_scale": 3000
+      }
+    },
+    "mxfp4_e2m1": {
+      "n_cases": 29500,
+      "k": 64,
+      "storage": "u4x2",
+      "block_size": 32,
+      "scale_fmt": "ue8m0",
+      "out_dtype": "fp32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin",
+        "a_scale.bin",
+        "b_scale.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000,
+        "wide_scale": 3000
+      }
+    },
+    "nvfp4_e2m1": {
+      "n_cases": 29500,
+      "k": 64,
+      "storage": "u4x2",
+      "block_size": 16,
+      "scale_fmt": "ue4m3",
+      "out_dtype": "fp32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin",
+        "a_scale.bin",
+        "b_scale.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000,
+        "wide_scale": 3000
+      }
+    },
+    "hif4": {
+      "n_cases": 29500,
+      "k": 64,
+      "storage": "u4x2",
+      "block_size": 64,
+      "scale_fmt": "hif4_e6m2",
+      "out_dtype": "fp32",
+      "nv_b200": false,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin",
+        "a_scale.bin",
+        "b_scale.bin",
+        "a_e1.bin",
+        "b_e1.bin",
+        "a_e2.bin",
+        "b_e2.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "infinities": 500,
+        "nans": 500,
+        "normals": 6000,
+        "subnormals": 3000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000,
+        "wide_scale": 3000
+      }
+    },
+    "int8": {
+      "n_cases": 22500,
+      "k": 32,
+      "storage": "i8",
+      "block_size": 0,
+      "scale_fmt": null,
+      "out_dtype": "int32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "normals": 6000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000
+      }
+    },
+    "uint8": {
+      "n_cases": 22500,
+      "k": 32,
+      "storage": "u8",
+      "block_size": 0,
+      "scale_fmt": null,
+      "out_dtype": "int32",
+      "nv_b200": true,
+      "files": [
+        "a_data.bin",
+        "b_data.bin",
+        "c_init.bin",
+        "category_id.bin"
+      ],
+      "category_counts": {
+        "zeros": 500,
+        "normals": 6000,
+        "real_qwen3_8b": 10000,
+        "cancel": 3000,
+        "swamping": 3000
+      }
+    }
+  },
+  "total_cases": 331000
+}

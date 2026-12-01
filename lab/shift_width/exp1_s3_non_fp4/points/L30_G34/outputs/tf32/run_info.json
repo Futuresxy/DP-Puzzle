@@ -1,0 +1,22 @@
+{
+  "format": "tf32",
+  "n_cases": 26500,
+  "total_dataset_cases": 26500,
+  "cycles": 26508,
+  "accepted": 26500,
+  "received": 26500,
+  "latency": 8,
+  "ii": 1,
+  "protocol_pass": true,
+  "elapsed_sec": 0.109693,
+  "cases_per_sec": 241583,
+  "dt_code": 0,
+  "scale_type": "NONE",
+  "out_dtype": "fp32",
+  "k_elems": 8,
+  "conversion": "u32[8] passthrough (low 13 bits masked to 0)",
+  "input_dir": "/home/songxy/workspace/DP-Puzzel/test/testdata_arch/data/dataset_v1/tf32",
+  "output_file": "/home/songxy/workspace/DP-Puzzel/lab/shift_width/exp1_s3_non_fp4/points/L30_G34/outputs/tf32/dut_out.bin",
+  "output_sha256": "2e2b984f5aabe2fe1adb7718caef7867ed4cab69b8735ed0e5408fd7c8a98b0b",
+  "dataset_total_cases": 26500
+}

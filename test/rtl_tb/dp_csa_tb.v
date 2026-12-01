@@ -15,6 +15,8 @@ module dp_csa_tb;
   integer seed;
   dp_final_csa_sum #(.N(N), .W(W)) dut (
     .in_values(values),
+    .in_c_override_en(1'b0),
+    .in_c_override({SUM_W{1'b0}}),
     .out_sum(result)
   );
   initial begin

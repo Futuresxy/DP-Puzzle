@@ -11,7 +11,8 @@ module dp_global_align #(
   parameter integer N                    = 5,
   parameter integer MAG_W                = 39,
   parameter integer ANCHOR_W             = 10,
-  parameter integer Z_W                  = $clog2(MAG_W + 1)
+  parameter integer Z_W                  = $clog2(MAG_W + 1),
+  parameter integer INT_GLOBAL_F         = (MAG_W >= `DP_FP32_W) ? (MAG_W - `DP_FP32_W) : 0
 ) (
   input  wire                        in_integer,
   input  wire                        in_enable,
@@ -21,6 +22,7 @@ module dp_global_align #(
   input  wire [           N*Z_W-1:0] in_z,
   input  wire [               N-1:0] in_negative,
   input  wire [N*`DP_SPECIAL_W-1:0]  in_special,
+  input  wire [     `DP_FP32_W-1:0]  in_c_int,
   output wire [     N*(MAG_W+1)-1:0] out_leaves,
   output wire signed [ ANCHOR_W-1:0] out_anchor,
   output wire                        out_negative_zero,
@@ -105,8 +107,30 @@ module dp_global_align #(
         .out_magnitude (shifted)
       );
 
-      assign out_leaves[source_index*(MAG_W+1)+:MAG_W+1] =
-        in_negative[source_index] ? -$signed({1'b0, result_magnitude}) : $signed({1'b0, result_magnitude});
+      if (source_index == (N - 1)) begin : g_c_leaf
+        localparam integer LEAF_W = MAG_W + 1;
+        wire signed [LEAF_W-1:0] c_int_leaf;
+        if (INT_GLOBAL_F > 0) begin : g_c_int_shifted
+          assign c_int_leaf = {
+            {(LEAF_W - `DP_FP32_W - INT_GLOBAL_F){in_c_int[`DP_FP32_W-1]}},
+            in_c_int,
+            {INT_GLOBAL_F{1'b0}}
+          };
+        end else if (LEAF_W > `DP_FP32_W) begin : g_c_int_sext
+          assign c_int_leaf = {
+            {(LEAF_W - `DP_FP32_W){in_c_int[`DP_FP32_W-1]}},
+            in_c_int
+          };
+        end else begin : g_c_int_exact
+          assign c_int_leaf = in_c_int[LEAF_W-1:0];
+        end
+        assign out_leaves[source_index*LEAF_W+:LEAF_W] = in_integer ?
+          c_int_leaf :
+          (in_negative[source_index] ? -$signed({1'b0, result_magnitude}) : $signed({1'b0, result_magnitude}));
+      end else begin : g_group_leaf
+        assign out_leaves[source_index*(MAG_W+1)+:MAG_W+1] =
+          in_negative[source_index] ? -$signed({1'b0, result_magnitude}) : $signed({1'b0, result_magnitude});
+      end
       assign negative_zero[source_index] = in_negative[source_index] & (result_magnitude == 0);
     end
   endgenerate

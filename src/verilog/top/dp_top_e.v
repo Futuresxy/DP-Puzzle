@@ -238,6 +238,7 @@ module dp_top_e #(
     .in_z              (source_z),
     .in_negative       (source_negative),
     .in_special        (source_special),
+    .in_c_int          ({`DP_FP32_W{1'b0}}),
     .out_leaves        (leaves_d),
     .out_anchor        (common_d),
     .out_negative_zero (negative_zero_d),

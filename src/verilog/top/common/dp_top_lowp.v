@@ -126,7 +126,6 @@ module dp_top_lowp #(
       if (QE_FRONTEND != 0) begin : g_qe
         dp_group_qe #(
           .ARCHITECTURE_V19 (1),
-          .COMPACT_UNPACK   (1),
           .LOCAL_W          (LOCAL_W),
           .ANCHOR_W         (ANCHOR_W)
         ) u_group_unit (
@@ -298,6 +297,7 @@ module dp_top_lowp #(
     .in_z              (source_z),
     .in_negative       (source_negative),
     .in_special        (source_special),
+    .in_c_int          ({`DP_FP32_W{1'b0}}),
     .out_leaves        (leaves_d),
     .out_anchor        (common_d),
     .out_negative_zero (negative_zero_d),
@@ -330,8 +330,10 @@ module dp_top_lowp #(
         .N (SOURCE_COUNT),
         .W (GLOBAL_W)
       ) u_final_sop_compress (
-        .in_values (r6_leaves),
-        .out_sum   (sum_d)
+        .in_values        (r6_leaves),
+        .in_c_override_en (1'b0),
+        .in_c_override    ({SUM_W{1'b0}}),
+        .out_sum          (sum_d)
       );
     end else begin : g_legacy_sum
       dp_sum_tree #(

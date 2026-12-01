@@ -1,0 +1,22 @@
+{
+  "format": "int8",
+  "n_cases": 22500,
+  "total_dataset_cases": 22500,
+  "cycles": 22508,
+  "accepted": 22500,
+  "received": 22500,
+  "latency": 8,
+  "ii": 1,
+  "protocol_pass": true,
+  "elapsed_sec": 0.0963669,
+  "cases_per_sec": 233483,
+  "dt_code": 10,
+  "scale_type": "NONE",
+  "out_dtype": "int32",
+  "k_elems": 32,
+  "conversion": "i8[32] passthrough; c_datatype=INT32",
+  "input_dir": "/home/songxy/workspace/DP-Puzzel/test/testdata_arch/data/dataset_v1/int8",
+  "output_file": "/home/songxy/workspace/DP-Puzzel/lab/shift_width/exp1_s3_non_fp4/points/L29_G33/outputs/int8/dut_out.bin",
+  "output_sha256": "ca7df2651490c9d1218f4884f417dba06feeaf147060977dd0516b289f4a1402",
+  "dataset_total_cases": 22500
+}

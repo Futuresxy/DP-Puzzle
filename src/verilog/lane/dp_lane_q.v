@@ -38,7 +38,6 @@ module dp_lane_q #(
   wire                      r1_valid;
   wire                      r2_valid;
   wire                      r3_valid;
-  wire [`DP_SPECIAL_W-1:0]  special_d;
   wire [`DP_SPECIAL_W-1:0]  r1_special;
   wire [`DP_SPECIAL_W-1:0]  r2_special;
   wire [`DP_SPECIAL_W-1:0]  r3_special;
@@ -52,97 +51,33 @@ module dp_lane_q #(
                      (in_datatype >= `DP_DT_MX8_E4M3) &
                      (in_datatype <= `DP_DT_MX6_E2M3);
 
-  // ==== Stage 1: Q4 Operand Decode and Special-Value Pairing ====
-  wire [`DP_EIGHTH_W-1:0] r1_a_magnitude [0:`DP_Q_LANES-1];
-  wire [`DP_EIGHTH_W-1:0] r1_b_magnitude [0:`DP_Q_LANES-1];
-  wire [ `DP_Q_EXP_W-1:0] r1_a_exponent  [0:`DP_Q_LANES-1];
-  wire [ `DP_Q_EXP_W-1:0] r1_b_exponent  [0:`DP_Q_LANES-1];
-  wire                    r1_negative    [0:`DP_Q_LANES-1];
-  wire [ `DP_Q_LANES-1:0] r1_product_active;
-  wire [ `DP_Q_LANES-1:0] product_negative_d;
-  wire [ `DP_Q_LANES-1:0] nan_sources;
-  wire [ `DP_Q_LANES-1:0] invalid_sources;
-  wire [ `DP_Q_LANES-1:0] positive_inf_sources;
-  wire [ `DP_Q_LANES-1:0] negative_inf_sources;
+  // ==== Stage 1: Dedicated Q4 Unpack and Pre-Paired Special/Sign Capture ====
+  wire [`DP_Q_LANES*`DP_MUL_LO-1:0]  r1_a_magnitudes;
+  wire [`DP_Q_LANES*`DP_MUL_LO-1:0]  r1_b_magnitudes;
+  wire [`DP_Q_LANES*`DP_Q_EXP_W-1:0] r1_a_exponents;
+  wire [`DP_Q_LANES*`DP_Q_EXP_W-1:0] r1_b_exponents;
+  wire [            `DP_Q_LANES-1:0] r1_negative;
+  wire [            `DP_Q_LANES-1:0] r1_product_active;
 
-  genvar element_index;
-  generate
-    for (element_index = 0; element_index < `DP_Q_LANES; element_index = element_index + 1) begin : g_s1_element
-      wire [   `DP_EIGHTH_W-1:0] a_magnitude_d;
-      wire [   `DP_EIGHTH_W-1:0] b_magnitude_d;
-      wire [    `DP_Q_EXP_W-1:0] a_exponent_d;
-      wire [    `DP_Q_EXP_W-1:0] b_exponent_d;
-      wire                       a_negative;
-      wire                       b_negative;
-      wire [`DP_NUM_CLASS_W-1:0] a_class;
-      wire [`DP_NUM_CLASS_W-1:0] b_class;
-      wire                       a_signaling;
-      wire                       b_signaling;
-      wire                       pair_nan;
-      wire                       pair_inf;
-      wire                       pair_zero;
-      wire                       pair_infinity;
-
-      dp_operand_unpack_q #(
-        .INDEX (element_index)
-      ) u_operand_a (
-        .in_data       (in_a),
-        .in_datatype   (in_datatype),
-        .out_magnitude (a_magnitude_d),
-        .out_exponent  (a_exponent_d),
-        .out_negative  (a_negative),
-        .out_class     (a_class),
-        .out_signaling (a_signaling)
-      );
-
-      dp_operand_unpack_q #(
-        .INDEX (element_index)
-      ) u_operand_b (
-        .in_data       (in_b),
-        .in_datatype   (in_datatype),
-        .out_magnitude (b_magnitude_d),
-        .out_exponent  (b_exponent_d),
-        .out_negative  (b_negative),
-        .out_class     (b_class),
-        .out_signaling (b_signaling)
-      );
-
-      assign pair_nan                            = (a_class == `DP_CLASS_NAN)  | (b_class == `DP_CLASS_NAN);
-      assign pair_inf                            = (a_class == `DP_CLASS_INF)  | (b_class == `DP_CLASS_INF);
-      assign pair_zero                           = (a_class == `DP_CLASS_ZERO) | (b_class == `DP_CLASS_ZERO);
-      assign pair_infinity                       = pair_inf & ~pair_zero & ~pair_nan;
-      assign product_negative_d[element_index]   = a_negative ^ b_negative;
-      assign nan_sources[element_index]          = pair_nan;
-      assign invalid_sources[element_index]      = a_signaling | b_signaling | (pair_inf & pair_zero);
-      assign positive_inf_sources[element_index] = pair_infinity & ~product_negative_d[element_index];
-      assign negative_inf_sources[element_index] = pair_infinity & product_negative_d[element_index];
-
-      dp_lib_DFFE #(.WIDTH(`DP_EIGHTH_W))
-      ff_s0_s1_a_magnitude (.clock(clock), .in_en(rst_n & q_request), .in_d(a_magnitude_d), .out_q(r1_a_magnitude[element_index]));
-      dp_lib_DFFE #(.WIDTH(`DP_EIGHTH_W))
-      ff_s0_s1_b_magnitude (.clock(clock), .in_en(rst_n & q_request), .in_d(b_magnitude_d), .out_q(r1_b_magnitude[element_index]));
-      dp_lib_DFFE #(.WIDTH(`DP_Q_EXP_W))
-      ff_s0_s1_a_exponent (.clock(clock), .in_en(rst_n & q_request), .in_d(a_exponent_d), .out_q(r1_a_exponent[element_index]));
-      dp_lib_DFFE #(.WIDTH(`DP_Q_EXP_W))
-      ff_s0_s1_b_exponent (.clock(clock), .in_en(rst_n & q_request), .in_d(b_exponent_d), .out_q(r1_b_exponent[element_index]));
-      dp_lib_DFFE #(.WIDTH(1))
-      ff_s0_s1_negative (.clock(clock), .in_en(rst_n & q_request), .in_d(product_negative_d[element_index]), .out_q(r1_negative[element_index]));
-      dp_lib_DFFE #(.WIDTH(1))
-      ff_s0_s1_active (.clock(clock), .in_en(rst_n & q_request), .in_d((a_class == `DP_CLASS_FINITE) & (b_class == `DP_CLASS_FINITE)), .out_q(r1_product_active[element_index]));
-    end
-  endgenerate
-
-  assign special_d[`DP_SP_NAN]     = |nan_sources;
-  assign special_d[`DP_SP_INVALID] = (|invalid_sources) | ((|positive_inf_sources) & (|negative_inf_sources));
-  assign special_d[`DP_SP_POS_INF] = |positive_inf_sources;
-  assign special_d[`DP_SP_NEG_INF] = |negative_inf_sources;
+  dp_lane_unpack_q u_lane_unpack (
+    .clock                (clock),
+    .rst_n                (rst_n),
+    .in_valid             (q_request),
+    .in_datatype          (in_datatype),
+    .in_a                 (in_a),
+    .in_b                 (in_b),
+    .out_a_magnitudes     (r1_a_magnitudes),
+    .out_b_magnitudes     (r1_b_magnitudes),
+    .out_a_exponents      (r1_a_exponents),
+    .out_b_exponents      (r1_b_exponents),
+    .out_product_negative (r1_negative),
+    .out_product_active   (r1_product_active),
+    .out_special          (r1_special),
+    .out_all_negative     (r1_all_negative)
+  );
 
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s0_s1_valid (.clock(clock), .rst_n(rst_n), .in_d(q_request), .out_q(r1_valid));
-  dp_lib_DFFE #(.WIDTH(`DP_SPECIAL_W))
-  ff_s0_s1_special (.clock(clock), .in_en(rst_n & q_request), .in_d(special_d), .out_q(r1_special));
-  dp_lib_DFFE #(.WIDTH(1))
-  ff_s0_s1_all_negative (.clock(clock), .in_en(rst_n & q_request), .in_d(&product_negative_d), .out_q(r1_all_negative));
 
   // ==== Stage 2: 4x4 Unsigned Multiplication and Group MAX ====
   wire [                       PRODUCT_W-1:0] r2_product  [0:`DP_Q_LANES-1];
@@ -152,6 +87,7 @@ module dp_lane_q #(
   wire [`DP_Q_LANES*(EXPONENT_W+1)-1:0]       product_max_values;
   wire signed [                 EXPONENT_W:0] exponent_max;
 
+  genvar element_index;
   generate
     for (element_index = 0; element_index < `DP_Q_LANES; element_index = element_index + 1) begin : g_s2_element
       wire [ PRODUCT_W-1:0] product_d;
@@ -161,12 +97,13 @@ module dp_lane_q #(
         .A_W (`DP_EIGHTH_W),
         .B_W (`DP_EIGHTH_W)
       ) u_product (
-        .in_a        (r1_a_magnitude[element_index]),
-        .in_b        (r1_b_magnitude[element_index]),
+        .in_a        (r1_a_magnitudes[element_index*`DP_MUL_LO+:`DP_MUL_LO]),
+        .in_b        (r1_b_magnitudes[element_index*`DP_MUL_LO+:`DP_MUL_LO]),
         .out_product (product_d)
       );
 
-      assign exponent_d = {1'b0, r1_a_exponent[element_index]} + {1'b0, r1_b_exponent[element_index]};
+      assign exponent_d = {1'b0, r1_a_exponents[element_index*`DP_Q_EXP_W+:`DP_Q_EXP_W]} +
+                          {1'b0, r1_b_exponents[element_index*`DP_Q_EXP_W+:`DP_Q_EXP_W]};
       assign product_max_values[element_index*(EXPONENT_W+1)+:EXPONENT_W+1] = {1'b0, exponent_d};
 
       dp_lib_DFFE #(.WIDTH(PRODUCT_W))

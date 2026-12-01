@@ -92,3 +92,5 @@ htmlcov/
 /hw/power/activity/generated/
 /hw/power/workloads/raw/
 /ratio_dse/workloads/raw/
+
+/lab/shift_width/figures/.mplcache

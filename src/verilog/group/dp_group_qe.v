@@ -12,7 +12,6 @@
 // HiF4 v1.9 / legacy | 1 | 12/10 | P-7 / P-5
 module dp_group_qe #(
   parameter integer ARCHITECTURE_V19 = 0, // 1 enables v1.9 E fixed-coord, S3 A_raw, and S5 compare_exp
-  parameter integer COMPACT_UNPACK   = 0, // 1 selects pre-paired dp_lane_unpack_qe in child lanes
   parameter integer LOCAL_W          = `DP_DEFAULT_LOCAL_W,
   parameter integer LANE_SOP_W       = LOCAL_W + 1 + $clog2(`DP_Q_LANES),
   parameter integer GROUP_W          = LANE_SOP_W + $clog2(`DP_LANES),
@@ -76,7 +75,6 @@ module dp_group_qe #(
 
       dp_lane_qe #(
         .ARCHITECTURE_V19 (ARCHITECTURE_V19),
-        .COMPACT_UNPACK   (COMPACT_UNPACK),
         .LOCAL_W          (LOCAL_W)
       ) u_lane (
         .clock                (clock),

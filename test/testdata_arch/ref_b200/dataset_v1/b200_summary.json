@@ -1,0 +1,68 @@
+{
+  "formats": {
+    "tf32": {
+      "n_cases": 26500,
+      "nan_count": 838,
+      "inf_count": 2428,
+      "finite_count": 23234
+    },
+    "fp16": {
+      "n_cases": 26500,
+      "nan_count": 851,
+      "inf_count": 149,
+      "finite_count": 25500
+    },
+    "bf16": {
+      "n_cases": 26500,
+      "nan_count": 845,
+      "inf_count": 2584,
+      "finite_count": 23071
+    },
+    "mxfp8_e4m3": {
+      "n_cases": 29500,
+      "nan_count": 500,
+      "inf_count": 478,
+      "finite_count": 28522
+    },
+    "mxfp8_e5m2": {
+      "n_cases": 29500,
+      "nan_count": 839,
+      "inf_count": 161,
+      "finite_count": 28500
+    },
+    "mxfp6_e3m2": {
+      "n_cases": 29500,
+      "nan_count": 500,
+      "inf_count": 487,
+      "finite_count": 28513
+    },
+    "mxfp6_e2m3": {
+      "n_cases": 29500,
+      "nan_count": 500,
+      "inf_count": 481,
+      "finite_count": 28519
+    },
+    "mxfp4_e2m1": {
+      "n_cases": 29500,
+      "nan_count": 500,
+      "inf_count": 492,
+      "finite_count": 28508
+    },
+    "nvfp4_e2m1": {
+      "n_cases": 29500,
+      "nan_count": 500,
+      "inf_count": 125,
+      "finite_count": 28875
+    },
+    "int8": {
+      "n_cases": 22500,
+      "min": -536584094,
+      "max": 536691989
+    },
+    "uint8": {
+      "n_cases": 22500,
+      "min": -536270505,
+      "max": 537391854
+    }
+  }
+}

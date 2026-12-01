@@ -1,0 +1,22 @@
+{
+  "format": "mxfp6_e3m2",
+  "n_cases": 29500,
+  "total_dataset_cases": 29500,
+  "cycles": 29508,
+  "accepted": 29500,
+  "received": 29500,
+  "latency": 8,
+  "ii": 1,
+  "protocol_pass": true,
+  "elapsed_sec": 0.130183,
+  "cases_per_sec": 226604,
+  "dt_code": 5,
+  "scale_type": "E8M0",
+  "out_dtype": "fp32",
+  "k_elems": 32,
+  "conversion": "u8_high6 [7:2] passthrough (low 2b masked to 0); 1B UE8M0 scale -> [s,s,s,s]",
+  "input_dir": "/home/songxy/workspace/DP-Puzzel/test/testdata_arch/data/dataset_v1/mxfp6_e3m2",
+  "output_file": "/home/songxy/workspace/DP-Puzzel/lab/shift_width/exp2_s6_fp4/points/L27_G34/outputs/mxfp6_e3m2/dut_out.bin",
+  "output_sha256": "9fa1bcf40cb2d94ad43ba9df0b57db31a4d64940a5851c48436617042334cbc5",
+  "dataset_total_cases": 29500
+}

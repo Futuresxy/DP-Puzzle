@@ -26,12 +26,10 @@ src/verilog/arithmetic/dp_sum_tree.v
 src/verilog/lane/dp_lane_align.v
 src/verilog/top/common/dp_global_align.v
 src/verilog/unpack/dp_c_unpack.v
-src/verilog/unpack/dp_unpack_atom.v
-src/verilog/unpack/dp_lane_operand_unpack.v
+src/verilog/unpack/dp_decode_q_byte.v
+src/verilog/unpack/dp_decode_e_nibble.v
+src/verilog/unpack/dp_decode_th_int.v
 src/verilog/unpack/dp_lane_unpack.v
-src/verilog/unpack/dp_operand_unpack.v
-src/verilog/unpack/dp_operand_unpack_qe.v
-src/verilog/unpack/dp_lane_unpack_qe.v
 src/verilog/unpack/dp_scale_unpack.v
 src/verilog/lane/dp_qe_product_bank.v
 src/verilog/lane/dp_lane_qe.v

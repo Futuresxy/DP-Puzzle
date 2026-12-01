@@ -19,7 +19,6 @@
 // HiF4 legacy / v1.9 | 1 | 7/9| P-3 / P-5
 module dp_lane_qe #(
   parameter integer ARCHITECTURE_V19 = 0,                            // 1 enables v1.9 E fixed-coordinate bypass
-  parameter integer COMPACT_UNPACK   = 0,                            // 1 selects pre-paired dp_lane_unpack_qe
   parameter integer LOCAL_W          = `DP_DEFAULT_LOCAL_W,          // S3 unsigned alignment window width
   parameter integer LEAF_W           = LOCAL_W + 1,                  // S3 two's-complement leaf width
   parameter integer LANE_SOP_W       = LEAF_W + $clog2(`DP_Q_LANES)  // S4 4-input tree sum width
@@ -77,72 +76,40 @@ module dp_lane_qe #(
   assign r1_is_hif4 = (r1_datatype == `DP_DT_HIF4);
   assign r2_is_hif4 = (r2_datatype == `DP_DT_HIF4);
 
-  // ==== Stage 1: Compact QE Unpack and Special-Value Pairing ====
+  // ==== Stage 1: Unified QE Unpack and Pre-Paired Special/Sign Capture ====
   wire [`DP_UNPACK_MANT_W-1:0] unpack_mantissa_mul_a_mantissas;
   wire [`DP_UNPACK_MANT_W-1:0] unpack_mantissa_mul_b_mantissas;
   wire [ `DP_UNPACK_EXP_W-1:0] unpack_exponent_add_a_exponents;
   wire [ `DP_UNPACK_EXP_W-1:0] unpack_exponent_add_b_exponents;
-  wire [`DP_UNPACK_SIGN_W-1:0] unpack_lane_a_signs;
-  wire [`DP_UNPACK_SIGN_W-1:0] unpack_lane_b_signs;
-  wire [      `DP_E_LANES-1:0] product_negative_d;
-  wire [      `DP_E_LANES-1:0] product_active_d;
-  wire [    `DP_SPECIAL_W-1:0] lane_special_flags_d;
-  wire                         all_products_negative_d;
+  wire [      `DP_E_LANES-1:0] r1_product_negative;
+  wire [      `DP_E_LANES-1:0] r1_product_active;
+  wire [    `DP_SPECIAL_W-1:0] r1_special_flags;
+  wire                         r1_all_products_negative;
 
-  generate
-    if (COMPACT_UNPACK != 0) begin : g_compact_unpack
-      dp_lane_unpack_qe u_lane_unpack (
-        .clock                  (clock),
-        .rst_n                  (rst_n),
-        .in_valid               (in_valid),
-        .in_datatype            (in_datatype),
-        .in_registered_datatype (r1_datatype),
-        .in_a                   (in_a),
-        .in_b                   (in_b),
-        .in_e1_a                (in_e1_a),
-        .in_e1_b                (in_e1_b),
-        .in_e2_a                (in_e2_a),
-        .in_e2_b                (in_e2_b),
-        .out_a_mantissas        (unpack_mantissa_mul_a_mantissas),
-        .out_b_mantissas        (unpack_mantissa_mul_b_mantissas),
-        .out_a_exponents        (unpack_exponent_add_a_exponents),
-        .out_b_exponents        (unpack_exponent_add_b_exponents),
-        .out_product_negative   (product_negative_d),
-        .out_product_active     (product_active_d),
-        .out_special            (lane_special_flags_d),
-        .out_all_negative       (all_products_negative_d)
-      );
-      assign unpack_lane_a_signs = {`DP_UNPACK_SIGN_W{1'b0}};
-      assign unpack_lane_b_signs = {`DP_UNPACK_SIGN_W{1'b0}};
-    end else begin : g_reference_unpack
-      dp_lane_unpack #(
-        .QE_ONLY          (1),
-        .PRECISION_GATING (1)
-      ) u_lane_unpack (
-        .clock                  (clock),
-        .rst_n                  (rst_n),
-        .in_valid               (in_valid),
-        .in_datatype            (in_datatype),
-        .in_registered_datatype (r1_datatype),
-        .in_a                   (in_a),
-        .in_b                   (in_b),
-        .in_e1_a                (in_e1_a),
-        .in_e1_b                (in_e1_b),
-        .in_e2_a                (in_e2_a),
-        .in_e2_b                (in_e2_b),
-        .out_a_mantissas        (unpack_mantissa_mul_a_mantissas),
-        .out_b_mantissas        (unpack_mantissa_mul_b_mantissas),
-        .out_a_exponents        (unpack_exponent_add_a_exponents),
-        .out_b_exponents        (unpack_exponent_add_b_exponents),
-        .out_a_signs            (unpack_lane_a_signs),
-        .out_b_signs            (unpack_lane_b_signs),
-        .out_product_negative   (product_negative_d),
-        .out_product_active     (product_active_d),
-        .out_special            (lane_special_flags_d),
-        .out_all_negative       (all_products_negative_d)
-      );
-    end
-  endgenerate
+  dp_lane_unpack #(
+    .QE_ONLY          (1),
+    .PRECISION_GATING (1)
+  ) u_lane_unpack (
+    .clock                (clock),
+    .rst_n                (rst_n),
+    .in_valid             (in_valid),
+    .in_s0_datatype       (in_datatype),
+    .in_s1_datatype       (r1_datatype),
+    .in_a                 (in_a),
+    .in_b                 (in_b),
+    .in_e1_a              (in_e1_a),
+    .in_e1_b              (in_e1_b),
+    .in_e2_a              (in_e2_a),
+    .in_e2_b              (in_e2_b),
+    .out_a_mantissas      (unpack_mantissa_mul_a_mantissas),
+    .out_b_mantissas      (unpack_mantissa_mul_b_mantissas),
+    .out_a_exponents      (unpack_exponent_add_a_exponents),
+    .out_b_exponents      (unpack_exponent_add_b_exponents),
+    .out_product_negative (r1_product_negative),
+    .out_product_active   (r1_product_active),
+    .out_special          (r1_special_flags),
+    .out_all_negative     (r1_all_products_negative)
+  );
 
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s0_s1_valid (.clock(clock), .rst_n(rst_n), .in_d(in_valid), .out_q(r1_valid));
@@ -180,7 +147,7 @@ module dp_lane_qe #(
   // v1.9 excludes E formats from cross-lane MAX; HiF4 e2 sum travels in a narrow 2b sideband
   assign exponent_candidates_active = ((ARCHITECTURE_V19 != 0) & (r1_datatype >= `DP_DT_MXFP4)) ?
                                       {`DP_E_LANES{1'b0}} :
-                                      product_active_d;
+                                      r1_product_active;
 
   dp_max_tree #(
     .N (`DP_E_LANES),
@@ -230,17 +197,17 @@ module dp_lane_qe #(
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s1_s2_valid (.clock(clock), .rst_n(rst_n), .in_d(r1_valid), .out_q(r2_valid));
   dp_lib_DFFE #(.WIDTH(`DP_E_LANES))
-  ff_s1_s2_negative (.clock(clock), .in_en(rst_n & r1_valid), .in_d(product_negative_d), .out_q(r2_product_negative));
+  ff_s1_s2_negative (.clock(clock), .in_en(rst_n & r1_valid), .in_d(r1_product_negative), .out_q(r2_product_negative));
   dp_lib_DFFE #(.WIDTH(`DP_E_LANES))
-  ff_s1_s2_active (.clock(clock), .in_en(rst_n & r1_valid), .in_d(product_active_d), .out_q(r2_product_active));
+  ff_s1_s2_active (.clock(clock), .in_en(rst_n & r1_valid), .in_d(r1_product_active), .out_q(r2_product_active));
   dp_lib_DFFE #(.WIDTH(`DP_Q_EXP_W + 1))
   ff_s1_s2_anchor_s2 (.clock(clock), .in_en(rst_n & r1_valid), .in_d(in_group_max), .out_q(r2_group_anchor));
   dp_lib_DFFE #(.WIDTH(`DP_TYPE_W))
   ff_s1_s2_type_s2 (.clock(clock), .in_en(rst_n & r1_valid), .in_d(r1_datatype), .out_q(r2_datatype));
   dp_lib_DFFE #(.WIDTH(`DP_SPECIAL_W))
-  ff_s1_s2_special_s2 (.clock(clock), .in_en(rst_n & r1_valid), .in_d(lane_special_flags_d), .out_q(r2_special_flags));
+  ff_s1_s2_special_s2 (.clock(clock), .in_en(rst_n & r1_valid), .in_d(r1_special_flags), .out_q(r2_special_flags));
   dp_lib_DFFE #(.WIDTH(1))
-  ff_s1_s2_all_negative_s2 (.clock(clock), .in_en(rst_n & r1_valid), .in_d(all_products_negative_d), .out_q(r2_all_products_negative));
+  ff_s1_s2_all_negative_s2 (.clock(clock), .in_en(rst_n & r1_valid), .in_d(r1_all_products_negative), .out_q(r2_all_products_negative));
 
   // ==== Stage 3: Local Alignment and Signed Leaf Generation ====
   wire [`DP_Q_LANES*LEAF_W-1:0] aligned_leaves_d;

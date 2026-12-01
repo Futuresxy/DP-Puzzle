@@ -1,0 +1,14 @@
+=== tcgen05 MMA SASS instructions (all 11 formats) ===
+759:        /*16f0*/                   UTCOMMA.4X gdesc[UR8], gdesc[UR10], tmem[UR12], tmem[UR4], idesc[UR5], tmem[UR16], UPT ;  /* 0x8010040a080075ea */
+2012:        /*16f0*/                   UTCOMMA gdesc[UR8], gdesc[UR10], tmem[UR12], tmem[UR4], idesc[UR5], tmem[UR16], UPT ;     /* 0xc010040a080075ea */
+3265:        /*16f0*/                   UTCQMMA gdesc[UR8], gdesc[UR10], tmem[UR12], tmem[UR4], idesc[UR5], tmem[UR16], UPT ;     /* 0x0010040a08007dea */
+4518:        /*16f0*/                   UTCQMMA gdesc[UR8], gdesc[UR10], tmem[UR12], tmem[UR4], idesc[UR5], tmem[UR16], UPT ;     /* 0x0010040a08007dea */
+5771:        /*16f0*/                   UTCQMMA gdesc[UR8], gdesc[UR10], tmem[UR12], tmem[UR4], idesc[UR5], tmem[UR16], UPT ;     /* 0x0010040a08007dea */
+7022:        /*16e0*/                   UTCQMMA gdesc[UR8], gdesc[UR10], tmem[UR12], tmem[UR4], idesc[UR5], tmem[UR16], UPT ;     /* 0x0010040a08007dea */
+8173:        /*13b0*/                   UTCIMMA gdesc[UR6], gdesc[UR8], tmem[UR10], tmem[UR14], idesc[UR15], UPT ;                /* 0x00ff0e08060075ea */
+9314:        /*13b0*/                   UTCIMMA gdesc[UR6], gdesc[UR8], tmem[UR10], tmem[UR14], idesc[UR15], UPT ;                /* 0x00ff0e08060075ea */
+10351:        /*1070*/                   UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR10], tmem[UR14], idesc[UR15], UPT ;                /* 0x00ff0e08060075ea */
+11396:        /*1070*/                   UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR10], tmem[UR14], idesc[UR15], UPT ;                /* 0x00ff0e08060075ea */
+12391:        /*0ee0*/                   UTCHMMA gdesc[UR6], gdesc[UR8], tmem[UR10], tmem[UR14], idesc[UR15], UPT ;                /* 0x00ff0e08060075ea */
+=== Check for unwanted CUDA Core FADD/FFMA ===
+0

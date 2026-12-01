@@ -4,9 +4,10 @@
 
 | 目录 | 职责 |
 | --- | --- |
+| [dp_top_eval/](dp_top_eval/README.md) | **`dp_top` 大规模二进制（`.bin`）精度测试框架**（原始格式/scale 转换、Verilator C++ 驱动、原始 `.bin` 输出保留） |
 | [cases/](cases/README.md) | 共用用例、逻辑输入及控制事件、固定种子 |
 | [reference/](reference/README.md) | 独立数学参考与精度分析 |
-| [rtl_tb/](rtl_tb/README.md) | 标准 Verilog 驱动、原子握手检查、L8 scoreboard、S1–S7 断点 |
+| [rtl_tb/](rtl_tb/README.md) | 标准 Verilog 驱动、原子握手检查、L8 scoreboard、S1–S7 断点（用于小规模正确性/混合配比与 DC 门禁） |
 | [adapters/](adapters/README.md) | CModel 与现用 Verilog 的薄适配层；保留显式 SV 历史重放 |
 
 共用激励、调度、检查规则及报告，按实现选择后端。现用 Verilog 对 CModel 的实现一致性与相对数学参考的精度分别验收；SV 已冻结为历史参考，不再作为新功能的同步维护对象。具体合同由 spec 定义。

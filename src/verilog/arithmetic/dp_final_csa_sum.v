@@ -7,6 +7,8 @@ module dp_final_csa_sum #(
   parameter integer SUM_W = W + $clog2(N)   // Full output width including reduction growth bits
 ) (
   input  wire [        N*W-1:0] in_values,
+  input  wire                   in_c_override_en,
+  input  wire [      SUM_W-1:0] in_c_override,
   output wire signed [SUM_W-1:0] out_sum
 );
 
@@ -28,7 +30,9 @@ module dp_final_csa_sum #(
     end
   endgenerate
 
-  assign c_value = {{(SUM_W - W){in_values[N*W-1]}}, in_values[(N-1)*W+:W]};
+  assign c_value = in_c_override_en ?
+                   in_c_override :
+                   {{(SUM_W - W){in_values[N*W-1]}}, in_values[(N-1)*W+:W]};
 
   // 2. Compress 4 group leaves into 2 carry-save rows
   wire [SUM_W-1:0] group_sum;

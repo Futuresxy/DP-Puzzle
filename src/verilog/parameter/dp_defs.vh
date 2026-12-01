@@ -72,7 +72,7 @@
 // ---- Pipeline Latency, Alignment Windows, and Raw Anchor Bounds ----
 `define DP_DEFAULT_K            (16)
 `define DP_BASE_LATENCY         (8)
-`define DP_MIN_LOCAL_W          (27)
+`define DP_MIN_LOCAL_W          (24)
 `define DP_DEFAULT_LOCAL_W      (28)
 `define DP_DEFAULT_GLOBAL_W     (40)
 `define DP_Q_GROUP_HEADROOM     (2 + $clog2(`DP_Q_LANES) + $clog2(`DP_LANES) - 1)

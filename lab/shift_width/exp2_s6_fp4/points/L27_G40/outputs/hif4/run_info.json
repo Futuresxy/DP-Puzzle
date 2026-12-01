@@ -1,0 +1,22 @@
+{
+  "format": "hif4",
+  "n_cases": 29500,
+  "total_dataset_cases": 29500,
+  "cycles": 29508,
+  "accepted": 29500,
+  "received": 29500,
+  "latency": 8,
+  "ii": 1,
+  "protocol_pass": true,
+  "elapsed_sec": 0.133179,
+  "cases_per_sec": 221506,
+  "dt_code": 9,
+  "scale_type": "E6M2",
+  "out_dtype": "fp32",
+  "k_elems": 64,
+  "conversion": "u4x2[32] passthrough; 1B E6M2 -> [s,s,s,s]; e1(u16)/e2(u8) direct",
+  "input_dir": "/home/songxy/workspace/DP-Puzzel/test/testdata_arch/data/dataset_v1/hif4",
+  "output_file": "/home/songxy/workspace/DP-Puzzel/lab/shift_width/exp2_s6_fp4/points/L27_G40/outputs/hif4/dut_out.bin",
+  "output_sha256": "e2c20c3ef5b3428041ac69978f3dccb751c61bf3e46bb690fc66e31f66809bf8",
+  "dataset_total_cases": 29500
+}

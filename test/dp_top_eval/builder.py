@@ -1,0 +1,221 @@
+"""RTL snapshot freezing and cached Verilator C++ harness compilation for dp_top."""
+from dataclasses import dataclass
+from pathlib import Path
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from typing import Optional
+
+ROOT = Path(__file__).resolve().parents[2]
+SIM_SRC_DIR = Path(__file__).resolve().parent / "sim"
+BUILD_CACHE_ROOT = ROOT / "test/runs/dp_top_eval/_build"
+
+# Reuse existing snapshot utility (single source of truth under hw/rtl/<export-id>/)
+sys.path.insert(0, str(ROOT / "test"))
+from adapters.rtl import snapshot  # noqa: E402
+
+
+@dataclass(frozen=True)
+class BuildArtifact:
+    exe_path: Path
+    export_id: str
+    export_dir: Path
+    build_dir: Path
+    verilator_bin: str
+    verilator_version: str
+    k_fp16: int
+    local_w: int
+    global_w: int
+    lint_log: Path
+    compile_log: Path
+    rebuilt: bool
+
+
+def find_verilator(explicit: Optional[str] = None) -> str:
+    """Locate verilator binary: explicit > PATH > /opt/verilator > /eda/verilator."""
+    if explicit:
+        p = Path(explicit)
+        if p.is_file() and os.access(p, os.X_OK):
+            return str(p)
+        resolved = shutil.which(explicit)
+        if resolved:
+            return resolved
+        raise FileNotFoundError(f"Specified verilator binary not executable: {explicit}")
+
+    in_path = shutil.which("verilator")
+    if in_path:
+        return in_path
+
+    candidates = []
+    for base in (Path("/opt/verilator"), Path("/eda/verilator")):
+        if base.is_dir():
+            for bin_path in base.glob("*/bin/verilator"):
+                if bin_path.is_file() and os.access(bin_path, os.X_OK):
+                    candidates.append(bin_path)
+    if candidates:
+        # Prefer newest version directory name (e.g. v5.050 over v4.228)
+        candidates.sort(key=lambda p: p.parent.parent.name, reverse=True)
+        return str(candidates[0])
+
+    raise FileNotFoundError(
+        "Could not locate verilator in PATH, /opt/verilator, or /eda/verilator. "
+        "Pass --verilator /path/to/verilator."
+    )
+
+
+def get_verilator_version(verilator_bin: str) -> str:
+    proc = subprocess.run([verilator_bin, "--version"], text=True, capture_output=True, check=True)
+    return proc.stdout.strip().splitlines()[0]
+
+
+def _harness_fingerprint() -> str:
+    h = hashlib.sha256()
+    for name in ("dp_top_packer.hpp", "dp_top_eval_main.cpp"):
+        p = SIM_SRC_DIR / name
+        h.update(name.encode("utf-8"))
+        h.update(p.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def _run_logged(cmd, log_path: Path) -> str:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+    log_path.write_text(proc.stdout + proc.stderr, encoding="utf-8")
+    if proc.returncode != 0:
+        tail = (proc.stdout + proc.stderr)[-4000:]
+        raise RuntimeError(f"Command failed ({proc.returncode}): {' '.join(cmd)}\nSee {log_path}\n{tail}")
+    return proc.stdout
+
+
+def build_dp_top_harness(
+    *,
+    k_fp16: int = 16,
+    local_w: int = 28,
+    global_w: int = 40,
+    verilator_bin: Optional[str] = None,
+    jobs: int = 4,
+    rebuild: bool = False,
+) -> BuildArtifact:
+    """Freeze dp_top RTL snapshot and build (or reuse cached) Verilator C++ harness."""
+    if k_fp16 != 16:
+        raise ValueError(
+            f"dp_top_eval currently targets baseline dp_top K_FP16=16 (got k_fp16={k_fp16})."
+        )
+
+    vbin = find_verilator(verilator_bin)
+    vver = get_verilator_version(vbin)
+
+    # diagnostic=True preserves existing ppa_eligible/status on already-validated snapshots
+    export_dir, source_list = snapshot("verilog", "multi", diagnostic=True)
+    export_id = export_dir.name
+    harness_fp = _harness_fingerprint()
+
+    build_dir = BUILD_CACHE_ROOT / f"{export_id}_k{k_fp16}_l{local_w}_g{global_w}_{harness_fp}"
+    obj_dir = build_dir / "obj_dir"
+    exe_path = obj_dir / "Vdp_top_eval"
+    lint_log = build_dir / "lint.log"
+    compile_log = build_dir / "compile.log"
+    meta_path = build_dir / "build_meta.json"
+
+    if not rebuild and exe_path.is_file() and meta_path.is_file():
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if (
+            meta.get("export_id") == export_id
+            and meta.get("harness_fingerprint") == harness_fp
+            and meta.get("verilator_version") == vver
+        ):
+            return BuildArtifact(
+                exe_path=exe_path,
+                export_id=export_id,
+                export_dir=export_dir,
+                build_dir=build_dir,
+                verilator_bin=vbin,
+                verilator_version=vver,
+                k_fp16=k_fp16,
+                local_w=local_w,
+                global_w=global_w,
+                lint_log=lint_log,
+                compile_log=compile_log,
+                rebuilt=False,
+            )
+
+    build_dir.mkdir(parents=True, exist_ok=True)
+    lint_flags = ["-Wall", "-Wno-UNUSEDSIGNAL", "-Wno-UNUSEDPARAM", "-Wno-VARHIDDEN"]
+    param_flags = [
+        f"-GK_FP16={k_fp16}",
+        f"-GLOCAL_W={local_w}",
+        f"-GGLOBAL_W={global_w}",
+    ]
+
+    # 1. Lint frozen dp_top RTL
+    _run_logged(
+        [
+            vbin,
+            "--lint-only",
+            *lint_flags,
+            "--language", "1364-2005",
+            "--top-module", "dp_top",
+            "-f", str(source_list),
+            *param_flags,
+        ],
+        lint_log,
+    )
+
+    # 2. Build native Verilator C++ executable (Vdp_top + dp_top_eval_main.cpp)
+    cflags = f"-O3 -std=c++20 -I{SIM_SRC_DIR}"
+    _run_logged(
+        [
+            vbin,
+            "--cc",
+            "--exe",
+            "--build",
+            "-j", str(jobs),
+            "--language", "1364-2005",
+            "-Wno-WIDTH",
+            "-Wno-UNUSEDSIGNAL",
+            "-Wno-UNUSEDPARAM",
+            "--top-module", "dp_top",
+            "--prefix", "Vdp_top",
+            "-o", "Vdp_top_eval",
+            "--Mdir", str(obj_dir),
+            *param_flags,
+            "-CFLAGS", cflags,
+            "-f", str(source_list),
+            str(SIM_SRC_DIR / "dp_top_eval_main.cpp"),
+        ],
+        compile_log,
+    )
+
+    meta_path.write_text(
+        json.dumps(
+            {
+                "export_id": export_id,
+                "harness_fingerprint": harness_fp,
+                "verilator_bin": vbin,
+                "verilator_version": vver,
+                "k_fp16": k_fp16,
+                "local_w": local_w,
+                "global_w": global_w,
+            },
+            indent=2,
+        ) + "\n",
+        encoding="utf-8",
+    )
+
+    return BuildArtifact(
+        exe_path=exe_path,
+        export_id=export_id,
+        export_dir=export_dir,
+        build_dir=build_dir,
+        verilator_bin=vbin,
+        verilator_version=vver,
+        k_fp16=k_fp16,
+        local_w=local_w,
+        global_w=global_w,
+        lint_log=lint_log,
+        compile_log=compile_log,
+        rebuilt=True,
+    )
