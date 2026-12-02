@@ -18,7 +18,7 @@ import sys
 
 from functional_cones import Graph, load_library, signal_bits
 from summarize_functional_power import ROOT, POWER_ROW, digest, read_power, write_csv
-from run_power import execute, save
+from run_power_v2 import execute_cmd as execute, save_json as save
 
 sys.path.insert(0, str(ROOT / 'scripts'))
 from dp_power_gate import frozen_dc_source

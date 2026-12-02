@@ -201,12 +201,17 @@ def _check_frozen_snapshot_integrity(export_dir):
     filelist = (export_dir / 'files.f').read_text(encoding='utf-8').splitlines()
     require(filelist and filelist[0] == '+incdir+src/src/verilog/parameter',
             'Unexpected include directive in frozen files.f')
-    sources = [str(export_dir / line) for line in filelist[1:] if line.strip()]
-    require(sources, 'Empty sources in frozen files.f')
+    source_list = filelist[1:]
+    require(source_list and len(source_list) == len(set(source_list)) and
+            set(source_list) == {rel for rel in exported if rel.endswith('.v')},
+            'Frozen files.f does not match indexed Verilog sources')
+    require(manifest.get('export_id') == export_dir.name and
+            manifest.get('interface') == DP_INTERFACE, 'Invalid frozen manifest or interface')
+    sources = [str(contained(export_dir, rel)) for rel in source_list]
     return manifest, rtl_fingerprint(export_dir), sources
 
 
-def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapper'):
+def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapper', frozen_export=None):
     """Verify a v2.0 unified dp_top Verilator run (test/runs/dp_top_eval/...) and return DC gate info."""
     root = Path(root or Path(__file__).resolve().parents[1]).resolve()
     verify_dir = Path(verify_run_dir)
@@ -214,17 +219,21 @@ def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapp
         verify_dir = (root / verify_dir).resolve()
     else:
         verify_dir = verify_dir.resolve()
-    require(root in verify_dir.parents, 'Verification run must reside inside workspace')
+    require(root / 'test/runs/dp_top_eval' in verify_dir.parents,
+            'Verification run must be in test/runs/dp_top_eval')
     summary_path = verify_dir / 'summary.json'
     require(summary_path.is_file(), 'Missing v2.0 verification summary.json: ' + str(summary_path))
     summary = read_json(summary_path)
+    meta_path = contained(verify_dir, 'run_meta.json')
+    meta = read_json(meta_path)
 
     sys_path_added = str(root / 'test')
     import sys as _sys
     if sys_path_added not in _sys.path:
         _sys.path.insert(0, sys_path_added)
-    from dp_top_eval.registry import RATIO_PROFILES, profile_native_groups, profile_supported_formats
-    from dp_top_eval.snapshot import snapshot as freeze_snapshot
+    from dp_top_eval.registry import (RATIO_PROFILES, profile_native_groups, profile_native_k,
+                                      profile_supported_formats, validate_dp_top_widths)
+    from dp_top_eval.snapshot import freeze
 
     # Resolve profile from summary (v3/v4) or CLI
     summary_profile = summary.get('profile')
@@ -257,13 +266,25 @@ def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapp
 
     local_w = int(summary['local_w'])
     global_w = int(summary['global_w'])
+    require(validate_dp_top_widths(local_w, global_w)[0] and
+            all(0 <= groups <= 16 for groups in (nb, nqe, nq, ne)) and
+            1 <= nb + nqe + nq + ne <= 16 and enable_int8 in (0, 1), 'Invalid DP configuration')
     total_groups = nb + nqe + nq + ne
     core_export_id = summary['export_id']
     require(re.fullmatch(r'DP_verilog_[0-9a-f]{16}', core_export_id),
             'Unexpected v2.0 core export_id: ' + str(core_export_id))
     core_export_dir = contained(root / 'hw/rtl', core_export_id)
     core_manifest, core_fp, core_sources = _check_frozen_snapshot_integrity(core_export_dir)
-    require(core_manifest.get('interface') == DP_INTERFACE, 'DP clock/reset interface mismatch')
+    require(meta['simulator']['name'] == 'verilator' and meta['simulator']['version'] and meta['command'] and
+            meta['rtl']['top'] == 'dp_top' and meta['rtl']['export_id'] == core_export_id and
+            meta['rtl']['local_w'] == local_w and meta['rtl']['global_w'] == global_w,
+            'Verilator metadata differs from the requested design')
+    require(meta['dataset']['max_cases'] == 0 and
+            Path(meta['dataset']['dir']).name == 'dataset_power_multik_v1',
+            'EDA requires the complete native-K power multik regression')
+    if frozen_export is None:
+        _, current_fp, _ = payload(core_export_dir, root)
+        require(core_fp == current_fp, 'Regression must use the current dp_top source')
     require(summary.get('all_protocol_pass') is True, 'Verification run failed protocol check')
 
     # Verify all supported formats ran and passed with exact group count & >= 1024 cases
@@ -275,26 +296,29 @@ def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapp
         entry = ran_formats[fmt]
         require(entry.get('protocol_pass') is True, f'Verification format failed protocol: {fmt}')
         require(int(entry.get('n_cases', 0)) >= 1024, f'Insufficient verified cases for {fmt}')
-        require(int(entry.get('total_groups', total_groups)) == total_groups,
+        require(int(entry['total_groups']) == total_groups,
                 f'Total groups mismatch in {fmt}: {entry.get("total_groups")} vs {total_groups}')
         exp_ag = profile_native_groups(fmt, nb, nqe, nq, ne)
-        if 'dataset_groups' in entry:
-            require(int(entry['dataset_groups']) == exp_ag,
-                    f'Active groups mismatch in {fmt}: {entry["dataset_groups"]} vs {exp_ag}')
+        require(entry['dataset_groups'] == exp_ag and
+                entry['k_elems'] == profile_native_k(fmt, nb, nqe, nq, ne),
+                f'Native groups or K mismatch in {fmt}')
+        dut_out = contained(verify_dir, f'outputs/{fmt}/dut_out.bin')
+        require(dut_out.stat().st_size == entry['n_cases'] * 4 and
+                hashlib.sha256(dut_out.read_bytes()).hexdigest() == entry['output_sha256'],
+                f'Verilator output differs from the verification summary: {fmt}')
 
     eval_mpfr = summary.get('mpfr_verdict')
-    eval_b200 = summary.get('b200_verdict')
-    require(eval_mpfr is not None or eval_b200 is not None,
-            'Verification run has neither MPFR nor B200 accuracy evaluation')
-    if eval_mpfr is not None:
-        require(eval_mpfr.get('all_int_exact') is True, 'MPFR evaluation failed INT32 exactness')
-        require(eval_mpfr.get('all_special_pass') is True, 'MPFR evaluation failed special-value exactness')
+    require(eval_mpfr and eval_mpfr.get('all_int_exact') is True and eval_mpfr.get('all_special_pass') is True,
+            'Native-K MPFR INT32 exactness and special values are required')
 
     # Resolve DC top & immutable frozen snapshot
     use_wrapper = (top_mode == 'wrapper' and resolved_profile in RATIO_PROFILES and resolved_profile != 't8h16q32e64')
     if use_wrapper:
         top = f'dp_top_{resolved_profile}'
-        wrapper_dir, _ = freeze_snapshot('verilog', resolved_profile, diagnostic=True)
+        if frozen_export is None:
+            wrapper_dir = freeze('verilog', resolved_profile, diagnostic=True)
+        else:
+            wrapper_dir = contained(root / 'hw/rtl', frozen_export)
         wrap_manifest, wrap_fp, wrap_sources = _check_frozen_snapshot_integrity(wrapper_dir)
         # Prove every core source in wrapper snapshot is byte-for-byte identical to verified core snapshot
         for rel, core_sha in core_manifest['source_sha256'].items():
@@ -307,6 +331,12 @@ def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapp
             m_val = re.search(rf'\.{pname}\s*\(\s*(\d+)\s*\)', wrapper_src)
             require(m_val and int(m_val.group(1)) == expected_val,
                     f'Wrapper {top}.v parameter {pname} mismatch')
+        for width in ('LOCAL_W', 'GLOBAL_W'):
+            require(re.search(rf'\.{width}\s*\(\s*{width}\s*\)', wrapper_src),
+                    f'Wrapper {top}.v does not forward {width}')
+        explicit_int8 = re.search(r'\.ENABLE_INT8\s*\(\s*(\d+)\s*\)', wrapper_src)
+        require((int(explicit_int8[1]) if explicit_int8 else int(nb > 0)) == enable_int8,
+                f'Wrapper {top}.v ENABLE_INT8 mismatch')
         export_id = wrapper_dir.name
         export_dir = wrapper_dir
         rtl_fp = wrap_fp
@@ -328,6 +358,7 @@ def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapp
             'GLOBAL_W': global_w,
         }
 
+    require(frozen_export is None or frozen_export == export_id, 'Frozen export does not match the verification run')
     return {
         'gate_mode': 'v2_dp_top_eval',
         'profile': resolved_profile,
@@ -351,5 +382,6 @@ def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapp
         'language': 'verilog',
         'parameters': parameters,
         'verify_run': str(verify_dir.relative_to(root)),
+        'verification_sha256': hashlib.sha256(summary_path.read_bytes() + meta_path.read_bytes()).hexdigest(),
         'clock_port': DP_INTERFACE['clock_port'],
     }

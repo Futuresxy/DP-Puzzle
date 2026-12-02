@@ -42,7 +42,7 @@ void clear_port(PortT& port) {
     if constexpr (std::is_integral_v<std::decay_t<PortT>>) {
         port = 0;
     } else {
-        for (size_t i = 0; i < port.size(); ++i) {
+        for (size_t i = 0; i < std::decay_t<PortT>::Words; ++i) {
             port[i] = 0;
         }
     }
@@ -57,7 +57,7 @@ void write_port_words(PortT& port, const uint32_t* words, size_t n_words) {
         }
         port = static_cast<std::decay_t<PortT>>(v);
     } else {
-        for (size_t i = 0; i < port.size(); ++i) {
+        for (size_t i = 0; i < std::decay_t<PortT>::Words; ++i) {
             port[i] = (i < n_words) ? words[i] : 0u;
         }
     }

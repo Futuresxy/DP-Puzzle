@@ -287,6 +287,14 @@ def run_evaluation(
 
     summary = {
         "schema": "dp_top_eval_summary_v3",
+        "profile": build.profile_name,
+        "ratio": {
+            "num_base_groups": build.num_base_groups,
+            "num_qe_groups": build.num_qe_groups,
+            "num_q_groups": build.num_q_groups,
+            "num_e_groups": build.num_e_groups,
+            "enable_int8": build.enable_int8,
+        },
         "export_id": build.export_id,
         "k_fp16": build.k_fp16,
         "local_w": build.local_w,

@@ -8,7 +8,6 @@ import math
 import os
 from pathlib import Path
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -17,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DC = ROOT / "hw/dc_syn"
 sys.path.insert(0, str(ROOT / "scripts"))
 from rtl_gate import read_json, require, verify_export
-from report_dc import analyze, write_summary, compact_record
+from report_dc import analyze, write_summary, compact_record, power_input_fingerprints
 
 TIME_KEYS = ("period_ns", "clock_latency_ns", "setup_uncertainty_ns", "hold_uncertainty_ns",
              "clock_transition_ns", "input_delay_max_ns", "input_delay_min_ns", "output_delay_max_ns",
@@ -116,6 +115,7 @@ def load_inputs(args):
         )
     else:
         require(getattr(args, "export_id", None), "Provide either --verify-run (v2.0) or --export-id (legacy v1.x)")
+        require(not args.export_id.startswith("DP_verilog_"), "Use --verify-run for current DP synthesis")
         gate = verify_export(args.export_id, ROOT)
     tech, constraints, machine = [read_json(p) for p in (args.technology, args.constraints, args.machine)]
     constraints = constraint_defaults(constraints)
@@ -183,6 +183,8 @@ def load_inputs(args):
 
 def render_tcl(data):
     settings = dict(data["constraints"])
+    if data["gate"].get("gate_mode") == "v2_dp_top_eval":
+        settings["compact_flow"] = True
     repair = data.get("hold_repair") or data.get("timing_repair") or data.get("design_rule_repair")
     settings["source_ddc"] = str(repair_run_path(repair["source_run"]) / "netlist" / (data["gate"]["top"] + ".ddc")) if repair else ""
     settings["hold_repair_guardband_ns"] = repair.get("guardband_ns", 0.001) if repair else 0
@@ -254,13 +256,14 @@ def prepare(args, data):
     inputs.mkdir()
     data["created_at"] = local_time().isoformat(timespec="seconds")
     data["purpose"] = args.purpose
-    dump(inputs / "resolved.json", data)
-    for name in ("DC.tcl", "hierarchy.tcl", "report.md.in", "dp_stages.tcl"):
+    compact = data["gate"].get("gate_mode") == "v2_dp_top_eval"
+    scripts = ["DC.tcl", "hierarchy.tcl", "dp_stages.tcl"]
+    for name in scripts:
         shutil.copyfile(DC / "templates" / name, inputs / name)
+    if compact:
+        data["script_sha256"] = {name: hashlib.sha256((inputs / name).read_bytes()).hexdigest() for name in scripts}
+    dump(inputs / "resolved.json", data)
     (inputs / "resolved.tcl").write_text(render_tcl(data), encoding="utf-8")
-    command = [sys.executable, str(Path(__file__).resolve()), "run", "--run-id", run_id]
-    (run / "launch.sh").write_text("#!/usr/bin/env bash\nset -euo pipefail\nexec " +
-                                  " ".join(shlex.quote(v) for v in command) + "\n", encoding="utf-8")
     dump(run / "state.json", {"phase": "prepared", "run_id": run_id, "created_at": data["created_at"]})
     print("PREPARED {} (DC not launched)".format(run))
     return 0
@@ -296,7 +299,12 @@ def verify_inputs(run, for_execution=False):
             profile=data["gate"]["profile"],
             root=ROOT,
             top_mode=data["gate"].get("top_mode", "wrapper"),
+            frozen_export=None if for_execution else data["gate"]["export_id"],
         )
+        require(gate == data["gate"], "Verified DP configuration or evidence changed since preparation")
+        for name, digest in data.get("script_sha256", {}).items():
+            require(hashlib.sha256((run / "inputs" / name).read_bytes()).hexdigest() == digest,
+                    "Prepared synthesis script changed: " + name)
     else:
         gate = verify_export(data["gate"]["export_id"], ROOT)
     require(gate["rtl_fingerprint"] == data["gate"]["rtl_fingerprint"], "RTL directory changed since preparation")
@@ -344,9 +352,16 @@ def execute(run):
             summary.update(status="invalid", synthesis_valid=False, timing_pass=False, flow_pass=False, power_ready=False, timing_status="UNKNOWN")
             summary["errors"].append("Inputs changed during synthesis: " + str(error))
         summary["finished_utc"] = utc()
+        if data["gate"].get("gate_mode") == "v2_dp_top_eval" and summary["synthesis_valid"]:
+            summary["power_input_sha256"] = power_input_fingerprints(run, data)
         write_summary(run, summary)
         dump(run / "state.json", {"phase": "finished" if summary["synthesis_valid"] else "failed",
                                   "finished_utc": summary["finished_utc"], "exit_status": exit_status(summary)})
+        if data["gate"].get("gate_mode") == "v2_dp_top_eval":
+            if (run / "work").is_dir():
+                shutil.rmtree(run / "work")
+            for name in ("filenames.log", "moduleparamid"):
+                (run / name).unlink(missing_ok=True)
         print("{}: synthesis_valid={}, timing={}, area_um2={}".format(
             run.name, summary["synthesis_valid"], summary["timing_status"], summary["area"]["total_cell_area_um2"]))
         return exit_status(summary)
@@ -360,9 +375,14 @@ def execute(run):
 def report(run, record_name=None):
     require(not (run / ".running").exists(), "Run is active")
     data = verify_inputs(run)
-    summary = analyze(run, data)
-    summary["finished_utc"] = read_json(run / "state.json").get("finished_utc")
-    write_summary(run, summary)
+    if data["gate"].get("gate_mode") == "v2_dp_top_eval":
+        summary = read_json(run / "summary.json")
+        if summary["synthesis_valid"]:
+            require(summary["power_input_sha256"] == power_input_fingerprints(run, data), "DC outputs changed since synthesis")
+    else:
+        summary = analyze(run, data)
+        summary["finished_utc"] = read_json(run / "state.json").get("finished_utc")
+        write_summary(run, summary)
     if record_name:
         require(Path(record_name).name == record_name and record_name.endswith(".json"), "Record must be a JSON filename")
         require(summary["synthesis_valid"], "Invalid run cannot be published as a synthesis result")
@@ -394,10 +414,11 @@ def main():
     commands = parser.add_subparsers(dest="command")
     for name in ("check", "prepare"):
         sub = commands.add_parser(name, help="Validate inputs" if name == "check" else "Prepare without launching DC")
-        sub.add_argument("--verify-run", type=Path, help="v2.0 Verilator verification run directory (test/runs/dp_top_eval/.../<profile>)")
+        selection = sub.add_mutually_exclusive_group(required=True)
+        selection.add_argument("--verify-run", type=Path, help="v2.0 Verilator verification run directory (test/runs/dp_top_eval/.../<profile>)")
         sub.add_argument("--profile", help="v2.0 DP ratio profile name (defaults to summary.json profile)")
         sub.add_argument("--top-mode", choices=("wrapper", "dp_top"), default="wrapper", help="Synthesis top: named thin wrapper (default) or parameterized dp_top")
-        sub.add_argument("--export-id", help="Legacy v1.x RTL export ID")
+        selection.add_argument("--export-id", help="Generic non-DP RTL export ID")
         sub.add_argument("--technology", required=True, type=Path)
         sub.add_argument("--constraints", required=True, type=Path)
         sub.add_argument("--machine", required=True, type=Path)

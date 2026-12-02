@@ -4,14 +4,16 @@ from pathlib import Path
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
-import sys
+from tempfile import TemporaryDirectory
 from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 SIM_SRC_DIR = Path(__file__).resolve().parent / "sim"
 BUILD_CACHE_ROOT = ROOT / "test/runs/dp_top_eval/_build"
+LINT_CONFIG = SIM_SRC_DIR / "dp_top.vlt"
 
 from .snapshot import snapshot
 
@@ -50,7 +52,7 @@ def find_verilator(explicit: Optional[str] = None) -> str:
         raise FileNotFoundError(f"Specified verilator binary not executable: {explicit}")
 
     in_path = shutil.which("verilator")
-    if in_path:
+    if in_path and re.match(r"Verilator (?:[5-9]|\d{2,})\.", get_verilator_version(in_path)):
         return in_path
 
     candidates = []
@@ -65,7 +67,7 @@ def find_verilator(explicit: Optional[str] = None) -> str:
         return str(candidates[0])
 
     raise FileNotFoundError(
-        "Could not locate verilator in PATH, /opt/verilator, or /eda/verilator. "
+        "Could not locate Verilator 5 or newer in PATH, /opt/verilator, or /eda/verilator. "
         "Pass --verilator /path/to/verilator."
     )
 
@@ -77,7 +79,7 @@ def get_verilator_version(verilator_bin: str) -> str:
 
 def _harness_fingerprint() -> str:
     h = hashlib.sha256()
-    for name in ("dp_top_packer.hpp", "dp_top_eval_main.cpp"):
+    for name in ("dp_top_packer.hpp", "dp_top_eval_main.cpp", LINT_CONFIG.name):
         p = SIM_SRC_DIR / name
         h.update(name.encode("utf-8"))
         h.update(p.read_bytes())
@@ -181,6 +183,7 @@ def build_dp_top_harness(
             *lint_flags,
             "--language", "1364-2005",
             "--top-module", "dp_top",
+            str(LINT_CONFIG),
             "-f", str(source_list),
             *param_flags,
         ],
@@ -192,28 +195,32 @@ def build_dp_top_harness(
         f"-O3 -std=c++20 -I{SIM_SRC_DIR} "
         f"-DDP_TOTAL_GROUPS={total_groups} -DDP_HIF4_GROUPS={hif4_groups}"
     )
-    _run_logged(
-        [
-            vbin,
-            "--cc",
-            "--exe",
-            "--build",
-            "-j", str(jobs),
-            "--language", "1364-2005",
-            "-Wno-WIDTH",
-            "-Wno-UNUSEDSIGNAL",
-            "-Wno-UNUSEDPARAM",
-            "--top-module", "dp_top",
-            "--prefix", "Vdp_top",
-            "-o", "Vdp_top_eval",
-            "--Mdir", str(obj_dir),
-            *param_flags,
-            "-CFLAGS", cflags,
-            "-f", str(source_list),
-            str(SIM_SRC_DIR / "dp_top_eval_main.cpp"),
-        ],
-        compile_log,
-    )
+    with TemporaryDirectory(prefix="compile_", dir=build_dir) as scratch:
+        _run_logged(
+            [
+                vbin,
+                "--cc",
+                "--exe",
+                "--build",
+                "-j", str(jobs),
+                "--language", "1364-2005",
+                "-Wno-WIDTH",
+                "-Wno-UNUSEDSIGNAL",
+                "-Wno-UNUSEDPARAM",
+                "--top-module", "dp_top",
+                str(LINT_CONFIG),
+                "--prefix", "Vdp_top",
+                "-o", "Vdp_top_eval",
+                "--Mdir", scratch,
+                *param_flags,
+                "-CFLAGS", cflags,
+                "-f", str(source_list),
+                str(SIM_SRC_DIR / "dp_top_eval_main.cpp"),
+            ],
+            compile_log,
+        )
+        obj_dir.mkdir(exist_ok=True)
+        (Path(scratch) / exe_path.name).replace(exe_path)
 
     meta_path.write_text(
         json.dumps(

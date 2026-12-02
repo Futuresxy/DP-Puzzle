@@ -1,5 +1,10 @@
 # DC 输入契约 v2
 
+## 当前单 DP v2 输入
+
+新综合使用 `--verify-run test/runs/dp_top_eval/…`，由 `test/run_dp_top_eval.py run --power-multik` 产生。门禁检查当前纯 Verilog 源树、冻结快照、配置与每个格式的协议、原生 K、输出文件和 MPFR 整数及特殊值结果。DC 和功耗共用本次 run 的三份映射产物及解析配置，文件指纹写入 `summary.json`。本页其余通用与 v1.x 部分对应已有导出与历史记录。
+
+
 硬件链只计算 **一个 RTL 目录指纹**。配置、工具、库、回执、报告和网表不再逐文件保存 SHA-256；它们保留路径、版本、原始报告和实际状态。
 
 ## RTL 和真实验证证据

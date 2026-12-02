@@ -40,4 +40,4 @@ scale 源槽按每个四 group block 映射：Q/HiF4 复用 block 首槽，MXFP4
 
 功耗窗口沿用同源 Qwen3-8B 第 0 层 MLP down_proj：1024 笔独立事务，1 GHz/II=1，取发射编号 `[256,768)` 的 512 ns 稳态窗口。其 metadata 保存原始模型 revision、采样哈希、C 的 GEMM accumulator 来源。导入没有生成 SAIF，也没有运行 Power Compiler。
 
-已完成的实际功耗测量另见 [records 索引](../../records/README.md)。`prepare_expansion_plan.py` 在冻结模型参考目录中派生 `d`，并标记 `cmodel_status=evaluated`；原数学输入与参考不覆盖。每个计划显式绑定已通过 DC 的网表、原验证回执、模型及数据 hash。
+已完成的实际功耗测量另见 [records 索引](../../records/README.md)。历史 `prepare_expansion_plan.py` 在冻结模型参考目录中派生 `d`，并标记 `cmodel_status=evaluated`；原数学输入与参考不覆盖。每个计划显式绑定已通过 DC 的网表、原验证回执、模型及数据 hash。

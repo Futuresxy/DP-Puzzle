@@ -1,5 +1,5 @@
-"""Negative DP evidence tests; these fixtures do not claim RTL or EDA validation."""
-import importlib.util
+"""Frozen v2 evidence controls and stage timing classification."""
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -9,103 +9,83 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-ROOT=Path(__file__).resolve().parents[3]
-sys.path.insert(0,str(ROOT/'scripts'))
-from dp_rtl_gate import payload, verify_dp_export, validate_scopes, MIXED_PROFILES, LOWP_PROFILES, RETIRED_PROFILES
-spec=importlib.util.spec_from_file_location('dp_snapshot',ROOT/'test/adapters/rtl.py')
-adapter=importlib.util.module_from_spec(spec)
-spec.loader.exec_module(adapter)
+ROOT = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "test")]
+from dp_rtl_gate import verify_v2_dp_export
+from dp_top_eval import snapshot
 
 
 class DPGateTests(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root=Path(self.temp.name)
-        shutil.copytree(ROOT/'src/verilog',self.root/'src/verilog')
-        with patch.object(adapter,'ROOT',self.root):
-            self.export,_=adapter.snapshot('verilog')
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        shutil.copytree(ROOT / "src/verilog", self.root / "src/verilog")
+        binding = patch.object(snapshot, "ROOT", self.root)
+        binding.start()
+        self.addCleanup(binding.stop)
+        self.export, _ = snapshot.snapshot(diagnostic=True)
+        self.receipt = self.root / "test/runs/dp_top_eval/fixture"
+        self.receipt.mkdir(parents=True)
+        proof = dict(all_int_exact=True, all_special_pass=True)
+        results = {}
+        for fmt in ("mxfp8_e4m3", "mxfp8_e5m2", "mxfp6_e3m2", "mxfp6_e2m3"):
+            output = self.receipt / "outputs" / fmt / "dut_out.bin"
+            output.parent.mkdir(parents=True)
+            output.write_bytes(bytes(4096))
+            results[fmt] = dict(protocol_pass=True, n_cases=1024, total_groups=8, dataset_groups=8,
+                                k_elems=64, output_sha256=hashlib.sha256(output.read_bytes()).hexdigest())
+        self.summary = dict(profile="q64", export_id=self.export.name, local_w=27, global_w=37,
+                            all_protocol_pass=True, mpfr_verdict=proof, results=results)
+        self.save_summary()
+        meta = dict(simulator=dict(name="verilator", version="FIXTURE"), command=["fixture"],
+                    rtl=dict(top="dp_top", export_id=self.export.name, local_w=27, global_w=37),
+                    dataset=dict(max_cases=0, dir="dataset_power_multik_v1"))
+        (self.receipt / "run_meta.json").write_text(json.dumps(meta))
 
-    def test_unverified_snapshot_cannot_start_dc(self):
-        payload(self.export,self.root)
-        with self.assertRaisesRegex(ValueError,'no backend-eligible'):
-            verify_dp_export(self.export.name,self.root)
+    def save_summary(self):
+        (self.receipt / "summary.json").write_text(json.dumps(self.summary))
 
-    def test_editing_eligibility_flag_does_not_pass(self):
-        p=self.export/'manifest.json'; m=json.loads(p.read_text())
-        m.update(status='passed',ppa_eligible=True)
-        p.write_text(json.dumps(m))
-        with self.assertRaisesRegex(ValueError,'fingerprint'):
-            verify_dp_export(self.export.name,self.root)
+    def verify(self):
+        return verify_v2_dp_export(self.receipt, root=self.root)
 
-    def test_source_and_snapshot_drift_are_rejected(self):
-        p=self.export/'src/src/verilog/top/dp_top.v'
-        p.write_text(p.read_text()+'\n// modified\n')
-        with self.assertRaisesRegex(ValueError,'Modified DP snapshot'):
-            payload(self.export,self.root)
+    def test_complete_receipt_resolves_wrapper(self):
+        result = self.verify()
+        self.assertEqual(result["top"], "dp_top_q64")
+        self.assertEqual(result["parameters"], {"LOCAL_W": 27, "GLOBAL_W": 37})
 
-    def test_reset_contract_is_explicit(self):
-        path=self.export/'manifest.json'
-        original=json.loads(path.read_text())
-        for interface in (None, dict(original['interface'], reset_port='reset', reset_active='high')):
-            modified=dict(original)
-            if interface is None:
-                modified.pop('interface')
-            else:
-                modified['interface']=interface
-            path.write_text(json.dumps(modified))
-            with self.assertRaisesRegex(ValueError, 'clock/reset contract'):
-                payload(self.export,self.root)
+    def test_different_profile_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Profile mismatch"):
+            verify_v2_dp_export(self.receipt, profile="e64", root=self.root)
 
-    def test_filelist_injection_is_rejected(self):
-        p=self.export/'files.f'; p.write_text(p.read_text()+'src/src/verilog/systemverilog/top/dp_top.sv\n')
-        with self.assertRaisesRegex(ValueError,'files.f mismatch'):
-            payload(self.export,self.root)
+    def test_missing_format_rejected(self):
+        del self.summary["results"]["mxfp6_e2m3"]
+        self.save_summary()
+        with self.assertRaisesRegex(ValueError, "missing supported formats"):
+            self.verify()
 
-    def test_partial_campaign_cannot_enable_ppa(self):
-        with self.assertRaisesRegex(ValueError,'Full DP campaign'):
-            validate_scopes([],self.root,0,1)
+    def test_tampered_verilator_output_rejected(self):
+        (self.receipt / "outputs/mxfp8_e4m3/dut_out.bin").write_bytes(b"A" * 4096)
+        with self.assertRaisesRegex(ValueError, "output differs"):
+            self.verify()
 
-    def test_v18_cannot_reuse_seventeen_campaign_legacy_contract(self):
-        # The frozen top enables v1.8; removing the new directed row must fail
-        # even when callers omit any explicit architecture-version metadata.
-        scopes=[dict(name=f'legacy-{index}',export_id=self.export.name) for index in range(17)]
-        with self.assertRaisesRegex(ValueError,'Full DP campaign'):
-            validate_scopes(scopes,self.root,0,1)
+    def test_modified_hdl_source_rejected_for_fresh_dc(self):
+        top = self.root / "src/verilog/top/dp_top.v"
+        top.write_text(top.read_text() + "// changed\n")
+        with self.assertRaisesRegex(ValueError, "source fingerprint mismatch"):
+            self.verify()
 
-    def test_e_identity_and_unverified_evidence_are_checked(self):
-        with patch.object(adapter,'ROOT',self.root):
-            export,_=adapter.snapshot('verilog','e')
-        manifest,_,_=payload(export,self.root)
-        self.assertEqual(manifest['top'],'dp_top_e')
-        with self.assertRaisesRegex(ValueError,'no backend-eligible'):
-            verify_dp_export(export.name,self.root)
-        p=export/'manifest.json'; manifest['top']='dp_top'; p.write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError,'identity mismatch'):
-            payload(export,self.root)
+    def test_injected_filelist_source_rejected(self):
+        path = self.export / "files.f"
+        path.write_text(path.read_text() + "src/extra.v\n")
+        with self.assertRaisesRegex(ValueError, "files.f does not match"):
+            self.verify()
 
-    def test_partial_e_campaign_cannot_enable_ppa(self):
-        with self.assertRaisesRegex(ValueError,'Full DP campaign'):
-            validate_scopes([],self.root,0,1,'e')
-
-    def test_mixed_identity_and_incomplete_campaign_rejected(self):
-        for frontend in MIXED_PROFILES + LOWP_PROFILES:
-            with patch.object(adapter,'ROOT',self.root):
-                export,_=adapter.snapshot('verilog',frontend)
-            manifest,_,_=payload(export,self.root)
-            self.assertEqual(manifest['top'],'dp_top_'+frontend)
-            with self.assertRaisesRegex(ValueError,'no backend-eligible'):
-                verify_dp_export(export.name,self.root)
-            with self.assertRaisesRegex(ValueError,'Full DP campaign'):
-                validate_scopes([],self.root,0,1,frontend)
-
-    def test_retired_profiles_cannot_be_exported(self):
-        for frontend in RETIRED_PROFILES:
-            with patch.object(adapter,'ROOT',self.root):
-                with self.assertRaises(ValueError):
-                    adapter.snapshot('verilog',frontend)
-            self.assertFalse((ROOT/'src/verilog'/('files_'+frontend+'.f')).exists())
-            self.assertFalse((ROOT/'src/verilog/top'/('dp_top_'+frontend+'.v')).exists())
+    def test_missing_mpfr_proof_rejected(self):
+        self.summary["mpfr_verdict"] = None
+        self.save_summary()
+        with self.assertRaisesRegex(ValueError, "MPFR"):
+            self.verify()
 
     def test_stage_classification_preserves_top_and_lane_distinction(self):
         script='source {'+str(ROOT/'hw/dc_syn/templates/dp_stages.tcl')+'}\n'
@@ -127,4 +107,5 @@ class DPGateTests(unittest.TestCase):
         self.assertEqual(result.stderr,'')
 
 
-if __name__=='__main__': unittest.main()
+if __name__ == "__main__":
+    unittest.main()

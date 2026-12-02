@@ -20,16 +20,13 @@ DP_INTERFACE = {
 }
 
 
-def snapshot(
+def freeze(
     implementation: str = "verilog",
     frontend: str = "multi",
     *,
     diagnostic: bool = False,
-) -> Tuple[Path, Path]:
-    """Freeze pure-Verilog unified `dp_top` sources into `hw/rtl/<export_id>/`.
-
-    Returns `(export_dir, resolved_filelist_path)` for tool invocation.
-    """
+) -> Path:
+    """Freeze pure Verilog without producing a simulator-local file list."""
     if implementation != "verilog":
         raise ValueError(f"Only pure-Verilog implementation is maintained (got '{implementation}')")
 
@@ -108,6 +105,17 @@ def snapshot(
     if not diagnostic:
         manifest.update(status="generated", ppa_eligible=False, interface=DP_INTERFACE)
         (dest / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return dest
+
+
+def snapshot(
+    implementation: str = "verilog",
+    frontend: str = "multi",
+    *,
+    diagnostic: bool = False,
+) -> Tuple[Path, Path]:
+    """Return the frozen directory and an absolute file list for the simulator."""
+    dest = freeze(implementation, frontend, diagnostic=diagnostic)
 
     # Tool-local absolute filelist under test/runs/dp_top_eval/_build/
     resolved = []
@@ -116,7 +124,7 @@ def snapshot(
             resolved.append("+incdir+" + str(dest / line[len("+incdir+"):]))
         else:
             resolved.append(str(dest / line))
-    build_list = ROOT / "test/runs/dp_top_eval/_build" / f"{export_id}.f"
+    build_list = ROOT / "test/runs/dp_top_eval/_build" / f"{dest.name}.f"
     build_list.parent.mkdir(parents=True, exist_ok=True)
     build_list.write_text("\n".join(resolved) + "\n", encoding="utf-8")
     return dest, build_list

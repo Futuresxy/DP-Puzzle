@@ -10,7 +10,7 @@ exact bit-packing of `test/dp_top_eval/sim/dp_top_eval_main.cpp`:
     before the 1,024 workload cycles begin (zero `force` statements).
 """
 from pathlib import Path
-import json
+import hashlib
 import struct
 import sys
 from typing import Dict, List, Tuple
@@ -20,7 +20,6 @@ if str(ROOT / "test") not in sys.path:
     sys.path.insert(0, str(ROOT / "test"))
 
 from dp_top_eval.registry import (  # noqa: E402
-    RATIO_PROFILES,
     SUPPORTED_FORMATS,
     load_dataset_manifest,
     profile_native_groups,
@@ -35,14 +34,9 @@ INIT_CYCLES_PER_MODE = 16
 
 
 def groups_per_scale_block(fmt: str) -> int:
-    info = SUPPORTED_FORMATS[fmt]
-    if info.scale_type == "NONE":
-        return 0
-    if fmt == "nvfp4_e2m1":
-        return 1
-    if fmt == "mxfp4_e2m1":
-        return 2
-    return 4  # mxfp8/6 (32 elems) and hif4 (64 elems) = 4 groups
+    # The registry specifies scale bytes for four base groups.
+    scale_bytes = SUPPORTED_FORMATS[fmt].scale_bytes
+    return 4 // scale_bytes if scale_bytes else 0
 
 
 def init_modes_for_profile(num_base: int, num_qe: int, num_q: int, num_e: int, enable_int8: int = 1) -> List[str]:
@@ -138,7 +132,7 @@ def export_power_vectors(
     fmt: str,
     workload_cases: int = WORKLOAD_CASES,
 ) -> dict:
-    """Generate vectors.txt, workload_expected.txt, and initialization.json in work_dir."""
+    """Generate the two simulator inputs and return the vector receipt."""
     work_dir.mkdir(parents=True, exist_ok=True)
     nb = ratio["num_base_groups"]
     nqe = ratio["num_qe_groups"]
@@ -158,13 +152,21 @@ def export_power_vectors(
     manifest = load_dataset_manifest(dataset_dir)
     if manifest is None or "datasets" not in manifest:
         raise FileNotFoundError(f"Expected dataset_power_multik_v1 manifest in {dataset_dir}")
+    if manifest.get("power_slice") != {"start": 0, "count": workload_cases, "category": "real_qwen3_8b"}:
+        raise ValueError("Dataset manifest does not identify the first 1,024 rows as Qwen3-8B power inputs")
     native_k = profile_native_k(fmt, nb, nqe, nq, ne)
     active_groups = profile_native_groups(fmt, nb, nqe, nq, ne)
     ds_key = f"{fmt}_K{native_k}"
     if ds_key not in manifest["datasets"]:
         raise KeyError(f"Dataset '{ds_key}' not found in {dataset_dir}")
     ds_meta = manifest["datasets"][ds_key]
-    in_dir = dataset_dir / ds_meta.get("subdir", ds_key)
+    if (ds_meta["format"], ds_meta["k"], ds_meta["groups"], ds_meta["power_cases"]) != (
+        fmt, native_k, active_groups, workload_cases
+    ):
+        raise ValueError(f"Dataset manifest geometry differs for {ds_key}")
+    in_dir = (dataset_dir / ds_meta["subdir"]).resolve()
+    if not in_dir.is_relative_to(dataset_dir.resolve()):
+        raise ValueError(f"Dataset path escapes its root: {ds_key}")
 
     # Read verified Verilator reference dut_out.bin[0..workload_cases-1]
     ref_path = verify_run_dir / "outputs" / fmt / "dut_out.bin"
@@ -180,10 +182,6 @@ def export_power_vectors(
     a_raw = (in_dir / "a_data.bin").read_bytes()
     b_raw = (in_dir / "b_data.bin").read_bytes()
     c_raw = (in_dir / "c_init.bin").read_bytes()
-    if len(a_raw) < workload_cases * payload_bytes or len(b_raw) < workload_cases * payload_bytes:
-        raise ValueError(f"Truncated a_data/b_data in {in_dir}")
-    c_words = struct.unpack(f"<{workload_cases}I", c_raw[: workload_cases * 4])
-
     info = SUPPORTED_FORMATS[fmt]
     gpb = groups_per_scale_block(fmt)
     scale_bytes = (active_groups + gpb - 1) // gpb if gpb > 0 else 0
@@ -197,6 +195,14 @@ def export_power_vectors(
     e1b_raw = (in_dir / "b_e1.bin").read_bytes() if has_hif4_meta else b""
     e2a_raw = (in_dir / "a_e2.bin").read_bytes() if has_hif4_meta else b""
     e2b_raw = (in_dir / "b_e2.bin").read_bytes() if has_hif4_meta else b""
+    input_digest = hashlib.sha256()
+    for data, width in ((a_raw, payload_bytes), (b_raw, payload_bytes), (c_raw, 4),
+                        (sa_raw, scale_bytes), (sb_raw, scale_bytes), (e1a_raw, e1_bytes),
+                        (e1b_raw, e1_bytes), (e2a_raw, e2_bytes), (e2b_raw, e2_bytes)):
+        if len(data) < workload_cases * width:
+            raise ValueError(f"Truncated {fmt} workload in {in_dir}")
+        input_digest.update(data[:workload_cases * width])
+    c_words = struct.unpack(f"<{workload_cases}I", c_raw[:workload_cases * 4])
 
     # 1. Legal all-mode zero-flush initialization (clears all non-reset precision-gated DFFEs from X to 0)
     init_modes = init_modes_for_profile(nb, nqe, nq, ne, enable_int8)
@@ -248,6 +254,8 @@ def export_power_vectors(
     meta = {
         "format": fmt,
         "dataset_key": ds_key,
+        "dataset_version": manifest["version"],
+        "dataset_seed": manifest["seed"],
         "dataset_dir": str(in_dir),
         "native_k": native_k,
         "active_groups": active_groups,
@@ -260,8 +268,9 @@ def export_power_vectors(
         "inactive_port_policy": "static_zero_for_power_gating",
         "init_policy": "legal_all_mode_zero_data_unit_scale_no_force",
         "port_geometry": geom,
+        "workload_input_sha256": input_digest.hexdigest(),
+        "workload_reference_sha256": hashlib.sha256(ref_bytes[:workload_cases * 4]).hexdigest(),
     }
-    (work_dir / "initialization.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return meta
 
 

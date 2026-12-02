@@ -22,22 +22,23 @@ import shlex
 import shutil
 import subprocess
 import sys
-from typing import Dict, List, Optional, Tuple
+from tempfile import TemporaryDirectory
+from typing import Dict, List
 
 ROOT = Path(__file__).resolve().parents[3]
 POWER = ROOT / "hw/power"
-sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "test"), str(POWER / "scripts")]
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "test"), str(ROOT / "hw/dc_syn/scripts")]
 
 from dp_rtl_gate import verify_v2_dp_export  # noqa: E402
+from dp_top_eval.builder import LINT_CONFIG  # noqa: E402
+from report_dc import power_input_fingerprints  # noqa: E402
 from dp_top_eval.registry import (  # noqa: E402
-    FORMAT_ORDER,
     profile_native_k,
     profile_supported_formats,
 )
 from v2_vectors import export_power_vectors, render_power_tb  # noqa: E402
 
 DEFAULT_DATASET_DIR = ROOT / "test/testdata_arch/data/dataset_power_multik_v1"
-POWER_UNIT_TO_MW = {"w": 1e3, "mw": 1.0, "uw": 1e-3, "nw": 1e-6, "pw": 1e-9}
 
 
 def utc_now() -> str:
@@ -66,21 +67,18 @@ def load_petile_helpers():
             raise ValueError("Pinned power dependency changed: " + name)
     if str(directory) not in sys.path:
         sys.path.insert(0, str(directory))
-    from netlist_activity import power_pin_scopes
-    from saif_activity import read_saif, expand_leaf_aliases, write_saif, audit_saif
-    from power_report import tcl, pin_activities
-    return power_pin_scopes, read_saif, expand_leaf_aliases, write_saif, audit_saif, tcl, pin_activities
+    return directory
 
 
-def execute_cmd(cmd: List[str], cwd: Path, logfile: Path, setup_script: str = "") -> None:
+def execute_cmd(cmd: List[str], cwd: Path, logfile: Path, setup_script: str = "", *, append=False) -> None:
     cwd.mkdir(parents=True, exist_ok=True)
     actual = cmd
     if setup_script:
         actual = [
             "bash", "-c",
-            "source " + shlex.quote(setup_script) + " >/dev/null 2>&1\nexec " + shlex.join(list(map(str, cmd))),
+            "source \"$1\" >/dev/null || exit $?\nshift\nexec \"$@\"", "power-launch", setup_script, *cmd,
         ]
-    with logfile.open("w", encoding="utf-8") as stream:
+    with logfile.open("a" if append else "w", encoding="utf-8") as stream:
         stream.write("COMMAND " + shlex.join(list(map(str, cmd))) + "\n")
         stream.flush()
         result = subprocess.run(actual, cwd=cwd, stdout=stream, stderr=subprocess.STDOUT, timeout=3600)
@@ -89,41 +87,15 @@ def execute_cmd(cmd: List[str], cwd: Path, logfile: Path, setup_script: str = ""
 
 
 def parse_power_report_mw(text: str) -> Dict[str, float]:
-    """Parse Synopsys Power Compiler `report_power` total row into mW (unit-aware)."""
-    # Extract unit scale from header if present, e.g. "Dynamic Power Units = 1mW" / "Leakage Power Units = 1nW"
-    dyn_unit = 1.0
-    leak_unit = 1.0
-    m_dyn = re.search(r"Dynamic Power Units\s*=\s*([0-9.eE+-]+)\s*([munp]?W)", text, re.I)
-    if m_dyn:
-        dyn_unit = float(m_dyn.group(1)) * POWER_UNIT_TO_MW[m_dyn.group(2).lower()]
-    m_leak = re.search(r"Leakage Power Units\s*=\s*([0-9.eE+-]+)\s*([munp]?W)", text, re.I)
-    if m_leak:
-        leak_unit = float(m_leak.group(1)) * POWER_UNIT_TO_MW[m_leak.group(2).lower()]
+    from power_report import parse_power
 
-    # Match summary Total row: "Total   <int> <u?>  <sw> <u?>  <leak> <u?>  <tot> <u?>"
-    num_u = r"([0-9.eE+-]+)\s*([munp]?W)?"
-    row = re.search(
-        rf"^\s*Total\s+{num_u}\s+{num_u}\s+{num_u}\s+{num_u}",
-        text,
-        re.M,
-    )
-    if not row:
-        raise ValueError("Cannot parse Total power row from power.rpt")
-
-    def to_mw(val_s: str, unit_s: Optional[str], default_scale: float) -> float:
-        scale = POWER_UNIT_TO_MW[unit_s.lower()] if unit_s else default_scale
-        return float(val_s) * scale
-
-    internal_mw = to_mw(row.group(1), row.group(2), dyn_unit)
-    switching_mw = to_mw(row.group(3), row.group(4), dyn_unit)
-    static_mw = to_mw(row.group(5), row.group(6), leak_unit)
-    total_mw = to_mw(row.group(7), row.group(8), dyn_unit)
+    power = parse_power(text)
     return {
-        "internal_mw": internal_mw,
-        "switching_mw": switching_mw,
-        "dynamic_mw": internal_mw + switching_mw,
-        "static_mw": static_mw,
-        "total_mw": total_mw,
+        "internal_mw": power["internal"] * 1000,
+        "switching_mw": power["switching"] * 1000,
+        "dynamic_mw": (power["internal"] + power["switching"]) * 1000,
+        "static_mw": power["leakage"] * 1000,
+        "total_mw": power["total"] * 1000,
     }
 
 
@@ -153,7 +125,9 @@ def check_sim_output(work_dir: Path, sim_dir: Path, total_count: int, expected_d
         raise ValueError(f"Simulation reported FAIL/FATAL/ERROR in {sim_dir / 'simulation.log'}")
 
     window = dict(line.split("=", 1) for line in (sim_dir / "window.txt").read_text(encoding="utf-8").splitlines() if "=" in line)
-    if int(window.get("duration_fs", -1)) != expected_duration_fs:
+    if (int(window.get("duration_fs", -1)) != expected_duration_fs or
+            int(window["end_fs"]) - int(window["start_fs"]) != expected_duration_fs or
+            2 * 512 * int(window["half_period_fs"]) != expected_duration_fs):
         raise ValueError(f"Window duration mismatch: {window} vs expected {expected_duration_fs}")
 
     expected_rows = (work_dir / "expected.txt").read_text(encoding="utf-8").splitlines()
@@ -166,36 +140,33 @@ def check_sim_output(work_dir: Path, sim_dir: Path, total_count: int, expected_d
     return window
 
 
-def load_dc_run(dc_run_dir: Path, verify_run_override: Optional[Path], allow_timing_fail: bool) -> dict:
+def load_dc_run(dc_run_dir: Path, *, replay_only: bool, allow_timing_fail: bool) -> dict:
     dc_run_dir = dc_run_dir.resolve()
-    resolved_path = dc_run_dir / "inputs/resolved.json"
-    summary_path = dc_run_dir / "summary.json"
-    if not resolved_path.is_file():
-        raise FileNotFoundError(f"Missing DC resolved.json: {resolved_path}")
-    resolved = json.loads(resolved_path.read_text(encoding="utf-8"))
+    if dc_run_dir.parent != ROOT / "hw/dc_syn/runs":
+        raise ValueError("Select a run in hw/dc_syn/runs")
+    resolved = json.loads((dc_run_dir / "inputs/resolved.json").read_text())
     gate = resolved["gate"]
-    top = gate["top"]
-    summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.is_file() else None
-    if summary is not None:
-        if not summary.get("synthesis_valid"):
-            raise ValueError(f"DC run is not synthesis_valid: {dc_run_dir}")
-        if not summary.get("flow_pass") and not allow_timing_fail:
-            raise ValueError(
-                f"DC run did not pass flow_pass (timing={summary.get('timing_status')}, "
-                f"electrical={summary.get('electrical_violations')}); pass --allow-timing-fail for diagnostics"
-            )
-
-    verify_run = verify_run_override or (ROOT / gate["verify_run"] if gate.get("verify_run") else None)
-    if verify_run is None:
-        raise ValueError("DC run has no v2.0 verify_run recorded; supply --verify-run explicitly")
+    if gate.get("gate_mode") != "v2_dp_top_eval":
+        raise ValueError("Power requires a v2 DC run")
     verified_gate = verify_v2_dp_export(
-        verify_run,
-        profile=gate.get("profile"),
-        root=ROOT,
-        top_mode=gate.get("top_mode", "wrapper"),
+        gate["verify_run"], profile=gate["profile"], root=ROOT, top_mode=gate["top_mode"],
+        frozen_export=gate["export_id"],
     )
-    if verified_gate["rtl_fingerprint"] != gate["rtl_fingerprint"]:
-        raise ValueError("Frozen RTL fingerprint differs from DC run resolved.json")
+    if gate != verified_gate:
+        raise ValueError("DC and RTL verification configuration or evidence differ")
+    top = gate["top"]
+    summary = None
+    if not replay_only:
+        state = json.loads((dc_run_dir / "state.json").read_text())
+        summary = json.loads((dc_run_dir / "summary.json").read_text())
+        if state["phase"] != "finished" or not summary["synthesis_valid"]:
+            raise ValueError("Power requires completed valid DC synthesis")
+        if not summary["flow_pass"] and not (allow_timing_fail and summary["timing_status"] == "FAIL"
+                                              and not summary["electrical_violations"]
+                                              and (summary.get("multi_vt") or {}).get("status", "PASS") == "PASS"):
+            raise ValueError("DC timing, electrical or Vt gate failed")
+        if summary["power_input_sha256"] != power_input_fingerprints(dc_run_dir, resolved):
+            raise ValueError("DC outputs changed since synthesis")
 
     netlist_dir = dc_run_dir / "netlist"
     return {
@@ -224,15 +195,15 @@ def run_rtl_reference_verilator(
     verilator_bin: str,
     total_count: int,
     expected_duration_fs: int,
-) -> None:
-    """Compile and run dp_power_tb in RTL_RECORD_MODE via Verilator (< 2s) to record expected.txt."""
+) -> dict:
+    """Compile and run the frozen RTL to record expected.txt for gate replay."""
     rtl_sim_dir = work_dir / "rtl"
     rtl_sim_dir.mkdir(parents=True, exist_ok=True)
     tb_path = build_dir / "tb_rtl.sv"
-    tb_path.write_text(tb_text, encoding="utf-8")
     obj_dir = build_dir / "verilator_rtl_obj"
     exe = obj_dir / "Vdp_power_tb"
     if not exe.is_file():
+        tb_path.write_text(tb_text, encoding="utf-8")
         cmd = [
             verilator_bin,
             "--binary", "--timing", "-j", "4",
@@ -241,12 +212,12 @@ def run_rtl_reference_verilator(
             "--top-module", "dp_power_tb",
             "--Mdir", str(obj_dir),
             *[f"-I{d}" for d in gate["include_dirs"]],
-            str(tb_path),
+            str(LINT_CONFIG), str(tb_path),
             *gate["sources"],
         ]
-        execute_cmd(cmd, build_dir, build_dir / "rtl_verilator_compile.log")
+        execute_cmd(cmd, build_dir, work_dir.parent / "build.log", append=True)
     execute_cmd([str(exe)], rtl_sim_dir, rtl_sim_dir / "simulation.log")
-    check_sim_output(work_dir, rtl_sim_dir, total_count, expected_duration_fs)
+    return check_sim_output(work_dir, rtl_sim_dir, total_count, expected_duration_fs)
 
 
 def compile_and_run_vcs_gls(
@@ -261,9 +232,9 @@ def compile_and_run_vcs_gls(
 ) -> dict:
     """Compile mapped netlist in VCS, verify every cycle against expected.txt, and capture native SAIF."""
     tb_path = build_dir / "tb_gate.sv"
-    tb_path.write_text(tb_text, encoding="utf-8")
     simv = build_dir / "simv"
     if not simv.is_file():
+        tb_path.write_text(tb_text, encoding="utf-8")
         if not dc_info["mapped_verilog"].is_file():
             raise FileNotFoundError(f"Missing DC mapped netlist: {dc_info['mapped_verilog']}")
         cmd = [
@@ -272,7 +243,7 @@ def compile_and_run_vcs_gls(
             "-top", "dp_power_tb", str(tb_path), str(dc_info["mapped_verilog"]),
             *machine["cell_models"], "-o", str(simv),
         ]
-        execute_cmd(cmd, build_dir, build_dir / "gate_vcs_compile.log", machine.get("setup_script", ""))
+        execute_cmd(cmd, build_dir, work_dir.parent / "build.log", machine.get("setup_script", ""), append=True)
     gate_dir = work_dir / "gate"
     gate_dir.mkdir(parents=True, exist_ok=True)
     execute_cmd([str(simv), "-no_save"], gate_dir, gate_dir / "simulation.log", machine.get("setup_script", ""))
@@ -290,7 +261,9 @@ def run_power_compiler_and_audit(
     window: dict,
 ) -> dict:
     """Audit gate-level SAIF, run Synopsys Power Compiler on original DDC, and compute mW & pJ/MAC."""
-    power_pin_scopes, read_saif, expand_leaf_aliases, write_saif, audit_saif, tcl, pin_activities = load_petile_helpers()
+    from netlist_activity import power_pin_scopes
+    from saif_activity import read_saif, expand_leaf_aliases, write_saif, audit_saif
+    from power_report import tcl, pin_activities
     scope = "dp_power_tb/dut"
     netlist = dc_info["mapped_verilog"]
     duration_fs = timing_info["window_duration_fs"]
@@ -298,17 +271,32 @@ def run_power_compiler_and_audit(
     period_ns_actual = timing_info["period_fs"] * 1e-6
 
     scopes = power_pin_scopes(netlist, [Path(p) for p in machine["cell_models"]], dc_info["top"], scope)
-    raw = read_saif(work_dir / "gate/activity.saif")
+    native_saif = work_dir / "gate/activity.saif"
+    raw = read_saif(native_saif)
     aliases = expand_leaf_aliases(raw, netlist, dc_info["top"], scopes, scope)
-    save_json(work_dir / "saif_aliases.json", aliases)
-    write_saif(work_dir / "activity.saif", raw)
-    audit, parsed = audit_saif(work_dir / "activity.saif", scopes, duration_fs, scope)
-
-    # Compress both native and alias-expanded SAIFs, then drop plain copies
-    for src, dst in (("gate/activity.saif", "native.saif.gz"), ("activity.saif", "activity.saif.gz")):
-        with (work_dir / src).open("rb") as inp, gzip.open(work_dir / dst, "wb") as out:
-            shutil.copyfileobj(inp, out)
-    save_json(work_dir / "saif_audit.json", audit | window)
+    saif = native_saif
+    if aliases:
+        saif = work_dir / "activity.saif"
+        write_saif(saif, raw)
+        with native_saif.open("rb") as source, gzip.open(work_dir / "native.saif.gz", "wb") as target:
+            shutil.copyfileobj(source, target)
+    audit, parsed = audit_saif(saif, scopes, duration_fs, scope)
+    top_body = re.search(r"\bmodule\s+" + re.escape(dc_info["top"]) + r"\s*\(.*?\);(.*?)endmodule",
+                         netlist.read_text(), re.S)[1]
+    for width, names in re.findall(r"\b(?:input|output)\s*(\[[^]]+\])?\s*([^;]+);", top_body):
+        indices = [None]
+        if width:
+            hi, lo = map(int, re.findall(r"\d+", width))
+            indices = range(min(hi, lo), max(hi, lo) + 1)
+        for name in names.split(","):
+            for index in indices:
+                suffix = f"[{index}]" if index is not None else ""
+                pin = f"{scope}/{name.strip()}{suffix}"
+                value = parsed["signals"].get(pin)
+                if not value or value.get("TX", 0) or value.get("TZ", 0):
+                    raise ValueError("Missing or unknown top port bit: " + pin)
+    with saif.open("rb") as source, gzip.open(work_dir / "activity.saif.gz", "wb") as target:
+        shutil.copyfileobj(source, target)
 
     params = {
         "ddc": dc_info["ddc"],
@@ -321,10 +309,9 @@ def run_power_compiler_and_audit(
     cfg = "\n".join(f"set {k} {tcl(v)}" for k, v in params.items())
     cfg += "\nset databases [list " + " ".join(tcl(p) for p in dc_info["target_dbs"]) + "]\n"
     (work_dir / "config.tcl").write_text(cfg, encoding="utf-8")
-    shutil.copyfile(POWER / "tcl/power.tcl", work_dir / "power.tcl")
 
     execute_cmd(
-        [machine["dc_shell"], "-f", str(work_dir / "power.tcl")],
+        [machine["dc_shell"], "-no_home_init", "-no_local_init", "-f", str(POWER / "tcl/power.tcl")],
         work_dir,
         work_dir / "power_compiler.log",
         machine.get("setup_script", ""),
@@ -355,6 +342,8 @@ def run_power_compiler_and_audit(
             raise ValueError("Pin probability/density mismatch: " + name)
 
     # Verify clock transitions
+    if not math.isclose(clocks["clock"]["density_per_second"], 2 * timing_info["frequency_hz"], rel_tol=1e-4):
+        raise ValueError("Root clock activity differs from the actual simulation frequency")
     clock_slew = dc_info["clock_slew_ns"]
     transitions = {}
     for line in (work_dir / "clock_transitions.rpt").read_text(encoding="utf-8").splitlines():
@@ -364,7 +353,11 @@ def run_power_compiler_and_audit(
     if set(transitions) != set(clocks) or any(abs(v - clock_slew) > 1e-5 for row in transitions.values() for v in row):
         raise ValueError("Clock transition audit failed")
 
-    pw = parse_power_report_mw((work_dir / "power.rpt").read_text(encoding="utf-8"))
+    power_report = (work_dir / "power.rpt").read_text(encoding="utf-8")
+    pc_version = re.search(r"^Version:\s*(\S+)", power_report, re.M)
+    if not pc_version:
+        raise ValueError("Power Compiler version is missing from power.rpt")
+    pw = parse_power_report_mw(power_report)
     # Energy per MAC (pJ/MAC) = (Total_mW * Period_ns) / native_K   (since 1 mW * 1 ns = 1 pJ)
     pj_per_mac = pw["total_mw"] * period_ns_actual / native_k
     area_um2 = dc_info["summary"]["area"]["total_cell_area_um2"] if dc_info["summary"] else None
@@ -377,6 +370,9 @@ def run_power_compiler_and_audit(
         "dc_run": str(dc_info["dc_run_dir"].relative_to(ROOT)),
         "export_id": dc_info["gate"]["export_id"],
         "technology": dc_info["resolved"]["technology"]["technology_id"],
+        "pvt": dc_info["resolved"]["technology"]["pvt"],
+        "dc_flow_pass": dc_info["summary"]["flow_pass"],
+        "power_compiler_version": pc_version[1],
         "frequency_mhz": timing_info["frequency_hz"] / 1e6,
         "period_ns": period_ns_actual,
         "duration_ns": duration_fs * 1e-6,
@@ -387,11 +383,13 @@ def run_power_compiler_and_audit(
         "annotation": counts,
         "clock_pins": len(clocks),
         "inactive_clock_pins": sum(row["density_per_second"] == 0 for row in clocks.values()),
+        "saif_audit": audit,
+        "window": window,
         "alias_count": len(aliases),
+        "aliases": aliases,
         "clock_slew_ns": clock_slew,
         "finished_utc": utc_now(),
     }
-    save_json(work_dir / "power_audit.json", result)
 
     # Write concise single-point README.md
     (work_dir / "README.md").write_text(
@@ -406,14 +404,15 @@ def run_power_compiler_and_audit(
         encoding="utf-8",
     )
 
-    # Clean up large plain SAIFs after successful compressed archival
-    for plain in (work_dir / "gate/activity.saif", work_dir / "activity.saif"):
-        if plain.is_file():
-            plain.unlink()
     return result
 
 
 def write_campaign_summary(campaign: Path, dc_info: dict, results: List[dict]) -> None:
+    fields = [
+        "top", "profile", "format", "native_k", "frequency_mhz", "area_um2", "internal_mw",
+        "switching_mw", "dynamic_mw", "static_mw", "total_mw", "pj_per_mac", "inactive_clock_pins",
+        "clock_pins", "status",
+    ]
     save_json(
         campaign / "power_summary.json",
         {
@@ -422,16 +421,14 @@ def write_campaign_summary(campaign: Path, dc_info: dict, results: List[dict]) -
             "profile": dc_info["profile"],
             "dc_run": str(dc_info["dc_run_dir"].relative_to(ROOT)),
             "period_ns": dc_info["period_ns"],
-            "points": results,
+            "points": [
+                {key: result[key] for key in (*fields, "dc_flow_pass", "error") if key in result}
+                for result in results
+            ],
             "finished_utc": utc_now(),
         },
     )
     if results:
-        fields = [
-            "top", "profile", "format", "native_k", "frequency_mhz", "area_um2",
-            "internal_mw", "switching_mw", "dynamic_mw", "static_mw", "total_mw",
-            "pj_per_mac", "inactive_clock_pins", "clock_pins", "status",
-        ]
         with (campaign / "power_summary.csv").open("w", encoding="utf-8", newline="") as f:
             w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
             w.writeheader()
@@ -457,134 +454,137 @@ def write_campaign_summary(campaign: Path, dc_info: dict, results: List[dict]) -
         else:
             lines.append(f"| `{r['format']}` | {r['native_k']} | - | - | - | - | - | **{r['status']}** |")
     (campaign / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    phase = "failed" if any(result["status"] == "FAILED" for result in results) else "finished"
+    save_json(campaign / "state.json", {
+        "phase": phase,
+        "finished_utc": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"),
+    })
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dc-run", required=True, type=Path, help="v2.0 DC synthesis run directory")
-    parser.add_argument("--verify-run", type=Path, help="Override v2.0 Verilator verification run directory")
-    parser.add_argument("--dataset-dir", type=Path, default=DEFAULT_DATASET_DIR)
-    parser.add_argument("--formats", default="all", help="Comma-separated formats or 'all'")
-    parser.add_argument("--machine", type=Path, help="Machine JSON with vcs/dc_shell/verilator/cell_models")
-    parser.add_argument("--verilator", default="/opt/verilator/v5.050/bin/verilator")
-    parser.add_argument("--run-id", required=True, help="Explicit power_<name> run ID")
-    parser.add_argument("--prepare-only", action="store_true", help="Export vectors & TB only (no simulation)")
-    parser.add_argument("--rtl-only", action="store_true", help="Run frozen RTL replay & dut_out.bin cross-check only (no VCS/DC)")
-    parser.add_argument("--allow-timing-fail", action="store_true", help="Allow diagnostic measurement of non-flow_pass DC run")
-    args = parser.parse_args()
+def finish_point(work, result):
+    logs = [work / name for name in ("rtl/simulation.log", "gate/simulation.log", "power_compiler.log")]
+    with (work / "run.log").open("w") as combined:
+        for log in logs:
+            if log.is_file():
+                combined.write(f"\n--- {log.relative_to(work)} ---\n")
+                combined.write(log.read_text(errors="replace"))
+    save_json(work / "power_audit.json", result)
+    for subdir in ("rtl", "gate"):
+        if (work / subdir).is_dir():
+            shutil.rmtree(work / subdir)
+    for name in (
+        "vectors.txt", "expected.txt", "workload_expected.txt", "activity.saif",
+        "config.tcl", "pin_activity.rpt", "clock_activity.rpt", "clock_transitions.rpt",
+        "activity.rpt", "activity_missing.rpt", "timing.rpt", "power_compiler.log",
+        "command.log", "filenames.log",
+    ):
+        (work / name).unlink(missing_ok=True)
 
-    if not re.fullmatch(r"power_[A-Za-z0-9_]+", args.run_id):
-        parser.error("Use an explicit power_<name> run ID")
 
-    dc_info = load_dc_run(args.dc_run, args.verify_run, args.allow_timing_fail)
+def run_campaign(args):
+    replay_only = args.prepare_only or args.rtl_only
+    dc_info = load_dc_run(args.dc_run, replay_only=replay_only, allow_timing_fail=args.allow_timing_fail)
     ratio = dc_info["ratio"]
     supported = profile_supported_formats(
         ratio["num_base_groups"], ratio["num_qe_groups"],
         ratio["num_q_groups"], ratio["num_e_groups"], ratio["enable_int8"],
     )
-    if args.formats == "all":
-        formats = list(supported)
-    else:
-        formats = [f.strip() for f in args.formats.split(",") if f.strip()]
-        bad = [f for f in formats if f not in supported]
-        if bad:
-            raise ValueError(f"Formats not supported by {dc_info['profile']}: {bad}")
-
-    machine = json.loads(args.machine.read_text(encoding="utf-8")) if args.machine else {}
-    verilator_bin = machine.get("verilator", args.verilator)
-    if not args.prepare_only and not args.rtl_only:
-        for req in ("vcs", "dc_shell", "cell_models"):
-            if req not in machine:
-                raise ValueError(f"Full GLS/Power run requires '{req}' in --machine JSON")
-
+    formats = list(supported) if args.formats == "all" else [fmt.strip() for fmt in args.formats.split(",")]
+    if not formats or len(set(formats)) != len(formats) or any(fmt not in supported for fmt in formats):
+        raise ValueError(f"Select distinct supported formats for {dc_info['profile']}: {', '.join(supported)}")
+    verify_dir = ROOT / dc_info["gate"]["verify_run"]
+    verify_meta = json.loads((verify_dir / "run_meta.json").read_text())
+    dataset_dir = args.dataset_dir.resolve()
+    if dataset_dir != Path(verify_meta["dataset"]["dir"]).resolve():
+        raise ValueError("Power dataset must match the native-K verification dataset")
+    machine = json.loads(args.machine.read_text()) if args.machine else {}
+    verilator_bin = args.verilator or machine.get("verilator") or verify_meta["simulator"]["bin"]
+    if not replay_only:
+        load_petile_helpers()
+        if not all(machine.get(key) for key in ("vcs", "dc_shell", "cell_models")):
+            raise ValueError("GLS and Power Compiler need vcs, dc_shell and cell_models in --machine JSON")
+        for name in ("vcs", "dc_shell"):
+            if not Path(machine[name]).is_absolute() or not Path(machine[name]).is_file():
+                raise ValueError(f"Use the explicit absolute machine path for {name}")
+        for model in machine["cell_models"]:
+            if not Path(model).is_absolute() or not Path(model).is_file():
+                raise ValueError("A standard-cell simulation model is unavailable")
     campaign = POWER / "runs" / args.run_id
-    campaign.mkdir(parents=True, exist_ok=True)
-    build_dir = campaign / "_build"
-    build_dir.mkdir(parents=True, exist_ok=True)
-    verify_dir = args.verify_run.resolve() if args.verify_run else (ROOT / dc_info["gate"]["verify_run"]).resolve()
-
-    tb_rtl, timing_info = render_power_tb(
-        template_path=POWER / "tb/dp_power_tb.sv.in",
-        top=dc_info["top"],
-        ratio=ratio,
-        period_ns=dc_info["period_ns"],
-        dut_parameters=dc_info["gate"]["parameters"],
-    )
-    tb_gate, _ = render_power_tb(
-        template_path=POWER / "tb/dp_power_tb.sv.in",
-        top=dc_info["top"],
-        ratio=ratio,
-        period_ns=dc_info["period_ns"],
-        dut_parameters=None,  # Mapped Verilog netlist has no parameters
-    )
-
-    results: List[dict] = []
-    for fmt in formats:
-        native_k = profile_native_k(
-            fmt, ratio["num_base_groups"], ratio["num_qe_groups"],
-            ratio["num_q_groups"], ratio["num_e_groups"],
-        )
-        point_name = f"{dc_info['top']}__{fmt}"
-        work_dir = campaign / point_name
-        meta = export_power_vectors(
-            dataset_dir=args.dataset_dir.resolve(),
-            verify_run_dir=verify_dir,
-            work_dir=work_dir,
-            top=dc_info["top"],
-            ratio=ratio,
-            fmt=fmt,
-        )
-        (work_dir / "tb_rtl.sv").write_text(tb_rtl, encoding="utf-8")
-        (work_dir / "tb_gate.sv").write_text(tb_gate, encoding="utf-8")
-
+    campaign.mkdir(parents=True, exist_ok=False)
+    with TemporaryDirectory(prefix="build_", dir=campaign) as scratch:
+        build_dir = Path(scratch)
+        template = POWER / "tb/dp_power_tb.sv.in"
+        tb_rtl, timing = render_power_tb(template_path=template, top=dc_info["top"], ratio=ratio,
+                                         period_ns=dc_info["period_ns"], dut_parameters=dc_info["gate"]["parameters"])
+        tb_gate, _ = render_power_tb(template_path=template, top=dc_info["top"], ratio=ratio,
+                                     period_ns=dc_info["period_ns"])
         if args.prepare_only:
-            results.append({"top": dc_info["top"], "profile": dc_info["profile"], "format": fmt, "native_k": native_k, "status": "PREPARED"})
-            print(f"PREPARED {point_name} (init={meta['init_count']}, workload=1024, win={timing_info['window_duration_fs']}fs)")
-            continue
-
-        run_rtl_reference_verilator(
-            build_dir=build_dir,
-            work_dir=work_dir,
-            tb_text=tb_rtl,
-            gate=dc_info["gate"],
-            verilator_bin=verilator_bin,
-            total_count=meta["total_count"],
-            expected_duration_fs=timing_info["window_duration_fs"],
-        )
-        print(f"RTL_PASS {point_name} (checked={meta['total_count']}, 1024 matched dut_out.bin)")
-
-        if args.rtl_only:
-            results.append({"top": dc_info["top"], "profile": dc_info["profile"], "format": fmt, "native_k": native_k, "status": "RTL_PASS"})
-            continue
-
-        window = compile_and_run_vcs_gls(
-            build_dir=build_dir,
-            work_dir=work_dir,
-            tb_text=tb_gate,
-            dc_info=dc_info,
-            machine=machine,
-            total_count=meta["total_count"],
-            expected_duration_fs=timing_info["window_duration_fs"],
-        )
-        print(f"GLS_SAIF_PASS {point_name} (duration_fs={window['duration_fs']})")
-        res = run_power_compiler_and_audit(
-            work_dir=work_dir,
-            dc_info=dc_info,
-            machine=machine,
-            fmt=fmt,
-            native_k=native_k,
-            timing_info=timing_info,
-            window=window,
-        )
-        results.append(res)
-        print(f"POWER_PASS {point_name} dynamic={res['dynamic_mw']:.4f}mW static={res['static_mw']:.4f}mW total={res['total_mw']:.4f}mW pj/mac={res['pj_per_mac']:.5f}")
-
-    write_campaign_summary(campaign, dc_info, results)
-    # Remove disposable build caches after a clean run
-    if not args.prepare_only and build_dir.is_dir():
-        shutil.rmtree(build_dir)
+            (campaign / "tb_rtl.sv").write_text(tb_rtl)
+            (campaign / "tb_gate.sv").write_text(tb_gate)
+        results = []
+        for fmt in formats:
+            native_k = profile_native_k(fmt, ratio["num_base_groups"], ratio["num_qe_groups"],
+                                        ratio["num_q_groups"], ratio["num_e_groups"])
+            point = campaign / f"{dc_info['top']}__{fmt}"
+            result = {"top": dc_info["top"], "profile": dc_info["profile"], "format": fmt, "native_k": native_k}
+            try:
+                meta = export_power_vectors(dataset_dir=dataset_dir, verify_run_dir=verify_dir, work_dir=point,
+                                            top=dc_info["top"], ratio=ratio, fmt=fmt)
+                result.update(status="PREPARED", workload=meta, timing=timing)
+                if not args.prepare_only:
+                    rtl_window = run_rtl_reference_verilator(
+                        build_dir=build_dir, work_dir=point, tb_text=tb_rtl, gate=dc_info["gate"],
+                        verilator_bin=verilator_bin, total_count=meta["total_count"],
+                        expected_duration_fs=timing["window_duration_fs"],
+                    )
+                    result.update(status="RTL_PASS", rtl_checked=meta["total_count"], rtl_window=rtl_window,
+                                  rtl_results_sha256=file_sha256(point / "rtl/results.txt"))
+                if not replay_only:
+                    window = compile_and_run_vcs_gls(build_dir=build_dir, work_dir=point, tb_text=tb_gate,
+                                                    dc_info=dc_info, machine=machine, total_count=meta["total_count"],
+                                                    expected_duration_fs=timing["window_duration_fs"])
+                    result.update(run_power_compiler_and_audit(work_dir=point, dc_info=dc_info, machine=machine,
+                                                               fmt=fmt, native_k=native_k, timing_info=timing, window=window))
+                    if dc_info["summary"]["power_input_sha256"] != power_input_fingerprints(dc_info["dc_run_dir"], dc_info["resolved"]):
+                        raise ValueError("DC outputs changed during power analysis")
+                    result["dc_power_input_sha256"] = dc_info["summary"]["power_input_sha256"]
+                    result["gls_checked"] = meta["total_count"]
+                    result["gls_results_sha256"] = file_sha256(point / "gate/results.txt")
+                if not args.prepare_only:
+                    finish_point(point, result)
+                else:
+                    save_json(point / "power_audit.json", result)
+            except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
+                results.append({"format": fmt, "native_k": native_k, "status": "FAILED", "error": str(error)})
+                write_campaign_summary(campaign, dc_info, results)
+                raise
+            results.append(result)
+            print(f"{result['status']} {point.name}", flush=True)
+        write_campaign_summary(campaign, dc_info, results)
     print(f"CAMPAIGN DONE: {campaign / 'README.md'}")
     return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dc-run", required=True, type=Path, help="v2.0 DC run directory")
+    parser.add_argument("--dataset-dir", type=Path, default=DEFAULT_DATASET_DIR)
+    parser.add_argument("--formats", default="all", help="Comma-separated formats or 'all'")
+    parser.add_argument("--machine", type=Path, help="Local VCS, DC and standard-cell model bindings")
+    parser.add_argument("--verilator", help="Override the Verilator executable from the verification run")
+    parser.add_argument("--run-id", required=True, help="New power_<name> run ID")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--prepare-only", action="store_true", help="Export vectors and TB without simulation")
+    mode.add_argument("--rtl-only", action="store_true", help="Run frozen RTL replay only")
+    parser.add_argument("--allow-timing-fail", action="store_true", help="Power diagnostic on a DC timing failure")
+    args = parser.parse_args()
+    if not re.fullmatch(r"power_[A-Za-z0-9_]+", args.run_id):
+        parser.error("Use an explicit power_<name> run ID")
+    try:
+        return run_campaign(args)
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
+        print(f"Power flow failed: {error}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Conservative analysis of official DC reports; missing evidence stays UNKNOWN."""
-import csv
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -22,6 +22,20 @@ def project_path(path):
         return Path(path).relative_to(ROOT).as_posix()
     except ValueError:
         return str(path)
+
+
+def power_input_fingerprints(run, resolved):
+    top = resolved["gate"]["top"]
+    names = [f"netlist/{top}{suffix}" for suffix in ("_mapped.v", ".ddc", ".sdc")]
+    names.append("inputs/resolved.json")
+    hashes = {}
+    for name in names:
+        with (run / name).open("rb") as stream:
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: stream.read(1 << 20), b""):
+                digest.update(chunk)
+            hashes[name] = digest.hexdigest()
+    return hashes
 
 
 def timing(qor, detail, hold=False):
@@ -150,6 +164,7 @@ def analyze(run, resolved):
             "profile": resolved["gate"].get("profile"),
             "ratio": resolved["gate"].get("ratio"),
             "verify_run": resolved["gate"].get("verify_run"),
+            "flow_version": 2 if resolved["gate"].get("gate_mode") == "v2_dp_top_eval" else 1,
             "source_files": [project_path(p) for p in resolved["gate"]["sources"]],
             "rtl_fingerprint": resolved["gate"]["rtl_fingerprint"],
             "export_id": resolved["gate"]["export_id"],
@@ -178,6 +193,7 @@ def analyze(run, resolved):
 
 def compact_record(summary):
     return {"purpose": summary["purpose"], "time": summary["time"], "technology": summary["technology"],
+            "top": summary["top"], "profile": summary.get("profile"), "verify_run": summary.get("verify_run"),
             "export_id": summary["export_id"], "rtl_fingerprint": summary["rtl_fingerprint"],
             "parameters": summary.get("parameters", {}), "multi_vt": summary.get("multi_vt"),
             "hold_repair": summary.get("hold_repair"),
@@ -204,32 +220,6 @@ def compact_record(summary):
 
 def write_summary(run, summary):
     (run / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    row = {"run_id": summary["run_id"], "export_id": summary["export_id"],
-           "status": summary["status"], "timing_status": summary["timing_status"],
-           "timing_pass": summary["timing_pass"], "dc_version": summary["dc_version"],
-           "time": summary["time"], "purpose": summary["purpose"], "process": summary["technology"]["process"]}
-    row.update(summary["area"])
-    for kind in ("setup", "hold"):
-        row.update({kind + "_" + k: v for k, v in summary[kind].items()})
-    with (run / "summary.csv").open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(row))
-        writer.writeheader()
-        writer.writerow(row)
-    context = {"run_id": summary["run_id"], "export_id": summary["export_id"], "status": summary["status"],
-               "timing": summary["timing_status"], "area": summary["area"]["total_cell_area_um2"],
-               "comb_area": summary["area"]["combinational_area_um2"],
-               "seq_area": summary["area"]["sequential_area_um2"],
-               "errors": "; ".join(summary["errors"]) or "无", "dc": summary["dc_version"],
-               "technology": summary["technology"]["process"], "pvt": summary["technology"]["pvt"],
-               "time": summary["time"], "purpose": summary["purpose"],
-               "sources": ", ".join(summary["source_files"]),
-               "clock_gating": summary["clock_gating"], "hierarchy": summary["hierarchy"],
-               "period": summary["clock_period_ns"]}
-    for kind in ("setup", "hold"):
-        context.update({kind + "_" + k: v for k, v in summary[kind].items()})
-    context = {k: "unknown" if v is None else v for k, v in context.items()}
-    template = read(run / "inputs/report.md.in")
-    (run / "REPORT.md").write_text(template.format(**context), encoding="utf-8")
     vt_info = summary.get("multi_vt") or {}
     stage_lines = [
         f"| `{st}` | {info.get('slack_ns')} | `{info.get('startpoint')}` → `{info.get('endpoint')}` |"
@@ -238,6 +228,7 @@ def write_summary(run, summary):
     readme_lines = [
         f"# DC Synthesis Run: `{summary['run_id']}`",
         "",
+        f"- **Tool / Time**: `{summary['dc_version']}` / `{summary['time']}`",
         f"- **Top / Profile**: `{summary['top']}` / `{summary.get('profile') or 'legacy'}` (`parameters={summary.get('parameters')}`)",
         f"- **RTL Export / Verify Run**: `{summary['export_id']}` | `{summary.get('verify_run') or 'legacy-v1'}`",
         f"- **Process / PVT / Clock**: {summary['technology']['process']} {summary['technology']['pvt']} | "

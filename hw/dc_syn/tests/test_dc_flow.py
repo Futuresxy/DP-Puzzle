@@ -77,7 +77,7 @@ class FlowTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.dc = self.root / "hw/dc_syn"
         for name in ("scripts/rtl_gate.py", "hw/dc_syn/scripts/run_dc.py", "hw/dc_syn/scripts/report_dc.py",
-                     "hw/dc_syn/templates/DC.tcl", "hw/dc_syn/templates/report.md.in", "hw/dc_syn/templates/hierarchy.tcl", "hw/dc_syn/templates/dp_stages.tcl"):
+                     "hw/dc_syn/templates/DC.tcl", "hw/dc_syn/templates/hierarchy.tcl", "hw/dc_syn/templates/dp_stages.tcl"):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(str(ROOT / name), str(target))

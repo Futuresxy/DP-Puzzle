@@ -201,7 +201,7 @@ report_timing -delay_type max -max_paths $timing_max_paths -significant_digits 9
 report_timing -delay_type min -max_paths $timing_max_paths -significant_digits 9 > reports/timing_hold.rpt
 if {[string match "dp_top*" $top]} {
   source inputs/dp_stages.tcl
-  report_dp_stages
+  report_dp_stages [expr {![info exists compact_flow] || !$compact_flow}]
 }
 report_constraint -all_violators > reports/constraints.rpt
 report_reference -hierarchy > reports/reference.rpt

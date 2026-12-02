@@ -24,7 +24,7 @@ proc dp_stage {name} {
   }
   return unclassified
 }
-proc report_dp_stages {} {
+proc report_dp_stages {{full_endpoint_report 1}} {
   array set stages {}
   set f [open reports/register_stages.tsv w]
   puts $f "register\tcapture_stage"
@@ -36,17 +36,21 @@ proc report_dp_stages {} {
     set stages($stage) [add_to_collection $stages($stage) $reg]
   }
   close $f
-  set endpoints [open reports/endpoint_slacks.tsv w]
-  puts $endpoints "stage\tstartpoint\tendpoint\tslack_ns"
+  if {$full_endpoint_report} {
+    set endpoints [open reports/endpoint_slacks.tsv w]
+    puts $endpoints "stage\tstartpoint\tendpoint\tslack_ns"
+  }
   foreach stage [lsort [array names stages]] {
     redirect -file reports/timing_${stage}.rpt {
       report_timing -to $stages($stage) -delay_type max -max_paths 10 -significant_digits 9
     }
-    foreach_in_collection path [get_timing_paths -to $stages($stage) -delay_type max -nworst 1 -max_paths 100000] {
-      puts $endpoints "$stage\t[get_object_name [get_attribute $path startpoint]]\t[get_object_name [get_attribute $path endpoint]]\t[get_attribute $path slack]"
+    if {$full_endpoint_report} {
+      foreach_in_collection path [get_timing_paths -to $stages($stage) -delay_type max -nworst 1 -max_paths 100000] {
+        puts $endpoints "$stage\t[get_object_name [get_attribute $path startpoint]]\t[get_object_name [get_attribute $path endpoint]]\t[get_attribute $path slack]"
+      }
     }
   }
-  close $endpoints
+  if {$full_endpoint_report} { close $endpoints }
   redirect -file reports/timing_outputs.rpt {
     report_timing -to [all_outputs] -delay_type max -max_paths 10 -significant_digits 9
   }

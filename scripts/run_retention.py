@@ -106,7 +106,7 @@ def references(root, run_ids):
                 found.update(pattern.findall(record.read_text(encoding="utf-8")))
     for flow in ("dc", "power"):
         for run in run_dirs(root, flow):
-            for name in ("inputs/resolved.json", "manifest.json", "inputs/manifest.json", "summary.json"):
+            for name in ("inputs/resolved.json", "manifest.json", "inputs/manifest.json", "summary.json", "power_summary.json"):
                 path = run / name
                 if not plain_path(root, path):
                     raise ValueError("Unsafe analysis metadata path: " + str(path.relative_to(root)))

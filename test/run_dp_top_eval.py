@@ -65,7 +65,7 @@ def _cmd_run(args) -> int:
 
     if args.profile == "all-profiles":
         profiles = list(PRIMARY_RATIO_PROFILES)
-    elif args.profile is not None:
+    elif args.profile != "custom":
         if args.profile not in RATIO_PROFILES:
             raise ValueError(f"Unknown profile '{args.profile}'. Available: {', '.join(RATIO_PROFILES.keys())}")
         profiles = [args.profile]
@@ -149,7 +149,7 @@ def main() -> int:
 
     p_run = sub.add_parser("run", help="Run a single (LOCAL_W, GLOBAL_W) point or ratio profile(s)")
     p_run.add_argument("--profile", default="t8h16q32e64",
-                       help="Built-in profile name, 'all-profiles' (all 9 primary ratios), or omit with --base/qe/q/e-groups")
+                       help="Built-in profile name, 'all-profiles' (primary ratios), or 'custom' with --base/qe/q/e-groups")
     p_run.add_argument("--base-groups", type=int, default=4)
     p_run.add_argument("--qe-groups", type=int, default=0)
     p_run.add_argument("--q-groups", type=int, default=0)

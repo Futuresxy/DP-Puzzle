@@ -1,0 +1,4 @@
+`verilator_config
+// Each generated cin_partial[i+1] reads only cin_partial[i], starting at a constant.
+// The simulator's array-wide dependency analysis reports the forward chain as a loop.
+lint_off -rule UNOPTFLAT -file "*/top/common/dp_global_align.v" -match "*cin_partial*"
