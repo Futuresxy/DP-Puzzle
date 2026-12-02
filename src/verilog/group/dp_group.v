@@ -341,24 +341,17 @@ module dp_group #(
     .out_active   (magnitude_active)
   );
 
-  // Merge lane special flags and propagate scale NaN (E8M0 NaN gives coeff==0, turning Inf into Invalid)
+  // Merge 2-bit lane specials via bitwise OR and absorb scale NaN as 2'b11
   wire [`DP_SPECIAL_W-1:0]  lane0_special;
   wire [`DP_SPECIAL_W-1:0]  lane1_special;
-  wire [`DP_SPECIAL_W-1:0]  merged_special;
-  wire                      zero_scale_infinity;
   wire [`DP_SPECIAL_W-1:0]  special_d;
   wire                      group_exp_valid;
   wire signed [ANCHOR_W-1:0] out_msb_exp_d;
   wire signed [ANCHOR_W-1:0] norm_exp_d;
 
-  assign lane0_special             = lane_group_special[0+:`DP_SPECIAL_W];
-  assign lane1_special             = lane_group_special[`DP_SPECIAL_W+:`DP_SPECIAL_W];
-  assign merged_special            = merge_special(lane0_special, lane1_special);
-  assign zero_scale_infinity       = r4_scale_nan & (merged_special[`DP_SP_POS_INF] | merged_special[`DP_SP_NEG_INF]);
-  assign special_d[`DP_SP_NAN]     = merged_special[`DP_SP_NAN]     | r4_scale_nan;
-  assign special_d[`DP_SP_INVALID] = merged_special[`DP_SP_INVALID] | zero_scale_infinity;
-  assign special_d[`DP_SP_POS_INF] = merged_special[`DP_SP_POS_INF] & ~zero_scale_infinity;
-  assign special_d[`DP_SP_NEG_INF] = merged_special[`DP_SP_NEG_INF] & ~zero_scale_infinity;
+  assign lane0_special = lane_group_special[0+:`DP_SPECIAL_W];
+  assign lane1_special = lane_group_special[`DP_SPECIAL_W+:`DP_SPECIAL_W];
+  assign special_d     = lane0_special | lane1_special | {`DP_SPECIAL_W{r4_scale_nan}};
 
   // Container MSB exponent drives S6 bidirectional shift (A_raw - E_max); norm_exp drives S6 E_max selection
   assign group_exp_valid = magnitude_active & (special_d == 0) & ~r4_is_int8;

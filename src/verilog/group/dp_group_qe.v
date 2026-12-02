@@ -298,24 +298,17 @@ module dp_group_qe #(
     .out_active   (magnitude_active)
   );
 
-  // Merge lane specials and propagate scale NaN (consistent with dp_group)
+  // Merge 2-bit lane specials via bitwise OR and absorb scale NaN as 2'b11
   wire [  `DP_SPECIAL_W-1:0] lane0_special;
   wire [  `DP_SPECIAL_W-1:0] lane1_special;
-  wire [  `DP_SPECIAL_W-1:0] merged_special;
-  wire                       zero_scale_infinity;
   wire [  `DP_SPECIAL_W-1:0] special_d;
   wire                       group_exp_valid;
   wire signed [ANCHOR_W-1:0] out_msb_exp_d;
   wire signed [ANCHOR_W-1:0] norm_exp_d;
 
-  assign lane0_special             = lane_group_special[0+:`DP_SPECIAL_W];
-  assign lane1_special             = lane_group_special[`DP_SPECIAL_W+:`DP_SPECIAL_W];
-  assign merged_special            = merge_special(lane0_special, lane1_special);
-  assign zero_scale_infinity       = r4_scale_nan & (merged_special[`DP_SP_POS_INF] | merged_special[`DP_SP_NEG_INF]);
-  assign special_d[`DP_SP_NAN]     = merged_special[`DP_SP_NAN]     | r4_scale_nan;
-  assign special_d[`DP_SP_INVALID] = merged_special[`DP_SP_INVALID] | zero_scale_infinity;
-  assign special_d[`DP_SP_POS_INF] = merged_special[`DP_SP_POS_INF] & ~zero_scale_infinity;
-  assign special_d[`DP_SP_NEG_INF] = merged_special[`DP_SP_NEG_INF] & ~zero_scale_infinity;
+  assign lane0_special   = lane_group_special[0+:`DP_SPECIAL_W];
+  assign lane1_special   = lane_group_special[`DP_SPECIAL_W+:`DP_SPECIAL_W];
+  assign special_d       = lane0_special | lane1_special | {`DP_SPECIAL_W{r4_scale_nan}};
 
   assign group_exp_valid = magnitude_active & (special_d == 0);
   assign out_msb_exp_d   = group_exp_valid ? r4_msb_exp : {ANCHOR_W{1'b0}};
@@ -328,25 +321,22 @@ module dp_group_qe #(
   wire [     MAG_HI_W-1:0] r5_mag_hi;
   wire [    MAG_MID_W-1:0] r5_mag_mid;
   wire [SCALE_LOW_PAD-1:0] r5_mag_lo;
-  wire                     r5_nan;
-  wire [              2:0] r5_q_special_lo;
 
   assign r4_en = rst_n & r4_valid;
 
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s4_s5_valid (.clock(clock), .rst_n(rst_n), .in_d(r4_valid), .out_q(out_valid));
-  dp_lib_DFFE #(.WIDTH(2 + MAG_HI_W + 1 + 1 + 2 * ANCHOR_W))
-  ff_s4_s5_token (.clock(clock), .in_en(r4_en), .in_d({r4_mode, magnitude_d[MAG_W-1-:MAG_HI_W], negative_d, special_d[`DP_SP_NAN], out_msb_exp_d, norm_exp_d}), .out_q({r5_mode, r5_mag_hi, out_negative, r5_nan, out_anchor, out_compare_exp}));
+  dp_lib_DFFE #(.WIDTH(2 + MAG_HI_W + 1 + `DP_SPECIAL_W + 2 * ANCHOR_W))
+  ff_s4_s5_token (.clock(clock), .in_en(r4_en), .in_d({r4_mode, magnitude_d[MAG_W-1-:MAG_HI_W], negative_d, special_d, out_msb_exp_d, norm_exp_d}), .out_q({r5_mode, r5_mag_hi, out_negative, out_special, out_anchor, out_compare_exp}));
   dp_lib_DFFE #(.WIDTH(MAG_MID_W))
   ff_s4_s5_mag_mid (.clock(clock), .in_en(r4_en & ~r4_is_mxfp4), .in_d(magnitude_d[SCALE_LOW_PAD+:MAG_MID_W]), .out_q(r5_mag_mid));
-  dp_lib_DFFE #(.WIDTH(SCALE_LOW_PAD + 3))
-  ff_s4_s5_q_lo (.clock(clock), .in_en(r4_en & r4_is_q), .in_d({magnitude_d[0+:SCALE_LOW_PAD], special_d[2:0]}), .out_q({r5_mag_lo, r5_q_special_lo}));
+  dp_lib_DFFE #(.WIDTH(SCALE_LOW_PAD))
+  ff_s4_s5_q_lo (.clock(clock), .in_en(r4_en & r4_is_q), .in_d(magnitude_d[0+:SCALE_LOW_PAD]), .out_q(r5_mag_lo));
 
   assign out_magnitude = {
     r5_mag_hi,
     (r5_mode != MODE_MXFP4) ? r5_mag_mid : {MAG_MID_W{1'b0}},
     (r5_mode == MODE_Q)     ? r5_mag_lo  : {SCALE_LOW_PAD{1'b0}}
   };
-  assign out_special   = {r5_nan, ((r5_mode == MODE_Q) ? r5_q_special_lo : 3'b000)};
 
 endmodule

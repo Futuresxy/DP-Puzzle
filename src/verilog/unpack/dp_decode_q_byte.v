@@ -9,8 +9,7 @@ module dp_decode_q_byte (
   output wire [`DP_MUL_LO-1:0]      out_magnitude,
   output wire [`DP_Q_EXP_W-1:0]     out_exponent,
   output wire                       out_sign,
-  output wire [`DP_NUM_CLASS_W-1:0] out_class,
-  output wire                       out_signaling
+  output wire [`DP_NUM_CLASS_W-1:0] out_class
 );
 
   // Offsets unify all Q formats onto DP_Q_BIAS = 15: E5M2(+0), E4M3(+8), E3M2(+12), E2M3(+14).
@@ -71,6 +70,5 @@ module dp_decode_q_byte (
                          is_inf  ? `DP_CLASS_INF :
                          is_zero ? `DP_CLASS_ZERO :
                                    `DP_CLASS_FINITE;
-  assign out_signaling = is_nan & is_mx8_e5 & ~in_byte[1];
 
 endmodule

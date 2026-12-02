@@ -1,42 +1,13 @@
 // Pure Verilog constant and arithmetic helper functions included inside module scope.
 
-// Merge two 4-bit special-flag vectors; conflicting +Inf and -Inf assert invalid.
+// Merge two 2-bit special-value codes via bitwise OR:
+// 2'b00 = finite, 2'b01 = +Inf, 2'b10 = -Inf, 2'b11 = NaN ((+Inf)|(-Inf) = NaN).
 function automatic [`DP_SPECIAL_W-1:0] merge_special(
   input [`DP_SPECIAL_W-1:0] operand_a,
   input [`DP_SPECIAL_W-1:0] operand_b
 );
-  reg [`DP_SPECIAL_W-1:0] special_flags;
   begin
-    special_flags                 = operand_a | operand_b;
-    special_flags[`DP_SP_INVALID] = special_flags[`DP_SP_INVALID] |
-                                    (special_flags[`DP_SP_POS_INF] & special_flags[`DP_SP_NEG_INF]);
-    merge_special                 = special_flags;
-  end
-endfunction
-
-// Compute special-flag vector for the product of two packed DP_NUM_W records.
-function automatic [`DP_SPECIAL_W-1:0] product_special(
-  input [`DP_NUM_W-1:0] operand_a,
-  input [`DP_NUM_W-1:0] operand_b
-);
-  reg [`DP_SPECIAL_W-1:0] special_flags;
-  reg                     inf_value;
-  reg                     zero_value;
-  begin
-    special_flags                 = 0;
-    special_flags[`DP_SP_NAN]     = (operand_a[`DP_NUM_CLASS_LO+:`DP_NUM_CLASS_W] == `DP_CLASS_NAN) |
-                                    (operand_b[`DP_NUM_CLASS_LO+:`DP_NUM_CLASS_W] == `DP_CLASS_NAN);
-    inf_value                     = (operand_a[`DP_NUM_CLASS_LO+:`DP_NUM_CLASS_W] == `DP_CLASS_INF) |
-                                    (operand_b[`DP_NUM_CLASS_LO+:`DP_NUM_CLASS_W] == `DP_CLASS_INF);
-    zero_value                    = (operand_a[`DP_NUM_CLASS_LO+:`DP_NUM_CLASS_W] == `DP_CLASS_ZERO) |
-                                    (operand_b[`DP_NUM_CLASS_LO+:`DP_NUM_CLASS_W] == `DP_CLASS_ZERO);
-    special_flags[`DP_SP_INVALID] = operand_a[`DP_NUM_SIGNAL] | operand_b[`DP_NUM_SIGNAL] |
-                                    (inf_value & zero_value);
-    if (inf_value & ~zero_value & ~special_flags[`DP_SP_NAN]) begin
-      special_flags[`DP_SP_NEG_INF] = operand_a[`DP_NUM_SIGN] ^ operand_b[`DP_NUM_SIGN];
-      special_flags[`DP_SP_POS_INF] = ~special_flags[`DP_SP_NEG_INF];
-    end
-    product_special = special_flags;
+    merge_special = operand_a | operand_b;
   end
 endfunction
 

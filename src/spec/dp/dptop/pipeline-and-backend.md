@@ -10,7 +10,7 @@
 
 - **原始 32-bit 延迟链（S1–S4）**：`in_c` 在 S1–S4 仅以紧凑 32-bit 寄存器链逐拍前推（不提前展开为宽定点，节省 4 级宽 FF）。
 - **S5 解包（[dp_c_unpack.v](../../../verilog/unpack/dp_c_unpack.v)）**：
-  - **FP32 路径**：解析符号 `r5_c_negative`、规范化 24-bit 尾数 `r5_c_mag24`（次正规数在 S5 经 `dp_lzd` + 左移直接归一至 MSB，确保 `z_C == 0`）、10-bit 无偏指数 `r5_c_anchor` 与 4-bit 特殊值；
+  - **FP32 路径**：解析符号 `r5_c_negative`、规范化 24-bit 尾数 `r5_c_mag24`（次正规数在 S5 经 `dp_lzd` + 左移直接归一至 MSB，确保 `z_C == 0`）、10-bit 无偏指数 `r5_c_anchor` 与 2-bit 特殊值编码；
   - **INT32 路径（仅 `ALLOW_INT8 == 1`）**：移除历史 `-in_data` 冗余取反逻辑，32-bit 补码 `r5_c_int` 直接旁路进入 S6/S7。
 
 ---
@@ -21,7 +21,7 @@
 
 ### 2.1 四步核心电路
 
-1. **参与屏蔽特殊值归约**：所有源的 `{nan, invalid, pos_inf, neg_inf}` 先与 `in_source_active[i]` 相与后再 OR 归约；若同时存在活跃的 `+Inf` 与 `-Inf`，置位 `invalid`。
+1. **参与屏蔽 2-bit 特殊值按位 OR 归约**：所有源的 2-bit `in_special` 先与 `in_source_active[i]` 相与后再按位 OR 归约（`01 | 10 = 11` 自动将 `+Inf + (-Inf)` 归约为 `NaN`）。
 2. **参与屏蔽全局 `E_max` 选择**：仅当 `in_enable & in_source_active[i] & ~in_integer & (magnitude != 0) & (special == 0)` 时该源参与 [dp_max_tree.v](../../../verilog/arithmetic/dp_max_tree.v)，直接比较 S5 预计算好的 `in_compare_exp`，输出全局最大指数 `out_anchor`（即 $E_{\max}$）。
 3. **非对称对齐移位器（Group 双向 + C 单向）**：
    - **Group 源（`0 .. N-2`）**：计算 11-bit 有符号净移位量 `net_shift = raw_anchor - out_anchor`，驱动 [dp_bidir_shift.v](../../../verilog/arithmetic/dp_bidir_shift.v)（`W = GLOBAL_MAG_W = 36`）一次完成消前导零左移或对齐右移；
@@ -64,4 +64,4 @@
    - 次正规数路径（`exponent_value < -126`）通过 **5 级（移位 1/2/4/8/16）26-bit 粘滞位保持右移器（Sticky-Preserving Right Barrel Shifter）** 将有效位右移至次正规对齐位置，下溢超 25 位直接归零但保留粘滞位。
 3. **统一 25-bit RNE 进位器与特殊值打包**：
    - 根据 `{LSB, Guard, Sticky}` 计算 `round_up = G & (S | LSB)`，用单个 25-bit 加法器统一处理尾数进位、次正规数进位升格为最小正规数（`exp = 1`）、以及指数 `>= 128` 溢出至 `±Inf`；
-   - 顶层 S8 组合根据 `r7_special` 优先级（`NaN/Invalid > +Inf > -Inf > Finite`）与 `r7_is_int8` 打包最终 `out_d[31:0]` 并经输出寄存器锁存，精确满足固定 `L = 8`。
+   - 顶层 S8 组合直接按 2-bit `r7_special`（`11=qNaN / 01=+Inf / 10=-Inf / 00=Finite`）与 `r7_is_int8` 打包最终 `out_d[31:0]` 并经输出寄存器锁存，精确满足固定 `L = 8`。

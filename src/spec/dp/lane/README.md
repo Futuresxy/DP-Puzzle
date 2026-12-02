@@ -21,4 +21,5 @@ Lane 是点积计算的最小多精度执行单元，每个 Lane 固定接收 **
 2. **S3 反码延迟加一（Delayed Ones'-Complement Negation）**：在 S3 移位后，负数项仅经过 1 级 XOR 按位取反，所有补码 `+1` 汇总为 3-bit `cin_sum` 送入 S4 扁平 CSA 树吸收，彻底移除 S3 的 28-bit 进位链。
 3. **E 类无宽移位旁路（FP4 Shifter Bypass）**：所有含 E 能力的 Lane 均将 8 个 FP4 乘积两两合并为 4 个 10-bit Pair，再直接进入高位窄求和树，彻底绕开跨 Lane 指数 `MAX` 与 `LOCAL_W` 桶形移位器。
 4. **细粒度精度门控（Precision Gating）**：低精度模式下关闭未使用的低位触发器使能并在读侧置零，避免高位/低位无效翻转。
-5. **Pre-S1 特殊值配对归约**：所有 `NaN / ±Inf / ±0 / sNaN` 分类、指数/尾数钳位以及 `0 × Inf`、`+Inf + (-Inf)` 判定均在打入 S1 前按元素配对并压缩为 4-bit `special`，详见 [special.md](special.md)。
+5. **Pre-S1 特殊值配对归约**：所有 `NaN / ±Inf / ±0` 分类、指数/尾数钳位以及 `0 × ±Inf`、`+Inf + (-Inf)` 2-bit 闭环归约，详见 [special.md](special.md)。
+6. **S2 完整 Lane 乘法器复用**：全精度 2 组 `dp_mul_unit`（8 个物理叶单元）按 11 种精度的复用映射与专用 Lane 裁剪对照，详见 [mul.md](mul.md)。

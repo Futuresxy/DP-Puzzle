@@ -40,12 +40,12 @@
 
 ## 4. 特殊值与负零传播规则（Special-Value & Signed-Zero Contract）
 
-流水线内部以 4-bit 标志向量 `DP_SPECIAL_W = {nan, invalid, pos_inf, neg_inf}` 逐级向上归约（Lane → Group → Global Align），最终在 S8 打包输出：
+流水线内部以 **2-bit 闭环编码 `DP_SPECIAL_W = 2`**（`2'b00 = Finite`、`2'b01 = +Inf`、`2'b10 = -Inf`、`2'b11 = NaN`，不区分 `qNaN/sNaN` 且无独立 `invalid` 标志）逐级按位 OR 向上归约（Lane → Group → Global Align），详见 [special.md](../lane/special.md)：
 
-1. **优先级**：`nan | invalid` → 规范安静 NaN `0x7FC0_0000`；否则 `pos_inf` → `+Inf (0x7F80_0000)`；否则 `neg_inf` → `-Inf (0xFF80_0000)`；否则输出有限数。
-2. **Invalid 触发条件**：
-   - 任意输入为 `0 × Inf`（含 `Scale = 0` 乘 `Inf`，或元素 `0` 乘 `Inf`）；
-   - 全局归约中同时出现 `+Inf` 与 `-Inf`（即 `(|pos_inf) & (|neg_inf)`）。
-3. **NaN 传播**：任意参与计算的输入元素、累加源 `C` 或 Block Scale 为 `NaN`（含 `0xFF` UE8M0 / E6M2、`0x7F` E4M3），即置位 `nan` 并覆盖最终结果。
-4. **精确负零（`-0.0`）归约**：当所有**参与运算（active）**的乘积项与累加源 `C` 均为 `-0.0` 且最终和为 `0` 时，输出 `-0.0 (0x8000_0000)`；只要存在任一 `+0.0` 或有限非零抵消至 `0`，按 IEEE-754 RNE 规则输出 `+0.0 (0x0000_0000)`。
-5. **异构非参与组屏蔽**：对于未参与当前请求的扩展 Group（`in_source_active[g] == 0`），其 `special` 标志被强行清零，负零归约贡献中性单位元 `1'b1`，严禁污染当前有效结果。
+1. **S8 输出映射**：`2'b11` → 规范安静 NaN `0x7FC0_0000`；`2'b01` → `+Inf (0x7F80_0000)`；`2'b10` → `-Inf (0xFF80_0000)`；`2'b00` → 有限数。
+2. **`NaN` 产生条件（统一置 `2'b11`）**：
+   - 任意参与计算的输入元素、累加源 `C` 或 Block Scale 为 `NaN`（含 `0xFF` UE8M0 / E6M2、`0x7F` E4M3）；
+   - Lane 内同槽位乘法出现 `0 × ±Inf`；
+   - 任意加法归约（Lane 内 / Group 内 / Top 多组与 `C`）同时出现 `+Inf (2'b01)` 与 `-Inf (2'b10)`（按位 OR 自动得 `2'b11`）。
+3. **精确负零（`-0.0`）归约**：当所有**参与运算（active）**的乘积项与累加源 `C` 均为 `-0.0` 且最终和为 `0` 时，输出 `-0.0 (0x8000_0000)`；只要存在任一 `+0.0` 或有限非零抵消至 `0`，按 IEEE-754 RNE 规则输出 `+0.0 (0x0000_0000)`。
+4. **异构非参与组屏蔽**：对于未参与当前请求的扩展 Group（`in_source_active[g] == 0`），其 `special` 被强行清零为 `2'b00`，负零归约贡献中性单位元 `1'b1`，严禁污染当前有效结果。

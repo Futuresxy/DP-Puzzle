@@ -29,6 +29,6 @@
 - **系统与阵列边界**：[system/system-scope.md](system/system-scope.md) · [system/tensorcore.md](system/tensorcore.md) · [system/dp-group.md](system/dp-group.md)
 - **DP 总纲与验证/PPA**：[dp/README.md](dp/README.md) · [dp/verification-and-ppa.md](dp/verification-and-ppa.md)
 - **公共合同**：[dp/common/numerics-and-formats.md](dp/common/numerics-and-formats.md) · [dp/common/stage-bitwidths.md](dp/common/stage-bitwidths.md) · [dp/common/interface-and-layout.md](dp/common/interface-and-layout.md)
-- **Lane 层**：[dp/lane/README.md](dp/lane/README.md) · [special.md](dp/lane/special.md) · [dp_lane_full.md](dp/lane/dp_lane_full.md) · [dp_lane_qe.md](dp/lane/dp_lane_qe.md) · [dp_lane_q.md](dp/lane/dp_lane_q.md) · [dp_lane_e.md](dp/lane/dp_lane_e.md)
+- **Lane 层**：[dp/lane/README.md](dp/lane/README.md) · [special.md](dp/lane/special.md) · [mul.md](dp/lane/mul.md) · [dp_lane_full.md](dp/lane/dp_lane_full.md) · [dp_lane_qe.md](dp/lane/dp_lane_qe.md) · [dp_lane_q.md](dp/lane/dp_lane_q.md) · [dp_lane_e.md](dp/lane/dp_lane_e.md)
 - **Group 层**：[dp/group/README.md](dp/group/README.md) · [dp_group_full.md](dp/group/dp_group_full.md) · [dp_group_qe.md](dp/group/dp_group_qe.md) · [dp_group_q.md](dp/group/dp_group_q.md) · [dp_group_e.md](dp/group/dp_group_e.md)
 - **DP-Top 层**：[dp/dptop/README.md](dp/dptop/README.md) · [pipeline-and-backend.md](dp/dptop/pipeline-and-backend.md) · [ratio-composition.md](dp/dptop/ratio-composition.md)

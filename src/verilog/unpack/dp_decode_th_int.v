@@ -12,7 +12,6 @@ module dp_decode_th_int #(
   output wire [`DP_UNPACK_ATOM_EXP_W-1:0]  out_th_exponent,
   output wire [`DP_UNPACK_ATOM_SIGN_W-1:0] out_th_sign,
   output wire [`DP_UNPACK_ATOM_CLASS_W-1:0] out_th_class,
-  output wire [`DP_UNPACK_ATOM_Q_LANES-1:0] out_th_signaling,
   output wire [`DP_HALF_W-1:0]             out_int_mantissa,
   output wire [`DP_UNPACK_ATOM_CLASS_W-1:0] out_int_class
 );
@@ -34,7 +33,6 @@ module dp_decode_th_int #(
   wire                  th_is_nan;
   wire                  th_is_inf;
   wire                  th_is_zero;
-  wire                  th_qbit;
   wire [`DP_EXP_W-1:0]  th_eff_exp;
   wire [`DP_MANT_W-1:0] th_eff_mant;
 
@@ -50,7 +48,6 @@ module dp_decode_th_int #(
   assign th_is_nan   = th_exp_ones & th_frac_nz;
   assign th_is_inf   = th_exp_ones & ~th_frac_nz;
   assign th_is_zero  = ~th_exp_nz & ~th_frac_nz;
-  assign th_qbit     = is_bf16 ? th_frac_raw[`DP_BF16_F-1] : th_frac_raw[`DP_FP16_F-1];
 
   assign th_eff_exp  = (th_is_nan | th_is_inf | ~th_exp_nz) ?
                        {{(`DP_EXP_W - 1){1'b0}}, 1'b1} :
@@ -68,7 +65,6 @@ module dp_decode_th_int #(
                               th_is_inf  ? `DP_CLASS_INF :
                               th_is_zero ? `DP_CLASS_ZERO :
                                            `DP_CLASS_FINITE)};
-  assign out_th_signaling = {1'b0, (th_is_nan & ~th_qbit)};
 
   // 2. Signed INT8 decode (2 elements per half-lane; preserves abs(-128) = 128)
   genvar slot_index;

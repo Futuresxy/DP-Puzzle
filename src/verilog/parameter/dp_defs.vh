@@ -79,27 +79,21 @@
 `define DP_MAX_RAW_ANCHOR       (2 * (`DP_Q_MAX_E - `DP_Q_BIAS) + 2 * (`DP_SCALE_MAX_E - `DP_SCALE_BIAS) + `DP_Q_GROUP_HEADROOM)
 `define DP_MIN_RAW_ANCHOR       (2 * (1 - `DP_Q_BIAS) - 2 * `DP_SCALE_BIAS + `DP_Q_GROUP_HEADROOM)
 
-// ---- Special-Value Flags and Packed Number Record Layout ----
-// DP_NUM_W layout: {sign[1], mantissa[11], exponent[8], class[2], signaling[1]}
-// DP_SPECIAL_W layout: {nan, invalid, pos_inf, neg_inf}
+// ---- Special-Value Flags and Element Class Definitions ----
+// DP_SPECIAL_W = 2: 2'b00 = finite, 2'b01 = +Inf, 2'b10 = -Inf, 2'b11 = NaN.
+// Bitwise OR is exact for FP addition: (+Inf) | (-Inf) = 2'b11 (NaN), NaN | x = 2'b11.
 `define DP_CLASS_ZERO           2'd0
 `define DP_CLASS_FINITE         2'd1
 `define DP_CLASS_INF            2'd2
 `define DP_CLASS_NAN            2'd3
 
-`define DP_SPECIAL_W            (4)
-`define DP_SP_NAN               (3)
-`define DP_SP_INVALID           (2)
-`define DP_SP_POS_INF           (1)
-`define DP_SP_NEG_INF           (0)
+`define DP_SPECIAL_W            (2)
+`define DP_SP_FINITE            2'b00
+`define DP_SP_POS_INF           2'b01
+`define DP_SP_NEG_INF           2'b10
+`define DP_SP_NAN               2'b11
 
-`define DP_NUM_W                (1 + `DP_MANT_W + `DP_EXP_W + 2 + 1)
-`define DP_NUM_SIGNAL           (0)
-`define DP_NUM_CLASS_LO         (1)
 `define DP_NUM_CLASS_W          (2)
-`define DP_NUM_EXP_LO           (`DP_NUM_CLASS_LO + `DP_NUM_CLASS_W)
-`define DP_NUM_MAG_LO           (`DP_NUM_EXP_LO + `DP_EXP_W)
-`define DP_NUM_SIGN             (`DP_NUM_W - 1)
 
 // ---- Format Exponent/Fraction Widths, Biases, and Sharing Grains ----
 `define DP_FP16_E               (5)

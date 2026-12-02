@@ -8,6 +8,9 @@
 
 对于融合乘加 `fma(A, B, C)`，先按操作数类别和符号判断特殊情况。设 `P` 为乘积 `A × B`，其符号为 `sign(A) XOR sign(B)`。下表按优先顺序列出默认异常处理下的结果。[IEEE 754-2019 §5.4.1、§6.1–6.3、§7.2](https://dms-discourse-static.s3.dualstack.us-east-1.amazonaws.com/original/3X/b/7/b7b9c1edaf4019395d2b8315620948e240bf3f8f.pdf#page=53)
 
+加法：只要包含NAN｜ -Inf+Inf 输出就是nan； ±Inf加其他都是本身；
+乘法`±0 × ±Inf` 或 `±Inf × ±0` 输出nan；±Infx±Inf 仍是±Inf 符号使用疑惑的符号类型
+
 | 条件 | 输出 | `invalid` |
 | --- | --- | --- |
 | `A`、`B`、`C` 中任一个为 sNaN | qNaN | 置位 |

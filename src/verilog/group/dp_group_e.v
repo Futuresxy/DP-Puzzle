@@ -258,6 +258,6 @@ module dp_group_e #(
   ff_s4_s5_mag_lo8 (.clock(clock), .in_en(rst_n & r4_valid & r4_is_scaled_e), .in_d(mag22_d[COEFF_W-1:0]), .out_q(r5_mag_lo8));
 
   assign out_magnitude = {r5_mag_hi14, (r5_is_scaled_e ? r5_mag_lo8 : {COEFF_W{1'b0}}), {LOW_ZERO_PAD{1'b0}}};
-  assign out_special   = {r5_nan, 3'b000};
+  assign out_special   = {`DP_SPECIAL_W{r5_nan}};
 
 endmodule

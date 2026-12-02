@@ -101,8 +101,6 @@ module dp_lane_unpack #(
   wire [`DP_UNPACK_SIGN_W-1:0]     b_signs_d;
   wire [`DP_UNPACK_CLASS_W-1:0]    a_classes_d;
   wire [`DP_UNPACK_CLASS_W-1:0]    b_classes_d;
-  wire [`DP_Q_LANES-1:0]           a_signaling_d;
-  wire [`DP_Q_LANES-1:0]           b_signaling_d;
 
   genvar atom_index;
   genvar slot_index;
@@ -117,8 +115,6 @@ module dp_lane_unpack #(
       wire [`DP_UNPACK_ATOM_SIGN_W-1:0]  b_th_sign;
       wire [`DP_UNPACK_ATOM_CLASS_W-1:0] a_th_cls;
       wire [`DP_UNPACK_ATOM_CLASS_W-1:0] b_th_cls;
-      wire [`DP_UNPACK_ATOM_Q_LANES-1:0] a_th_sig;
-      wire [`DP_UNPACK_ATOM_Q_LANES-1:0] b_th_sig;
       wire [`DP_HALF_W-1:0]              a_int_mant;
       wire [`DP_HALF_W-1:0]              b_int_mant;
       wire [`DP_UNPACK_ATOM_CLASS_W-1:0] a_int_cls;
@@ -132,8 +128,6 @@ module dp_lane_unpack #(
       wire [`DP_UNPACK_ATOM_SIGN_W-1:0]  b_q_sign;
       wire [`DP_UNPACK_ATOM_CLASS_W-1:0] a_q_cls;
       wire [`DP_UNPACK_ATOM_CLASS_W-1:0] b_q_cls;
-      wire [`DP_UNPACK_ATOM_Q_LANES-1:0] a_q_sig;
-      wire [`DP_UNPACK_ATOM_Q_LANES-1:0] b_q_sig;
 
       wire [`DP_HALF_W-1:0]              a_e_mant;
       wire [`DP_HALF_W-1:0]              b_e_mant;
@@ -155,7 +149,6 @@ module dp_lane_unpack #(
           .out_th_exponent  (a_th_exp),
           .out_th_sign      (a_th_sign),
           .out_th_class     (a_th_cls),
-          .out_th_signaling (a_th_sig),
           .out_int_mantissa (a_int_mant),
           .out_int_class    (a_int_cls)
         );
@@ -166,7 +159,6 @@ module dp_lane_unpack #(
           .out_th_exponent  (b_th_exp),
           .out_th_sign      (b_th_sign),
           .out_th_class     (b_th_cls),
-          .out_th_signaling (b_th_sig),
           .out_int_mantissa (b_int_mant),
           .out_int_class    (b_int_cls)
         );
@@ -179,8 +171,6 @@ module dp_lane_unpack #(
         assign b_th_sign  = {`DP_UNPACK_ATOM_SIGN_W{1'b0}};
         assign a_th_cls   = {`DP_UNPACK_ATOM_CLASS_W{1'b0}};
         assign b_th_cls   = {`DP_UNPACK_ATOM_CLASS_W{1'b0}};
-        assign a_th_sig   = {`DP_UNPACK_ATOM_Q_LANES{1'b0}};
-        assign b_th_sig   = {`DP_UNPACK_ATOM_Q_LANES{1'b0}};
         assign a_int_mant = {`DP_HALF_W{1'b0}};
         assign b_int_mant = {`DP_HALF_W{1'b0}};
         assign a_int_cls  = {`DP_UNPACK_ATOM_CLASS_W{1'b0}};
@@ -197,8 +187,7 @@ module dp_lane_unpack #(
           .out_magnitude (a_q_mant[slot_index*`DP_MUL_LO+:`DP_MUL_LO]),
           .out_exponent  (a_q_exp[slot_index*`DP_Q_EXP_W+:`DP_Q_EXP_W]),
           .out_sign      (a_q_sign[slot_index]),
-          .out_class     (a_q_cls[slot_index*`DP_NUM_CLASS_W+:`DP_NUM_CLASS_W]),
-          .out_signaling (a_q_sig[slot_index])
+          .out_class     (a_q_cls[slot_index*`DP_NUM_CLASS_W+:`DP_NUM_CLASS_W])
         );
         dp_decode_q_byte u_q_b (
           .in_byte       (in_b[Q_LSB+:`DP_QUARTER_W]),
@@ -206,8 +195,7 @@ module dp_lane_unpack #(
           .out_magnitude (b_q_mant[slot_index*`DP_MUL_LO+:`DP_MUL_LO]),
           .out_exponent  (b_q_exp[slot_index*`DP_Q_EXP_W+:`DP_Q_EXP_W]),
           .out_sign      (b_q_sign[slot_index]),
-          .out_class     (b_q_cls[slot_index*`DP_NUM_CLASS_W+:`DP_NUM_CLASS_W]),
-          .out_signaling (b_q_sig[slot_index])
+          .out_class     (b_q_cls[slot_index*`DP_NUM_CLASS_W+:`DP_NUM_CLASS_W])
         );
       end
       assign a_q_mant[`DP_HALF_W-1:`DP_UNPACK_ATOM_Q_LANES*`DP_MUL_LO]                = {(`DP_HALF_W - `DP_UNPACK_ATOM_Q_LANES * `DP_MUL_LO){1'b0}};
@@ -290,24 +278,13 @@ module dp_lane_unpack #(
         s0_is_e    ? b_e_cls   :
         s0_is_int8 ? b_int_cls :
                      {`DP_UNPACK_ATOM_CLASS_W{1'b0}};
-
-      assign a_signaling_d[atom_index*`DP_UNPACK_ATOM_Q_LANES+:`DP_UNPACK_ATOM_Q_LANES] =
-        atom_is_th ? a_th_sig :
-        s0_is_q    ? a_q_sig  :
-                     {`DP_UNPACK_ATOM_Q_LANES{1'b0}};
-      assign b_signaling_d[atom_index*`DP_UNPACK_ATOM_Q_LANES+:`DP_UNPACK_ATOM_Q_LANES] =
-        atom_is_th ? b_th_sig :
-        s0_is_q    ? b_q_sig  :
-                     {`DP_UNPACK_ATOM_Q_LANES{1'b0}};
     end
   endgenerate
 
-  // 3. Pre-S1 elementwise A/B pairing and special-value reduction
-  // Pairing precedes OR reduction so Inf on one element and Zero on another never alias to 0*Inf.
+  // 3. Pre-S1 elementwise A/B pairing and 2-bit special-value OR reduction
+  // 2'b00 = finite, 2'b01 = +Inf, 2'b10 = -Inf, 2'b11 = NaN (absorbs 0*Inf and (+Inf)+(-Inf)).
   wire [`DP_E_LANES-1:0]   product_negative_d;
   wire [`DP_Q_LANES-1:0]   product_active_d;
-  wire [`DP_E_LANES-1:0]   nan_sources;
-  wire [`DP_E_LANES-1:0]   invalid_sources;
   wire [`DP_E_LANES-1:0]   positive_inf_sources;
   wire [`DP_E_LANES-1:0]   negative_inf_sources;
   wire [`DP_E_LANES-1:0]   included_negative;
@@ -321,20 +298,16 @@ module dp_lane_unpack #(
       localparam integer Q_SLOT = ((element_index / `DP_UNPACK_ATOM_Q_LANES) % `DP_LANES) *
                                   `DP_UNPACK_ATOM_SIGN_W + (element_index % `DP_UNPACK_ATOM_Q_LANES);
       localparam integer E_SLOT = element_index;
-      localparam integer H_SIG  = (element_index % `DP_LANES) * `DP_UNPACK_ATOM_Q_LANES;
-      localparam integer Q_SIG  = element_index % `DP_Q_LANES;
 
       wire                       element_used;
       wire [`DP_NUM_CLASS_W-1:0] a_class;
       wire [`DP_NUM_CLASS_W-1:0] b_class;
       wire                       a_sign;
       wire                       b_sign;
-      wire                       a_signaling;
-      wire                       b_signaling;
       wire                       pair_nan;
       wire                       pair_inf;
       wire                       pair_zero;
-      wire                       pair_infinity;
+      wire                       pair_nan_eff;
 
       // Active element mask per format: TF32=1, FP16/BF16=2, Q/INT8=4, E=8
       assign element_used = (element_index == 0) ? 1'b1 :
@@ -354,36 +327,25 @@ module dp_lane_unpack #(
       assign b_sign       = s0_is_th ? b_signs_d[H_SLOT] :
                             s0_is_e  ? b_signs_d[E_SLOT] :
                                        b_signs_d[Q_SLOT];
-      assign a_signaling  = s0_is_th ? a_signaling_d[H_SIG] :
-                            s0_is_e  ? 1'b0 :
-                                       a_signaling_d[Q_SIG];
-      assign b_signaling  = s0_is_th ? b_signaling_d[H_SIG] :
-                            s0_is_e  ? 1'b0 :
-                                       b_signaling_d[Q_SIG];
 
-      assign pair_nan                            = (a_class == `DP_CLASS_NAN)  | (b_class == `DP_CLASS_NAN);
-      assign pair_inf                            = (a_class == `DP_CLASS_INF)  | (b_class == `DP_CLASS_INF);
-      assign pair_zero                           = (a_class == `DP_CLASS_ZERO) | (b_class == `DP_CLASS_ZERO);
-      assign pair_infinity                       = element_used & pair_inf & ~pair_zero & ~pair_nan;
-      assign product_negative_d[element_index]   = element_used & (a_sign ^ b_sign);
+      assign pair_nan                          = (a_class == `DP_CLASS_NAN)  | (b_class == `DP_CLASS_NAN);
+      assign pair_inf                          = (a_class == `DP_CLASS_INF)  | (b_class == `DP_CLASS_INF);
+      assign pair_zero                         = (a_class == `DP_CLASS_ZERO) | (b_class == `DP_CLASS_ZERO);
+      assign pair_nan_eff                      = pair_nan | (pair_inf & pair_zero);
+      assign product_negative_d[element_index] = element_used & (a_sign ^ b_sign);
       if (element_index < `DP_Q_LANES) begin : g_active
-        assign product_active_d[element_index]   = element_used &
-                                                   (a_class == `DP_CLASS_FINITE) &
-                                                   (b_class == `DP_CLASS_FINITE);
+        assign product_active_d[element_index] = element_used &
+                                                 (a_class == `DP_CLASS_FINITE) &
+                                                 (b_class == `DP_CLASS_FINITE);
       end
-      assign nan_sources[element_index]          = element_used & pair_nan;
-      assign invalid_sources[element_index]      = element_used & (a_signaling | b_signaling | (pair_inf & pair_zero));
-      assign positive_inf_sources[element_index] = pair_infinity & ~product_negative_d[element_index];
-      assign negative_inf_sources[element_index] = pair_infinity & product_negative_d[element_index];
+      assign positive_inf_sources[element_index] = element_used & (pair_nan_eff | (pair_inf & ~product_negative_d[element_index]));
+      assign negative_inf_sources[element_index] = element_used & (pair_nan_eff | (pair_inf &  product_negative_d[element_index]));
       assign included_negative[element_index]    = ~element_used | product_negative_d[element_index];
     end
   endgenerate
 
-  assign special_d[`DP_SP_NAN]     = |nan_sources;
-  assign special_d[`DP_SP_POS_INF] = |positive_inf_sources;
-  assign special_d[`DP_SP_NEG_INF] = |negative_inf_sources;
-  assign special_d[`DP_SP_INVALID] = (|invalid_sources) | ((|positive_inf_sources) & (|negative_inf_sources));
-  assign all_negative_d            = &included_negative;
+  assign special_d      = {|negative_inf_sources, |positive_inf_sources}; // 00 |01 |10 |11 explain tf32 fp16 bf16 mul special num
+  assign all_negative_d = &included_negative; // all -x shows 1
 
   // 4. Unified Stage 1 register boundary (same-enable A/B slices and sidebands bundled into shared DFFEs)
   wire s0_base_en;

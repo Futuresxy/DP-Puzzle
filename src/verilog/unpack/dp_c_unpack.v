@@ -50,10 +50,9 @@ module dp_c_unpack #(
   assign out_anchor                  = (~is_integer & ~is_special & is_nonzero) ?
                                        exponent_unbiased :
                                        {ANCHOR_W{1'b0}};
-  assign out_special[`DP_SP_NAN]     = is_special & has_fraction;
-  assign out_special[`DP_SP_INVALID] = is_special & has_fraction & ~fraction_field[`DP_FP32_F-1];
-  assign out_special[`DP_SP_POS_INF] = is_special & ~has_fraction & ~out_negative;
-  assign out_special[`DP_SP_NEG_INF] = is_special & ~has_fraction & out_negative;
+  assign out_special   = (is_special & has_fraction)  ? `DP_SP_NAN :
+                         (is_special & ~has_fraction) ? {out_negative, ~out_negative} :
+                                                        `DP_SP_FINITE;
 
   // 3. Optional subnormal LZD (disabled in raw C exponent mode)
   wire [$clog2(`DP_FP32_W+1)-1:0] leading_zero_count;

@@ -642,11 +642,10 @@ module dp_top #(
     .out_bits         (finite_result)
   );
 
-  assign fp32_result = (r7_special[`DP_SP_NAN] | r7_special[`DP_SP_INVALID]) ?
-                       `DP_FP32_QNAN :
-                       (r7_special[`DP_SP_POS_INF] | r7_special[`DP_SP_NEG_INF]) ?
-                       (`DP_FP32_INF | {r7_special[`DP_SP_NEG_INF], {(`DP_FP32_W - 1){1'b0}}}) :
-                       finite_result;
+  assign fp32_result = (r7_special == `DP_SP_NAN)     ? `DP_FP32_QNAN :
+                       (r7_special == `DP_SP_POS_INF) ? `DP_FP32_INF :
+                       (r7_special == `DP_SP_NEG_INF) ? (`DP_FP32_INF | {1'b1, {(`DP_FP32_W - 1){1'b0}}}) :
+                                                        finite_result;
   assign result_s8_d = ((ALLOW_INT8 != 0) & r7_is_int8) ?
                        r7_sum[INT_GLOBAL_F+:`DP_FP32_W] :
                        fp32_result;

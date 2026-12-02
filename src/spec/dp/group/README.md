@@ -15,7 +15,7 @@ v2.0 将全部四类 Group 的 S5 输出严格统一为相同的 6 个端口（�
 | `out_magnitude` | `MAG_W = 30` | 无符号定点数幅值（高对齐，低位无效段门控/硬接 0） |
 | `out_anchor` | `ANCHOR_W = 10` | 有符号容器 MSB 指数（S3 预计算，供 S6 计算双向移位量） |
 | `out_compare_exp` | `ANCHOR_W = 10` | 有符号 LZD 归一化指数（`out_anchor - lzd`，供 S6 全局 `MAX` 竞争） |
-| `out_special` | `4` | 特殊值标志 `{nan, invalid, pos_inf, neg_inf}`（含 Scale NaN/Zero 合成） |
+| `out_special` | `2` | 2-bit 闭环特殊值编码（`00=Finite, 01=+Inf, 10=-Inf, 11=NaN`，含 Scale NaN 合并） |
 
 > **为什么统一 S5 契约至关重要？**
 > 只要 `dp_group` / `dp_group_qe` / `dp_group_q` / `dp_group_e` 的 S5 输出端口、延迟与坐标定义 1:1 一致，顶层 [dp_top.v](../../../verilog/top/dp_top.v) 就能以同一循环实例化任意 `1..16` 个混合 Group，无需为不同配比重复编写不同的顶层核心或全局对齐模块。

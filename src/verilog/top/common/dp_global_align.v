@@ -39,28 +39,20 @@ module dp_global_align #(
   localparam integer NET_W  = ANCHOR_W + 1;
   localparam integer C_IN_W = (MAG_W < `DP_FP32_M) ? MAG_W : `DP_FP32_M;
 
-  // 1. Reduce special-value flags across participating sources only
-  wire [             N-1:0] nan_sources;
-  wire [             N-1:0] invalid_sources;
-  wire [             N-1:0] positive_inf_sources;
-  wire [             N-1:0] negative_inf_sources;
-  wire [ `DP_SPECIAL_W-1:0] special_comb;
+  // 1. Reduce 2-bit special-value codes via bitwise OR across participating sources only
+  //    2'b00 = finite, 2'b01 = +Inf, 2'b10 = -Inf, 2'b11 = NaN ((+Inf)|(-Inf) = NaN).
+  wire [N-1:0] positive_inf_sources;
+  wire [N-1:0] negative_inf_sources;
 
   genvar source_index;
   generate
     for (source_index = 0; source_index < N; source_index = source_index + 1) begin : g_special_reduce
-      assign nan_sources[source_index]          = in_source_active[source_index] & in_special[source_index*`DP_SPECIAL_W+`DP_SP_NAN];
-      assign invalid_sources[source_index]      = in_source_active[source_index] & in_special[source_index*`DP_SPECIAL_W+`DP_SP_INVALID];
-      assign positive_inf_sources[source_index] = in_source_active[source_index] & in_special[source_index*`DP_SPECIAL_W+`DP_SP_POS_INF];
-      assign negative_inf_sources[source_index] = in_source_active[source_index] & in_special[source_index*`DP_SPECIAL_W+`DP_SP_NEG_INF];
+      assign positive_inf_sources[source_index] = in_source_active[source_index] & in_special[source_index*`DP_SPECIAL_W];
+      assign negative_inf_sources[source_index] = in_source_active[source_index] & in_special[source_index*`DP_SPECIAL_W + 1];
     end
   endgenerate
 
-  assign special_comb[`DP_SP_NAN]     = |nan_sources;
-  assign special_comb[`DP_SP_POS_INF] = |positive_inf_sources;
-  assign special_comb[`DP_SP_NEG_INF] = |negative_inf_sources;
-  assign special_comb[`DP_SP_INVALID] = (|invalid_sources) | ((|positive_inf_sources) & (|negative_inf_sources));
-  assign out_special                  = special_comb;
+  assign out_special = {|negative_inf_sources, |positive_inf_sources};
 
   // 2. Select common E_max across all participating finite non-zero floating-point sources
   wire [N-1:0] source_active;

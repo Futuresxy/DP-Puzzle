@@ -143,8 +143,6 @@ module dp_group_q #(
   wire [             GROUP_W-1:0] abs_group_sum;
   wire [               MAG_W-1:0] magnitude_d;
   wire                            negative_d;
-  wire [       `DP_SPECIAL_W-1:0] merged_special;
-  wire                            zero_scale_infinity;
   wire [       `DP_SPECIAL_W-1:0] special_d;
   wire [    $clog2(MAG_W+1)-1:0]  leading_zeros_d;
   wire                            magnitude_active;
@@ -160,17 +158,12 @@ module dp_group_q #(
     .out_sum   (group_sum)
   );
 
-  assign abs_group_sum             = group_sum[GROUP_W-1] ? -group_sum : group_sum;
-  assign magnitude_d               = abs_group_sum[MAG_W-1:0];
-  assign negative_d                = group_sum[GROUP_W-1] | ((group_sum == 0) & (&lane_group_all_negative));
-  assign merged_special            = merge_special(lane_group_special[0+:`DP_SPECIAL_W],
-                                                   lane_group_special[`DP_SPECIAL_W+:`DP_SPECIAL_W]);
-  assign zero_scale_infinity       = r4_scale_nan &
-                                     (merged_special[`DP_SP_POS_INF] | merged_special[`DP_SP_NEG_INF]);
-  assign special_d[`DP_SP_NAN]     = merged_special[`DP_SP_NAN]     | r4_scale_nan;
-  assign special_d[`DP_SP_INVALID] = merged_special[`DP_SP_INVALID] | zero_scale_infinity;
-  assign special_d[`DP_SP_POS_INF] = merged_special[`DP_SP_POS_INF] & ~zero_scale_infinity;
-  assign special_d[`DP_SP_NEG_INF] = merged_special[`DP_SP_NEG_INF] & ~zero_scale_infinity;
+  assign abs_group_sum = group_sum[GROUP_W-1] ? -group_sum : group_sum;
+  assign magnitude_d   = abs_group_sum[MAG_W-1:0];
+  assign negative_d    = group_sum[GROUP_W-1] | ((group_sum == 0) & (&lane_group_all_negative));
+  assign special_d     = lane_group_special[0+:`DP_SPECIAL_W] |
+                         lane_group_special[`DP_SPECIAL_W+:`DP_SPECIAL_W] |
+                         {`DP_SPECIAL_W{r4_scale_nan}};
 
   dp_lzd #(
     .W (MAG_W)
