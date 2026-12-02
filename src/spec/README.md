@@ -1,48 +1,29 @@
-> 功能：汇总新版规格入口和生效范围；范围：TensorCore、DP-Group、DP 及共用合同；版本：v2.0；修改时间：2026-12-01 23:50:00 +0800；对应代码：[CModel include/dp/model.hpp](../cmodel/include/dp/model.hpp)；分组主方案手写 RTL：[dp_top.v](../verilog/top/dp_top.v)；Chisel 尚未实现。
+> 功能：汇总多精度 DP / Cube v2.0 统一规格入口与阅读路径；范围：System/Array 边界与单 DP 三层微架构；版本：v2.0；修改时间：2026-12-02 10:15:00 +08:00；对应代码：统一参数化纯 Verilog 顶层 [dp_top.v](../verilog/top/dp_top.v) 与清单 [files.f](../verilog/files.f)；Chisel 与阵列尚未实施。
 
-# 多精度 DP / Cube 设计规范
+# 多精度 DP / Cube 设计规范（v2.0）
 
-本规范定义一套由 CModel、Chisel 与独立手写 Verilog 共同遵循的硬件合同。**基础 dp_top 当前合同已升级至 [v2.0](dp/dptop/dp-top-v2.0.md)（已完成 S1–S4 统一解包与 Lane 电路重构并锁定 `LOCAL_W=27`，S5–S8 按同框架继续推进；旧版 v1.8 保留对照），三个既有混合顶层与 Q32E64 采用 v1.9（解包已同步接入 v2.0 统一体系），独立 E64 保持原合同；新增 [Q 专用扩展](dp/dptop/t8h16q64e64.md)采用 v1.10，[E192/E256](dp/dptop/e192-e256-expansion-analysis.md)采用 v1.11，[QE192/QE256](dp/dptop/qe192-qe256-expansion.md)采用 v1.12；当前维护 DP CModel 与手写 Verilog；SystemVerilog 冻结为 T8H16Q32E64 历史参考，Chisel 与阵列尚未实现。**
+本规范定义当前定版的 **v2.0 统一参数化多精度点积单元（DP）** 微架构合同。所有历史分散顶层（`dp_top_mixed.v`、`dp_top_lowp.v`、`dp_mixed_global_align.v`）与旧版 v1.x 规格文档已收敛清理，正文仅展示当前有效且与活跃 RTL（`src/verilog/`）一一对应的设计。
 
-## 1. 阅读路径
+## 1. 快速阅读路径
 
-| 阅读目的 | 文档 |
-| --- | --- |
-| 理解目标、边界与层级 | [系统范围](00-system-scope.md) · [TensorCore](tensorcore/README.md) · [DP-Group](dp-group/README.md) |
-| 现用顶层及其区别 | [顶层架构总览](dp/dptop/top-architectures.md) |
-| 理解当前 DP 架构 | [DP 导读](dp/README.md) · [模块层级](dp/dptop/module-hierarchy.md) · [八级流水](dp/dptop/pipeline.md) |
-| 按计算模块阅读 | [lane](dp/lane/README.md) · [group](dp/group/README.md) · [dptop](dp/dptop/README.md) |
-| 对接数据与控制 | [顶层接口](dp/dptop/interface.md) · [输入布局](dp/dptop/layout-and-scales.md) · [逐请求控制](dp/dptop/control.md) |
-| 核对计算与位宽 | [解包](dp/lane/unpack.md) · [逐级定点格式](dp/common/stage-formats.md) · [数值推导](dp/common/numeric-layout.md) |
-| 理解共享资源 | [乘法器](dp/lane/multiplier-sharing.md) · [移位器](dp/lane/shifter-sharing.md) · [scale](dp/group/scale.md) · [组间对齐](dp/dptop/global-align.md) |
-| 运行与评估模型 | [CModel 合同](dp/implementation/cmodel.md) · [构建入口](../cmodel/README.md) · [测试报告](../../test/results/cmodel-v1.4.md) |
-| 手写 RTL | [实现合同](dp/implementation/verilog.md) · [源码](../verilog/README.md) · [验证报告](../../test/results/verilog-v1.4.md) |
-| 讨论 E 类专用 DP | [E8 lane](dp/lane/dp_lane_E.md) · [E16 group 与 FP32 后端接入](dp/group/dp_group_E.md)（e2 定点融合、兼容 group 输出；E CModel / RTL 已实现并验证） |
-| 评审低精度算力扩展 | [混合 E96/E128/优化 Q64E128 顶层](dp/dptop/mixed-precision-expansion.md) · [QE lane](dp/lane/dp_lane_qe.md) · [QE group](dp/group/dp_group_qe.md)（v1.9，CModel/RTL已验证） |
-| Q 专用扩展 | [Q4 lane](dp/lane/dp_lane_q.md) · [Q8 group](dp/group/dp_group_q.md) · [T8H16Q64E64](dp/dptop/t8h16q64e64.md)，只增加 Q 容量 |
-| E192/E256 扩展 | [同周期对齐与 CSA 规约合同](dp/dptop/e192-e256-expansion-analysis.md)，同周期全局移位、扩展支路 3/5 个 CSA4:2，L8/II=1 |
-| 低精度独立 DP | [四组 E64 / Q32E64](dp/dptop/low-precision-tops.md)，仅低精度前端，五源浮点后端 |
-| 准备 PPA | [参数](06-configuration.md) · [验证](07-verification.md) · [实现与 PPA](08-implementation-ppa.md) · [功能块统计](dp/implementation/resource-accounting.md) |
+| 阅读目的 | 入口文档 |
+|---|---|
+| **系统目标与阵列边界** | [系统范围](system/system-scope.md) · [TensorCore (16×4)](system/tensorcore.md) · [DP-Group (4×4)](system/dp-group.md) |
+| **DP 全景与 S1–S8 流水** | [DP 微架构总纲](dp/README.md) |
+| **公共数值、位宽与接口** | [数值格式与特殊值](dp/common/numerics-and-formats.md) · [逐级定点位宽 (`L27/G37`)](dp/common/stage-bitwidths.md) · [顶层接口与布局](dp/common/interface-and-layout.md) |
+| **Lane 层（S1–S4）** | [Lane 总览](dp/lane/README.md) · [Full](dp/lane/dp_lane_full.md) · [QE](dp/lane/dp_lane_qe.md) · [Q](dp/lane/dp_lane_q.md) · [E](dp/lane/dp_lane_e.md) |
+| **Group 层（S1–S5）** | [Group 总览与统一 S5 契约](dp/group/README.md) · [Full](dp/group/dp_group_full.md) · [QE](dp/group/dp_group_qe.md) · [Q](dp/group/dp_group_q.md) · [E](dp/group/dp_group_e.md) |
+| **DP-Top 层（S5–S8 与配比拼接）** | [DP-Top 总览](dp/dptop/README.md) · [S5–S8 共享后端](dp/dptop/pipeline-and-backend.md) · [任意算力配比拼接合同](dp/dptop/ratio-composition.md) |
+| **验证、DC 综合与 GLS/SAIF 功耗** | [验证与 PPA 合同](dp/verification-and-ppa.md) · [测试框架说明](../../test/doc/framework.md) · [数据集与功耗对接](../../test/doc/datasets-and-power-gls.md) |
+| **版本控制与变更记录** | [文档控制规则](document-control.md) · [版本记录](CHANGELOG.md) |
 
-## 2. 设计摘要
+## 2. v2.0 定版核心参数摘要
 
-| 项目 | 当前定义 |
-| --- | --- |
-| 阵列 | TensorCore 为 16×4 DP；四个 4×4 广播 DP-Group 竖直拼接；组内无脉动 |
-| DP 组织 | T1H2Q4E8 → T2H4Q8E16 → T8H16Q32E64 |
-| 配置 | FP16 基准 K∈{4,8,16}，基本组数 G=K/4；局部窗口 `LOCAL_W=27`（v2.0），全局目标 `GLOBAL_W=37`（S6 36b 双向移位） |
-| 数值格式 | TF32、FP16、BF16、MXFP8/6/4、NVFP4、HiF4、INT8；不支持 HiF8 |
-| 运算边界 | 一笔请求完成 scaled_dot(A,B)+C；浮点输出 FP32，整数输出 INT32 |
-| 流水 | 默认 L8、II=1；L9 仅为静态备用探索；无输出背压 |
-| 资源选择 | S5 分离符号与幅值，NVFP4/HiF4 共用 14×8 无符号 scale 乘法；S5 LZD 仅计数，S6 一次双向移位 |
-| 目标 | 1.41 GHz；满足精度与吞吐后，功耗优先、面积其次 |
-
-验证与 PPA 结论需按实现快照分别引用；默认 LOCAL_W=28，对 Q 乘积局部窗口 P=26，其他模式依逐级 S/I/F 表解释；FP4 35 位 / HiF4 约 37 位目标的整体误差判据仍需继续评估。
-
-混合组扩展保持 T/H 容量，分别扩 E 到 K96/K128/K192/K256、Q 到 K64。物理源数为7/9/13/17，参与掩码逐请求保存，S7 宽度按物理源数自然增长；具体接口见混合顶层合同。
-
-## 3. 文档约定
-
-正文只呈现当前有效合同和明确标注的候选。仅相邻两个主要架构版本的**核心变更**保留删除线对照，非核心小修直接更新；完整历史由 Git 保存。见 [文档控制](document-control.md) 与 [版本记录](CHANGELOG.md)。
-
-新增 [QE192/QE256 v1.12](dp/dptop/qe192-qe256-expansion.md)：基础四组加 8/12 个 QE 组，形成 T8H16Q96E192 / T8H16Q128E256；同周期 MAX/移位及 CSA 规约，L8/II=1。
+| 维度 | v2.0 锁定定义 |
+|---|---|
+| **唯一顶层核心** | [dp_top.v](../verilog/top/dp_top.v)，四元组 `(NUM_BASE, NUM_QE, NUM_Q, NUM_E)` 支持 `1..16` Group 任意合法配比，12 个命名顶层均为薄壳 Wrapper |
+| **支持格式（11 种）** | TF32、FP16、BF16、MXFP8 (E4M3/E5M2)、MXFP6 (E3M2/E2M3)、MXFP4 (E2M1)、NVFP4 (E2M1)、HiF4 (S1P2)、INT8 |
+| **精度窗口** | `LOCAL_W = 27`（`P = 25`）、`GLOBAL_W = 37`（`GLOBAL_MAG_W = 36`），经 `dataset_v1`（308,500 笔）验证与 NVIDIA B200 齐平 |
+| **流水与接口** | 固定 **L=8、II=1**、三源原子握手、1-bit FP32/INT32 C/D 类型、同步低有效复位 `rst_n` |
+| **核心电路优化** | 2 层统一解包 · 共享可分裂乘法器 · E 零移位窄通路 · Q 零 Scale 乘法器 · 四类 Group 统一 S5 6-端口契约（去 `out_z`/`in_z`）· C 单向 24-bit 右移 · S3/S6 两级延迟反码 · 可扩展 2..18 源 CSA 压缩树 · 无比较器 26-bit Subnormal 右移器 |
+| **标准验证状态** | 全部 13 顶层 Verilator `-Wall` 0 警告；全部 9 种主配比通过 `dataset_power_multik_v1` 原生多 K 验证与跨配比 100% SHA-256 逐比特一致 |

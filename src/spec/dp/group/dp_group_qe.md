@@ -1,32 +1,17 @@
-> 功能：定义 Q8E16 混合 group v2.0 2-bit 模式压缩、全级 Q/E 门控、3 段输出幅值门控与无 `out_z` 统一接口；范围：Q32E64 及混合 DP 的 QE 前端；版本：v2.0；修改时间：2026-12-02 02:27:00 +0800；对应代码：[dp_group_qe.v](../../../verilog/group/dp_group_qe.v)、[dp_lane_qe.v](../../../verilog/lane/dp_lane_qe.v)、[dp_scale_unpack.v](../../../verilog/unpack/dp_scale_unpack.v)、[dp_lzd.v](../../../verilog/arithmetic/dp_lzd.v)。
+> 功能：定义 QE 混合专用 Group（Q8 / E16）的 S1–S5 微架构设计；范围：2-bit 紧凑模式、门控 Scale 乘法与统一 S5 出口；版本：v2.0；修改时间：2026-12-02 10:10:00 +08:00；对应代码：[dp_group_qe.v](../../../verilog/group/dp_group_qe.v)、[dp_lane_qe.v](../../../verilog/lane/dp_lane_qe.v)、[dp_scale_unpack.v](../../../verilog/unpack/dp_scale_unpack.v)、[dp_scale_multiply.v](../../../verilog/arithmetic/dp_scale_multiply.v)。
 
-# Q8E16 专用 group（v2.0）
+# QE 混合专用 Group：`dp_group_qe`（Q8 / E16）
 
-包含两条 [Q4E8 lane](../lane/dp_lane_qe.md)，支持 4 种 Q（MXFP8/6）与 3 种 E（MXFP4/NVFP4/HiF4），静态裁除 T / H / INT8，输出端口与 [dp_group](README.md) **1:1 对齐**（L=5 / II=1）。
+`dp_group_qe` 封装 2 个 [dp_lane_qe.v](../../../verilog/lane/dp_lane_qe.v)，面向独立 `Q32E64` 及混合扩展 `T8H16Q64E128 / Q96E192 / Q128E256`，对外严格满足统一 S5 6-端口契约。
 
-`v1.9 → v2.0`：~~`ARCHITECTURE_V19` 兼容开关、4-bit `r1..r4_datatype`（16 FF）、死 `r3/r4_scale_exponent`（18 FF）、32-bit `anchor_work`、无门控 `scale_mag/coeff`（32 FF 在 Q/MXFP4 翻转）、无门控 S5 全宽 U31 幅值及冗余 10-bit `out_z` 减法器~~ → 锁定 `LOCAL_W=27`（`MAG_W=30`）；移除 `ARCHITECTURE_V19`、`out_z` 与 `r3/r4_scale_exponent`；将 4-bit datatype 压缩为 **2-bit 模式码 `MODE_Q / MODE_MXFP4 / MODE_SCALED_E`**（-8 FF）；`scale_mag` / 4×4 乘法 / `scale_coeff` **仅 `NVFP4/HiF4` 使能**，`r2_prod_exp_max` **仅 `Q` 使能**；S5 采用无加法器 `dp_lzd(W=30)` 与 **3 段幅值门控**（高 14b 常开、中 8b 仅 `~MXFP4`、低 8b + `special[2:0]` 仅 `Q`）；与两 lane 合计单组永久消除 **98 个死 FF**。
+## 1. 相比 `dp_group` 的核心裁剪与优化
 
-## 1. S1–S5 流水与精细门控
-
-| 阶段 | v2.0 计算电路 | 门控与寄存器优化 |
-| --- | --- | --- |
-| **S1** | 2× `dp_scale_unpack`（单 8b 减法器共享）；编码 2b `mode` | `mode`(2b) + `scale_exp`(16b) + `scale_nan`(1b) 打包；`scale_mag`(8b) **仅 `MODE_SCALED_E` 使能** |
-| **S2** | 9b 有符号 `scale_exp_sum`；两 lane Q 公共 MAX；隔离型 4×4 `u_scale_pair_mul` | `r2_prod_exp_max`(6b) **仅 `MODE_Q` 使能**；`r2_scale_coeff`(8b) **仅 `MODE_SCALED_E` 使能** |
-| **S3** | 10b `msb_exp = (is_q ? prod_exp_max : 0) + scale_exp_sum + offset(Q / MX=9 / SCALED=11)` | `r3_mode` + `r3_msb_exp` + `r3_scale_nan` 打包；`r3_scale_coeff` 门控（彻底移除 `r3/r4_scale_exponent`） |
-| **S4** | 旁带延迟对齐 | `r4_mode` + `r4_msb_exp` + `r4_scale_nan` 打包；`r4_scale_coeff` 门控 |
-| **S5** | 两 lane S30 求和为 S31 + abs；隔离型 14×8 `dp_scale_multiply`（`MODE_SCALED_E`）；无加法器 `dp_lzd(W=30)`；特殊值归约（`r4_scale_nan & Inf → Invalid`，与 `dp_group` 一致）；`norm_exp = msb_exp - leading_zeros` | **3 段幅值门控**：`r5_mag_hi`(14b) 常开、`r5_mag_mid`(8b) `~MXFP4` 使能、`r5_mag_lo`(8b)+`special[2:0]` 仅 `MODE_Q` 使能，读侧清零掩码 |
-
-## 2. S5 输出格式与统一接口（默认 `LOCAL_W = 27`，`MAG_W = 30`）
-
-| 精度 | `out_magnitude`（U30）格式 | 活跃 FF 段 |
-| --- | --- | --- |
-| MXFP8 / MXFP6 | I5F25 | 高 14b + 中 8b + 低 8b（30 FF） |
-| MXFP4 | I10F20 | 仅高 14b（14 FF，中/低 16 FF 门控关闭） |
-| NVFP4 / HiF4 | I12F18 | 高 14b + 中 8b（22 FF，低 8 FF 门控关闭） |
-
-输出端口 `{out_valid, out_negative, out_magnitude, out_anchor, out_compare_exp, out_special}` 与 `dp_group`、`dp_group_q`、`dp_group_e` 完全一致。
-
-## 3. 验证状态
-
-- Verilator 5.050 `-Wall` lint：0 error / 0 warning（`dp_group_qe`、`dp_top_q32e64`）。
-- 70,000 周期混合随机/边界等价仿真：65,562 笔 Q+E 混切请求与 `dp_group` v2.0 全部 6 个输出端口 **100% bit-exact（0 mismatch）**。
+1. **2-bit 紧凑模式编码（Compact 2-bit Group Mode）**：
+   - Group 入口将 4-bit `in_datatype` 折叠为 2-bit `{MODE_Q, MODE_MXFP4, MODE_SCALED_E}` 随 S1–S5 流水传递，替代 4-bit 格式寄存与重复比较器。
+2. **仅 6-bit 跨 Lane Q 指数 `MAX`**：
+   - S2 仅对 Q 模式执行 2-way 6-bit `MAX`；E 模式完全关闭该比较树。
+3. **NVFP4/HiF4 门控 Scale 乘法与 3-way 坐标偏移**：
+   - S2 的 `4×4` 系数乘法与 S5 的 `14×8` Scale 乘法仅在 `MODE_SCALED_E` 时使能，Q 与 MXFP4 模式下操作数隔离并关闭系数寄存器；
+   - S3 容器坐标偏移表从 6 项缩减为 3 项（`Q_MSB_OFFSET = -26`、`MX_MSB_OFFSET = +9`、`SCALED_MSB_OFFSET = +11`）。
+4. **3 段精度门控输出**：
+   - S5 输出幅值按 `[29:16]`（14b）、`[15:8]`（8b）、`[7:0]`（8b）分段门控，与 `dp_group` 保持 100% 逐比特一致。

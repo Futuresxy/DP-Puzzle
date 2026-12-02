@@ -1,11 +1,11 @@
 {
-  "editor.fontFamily": "'Cascadia Mono', 'Cascadia Code', Consolas, 'SF Mono', 'Liberation Mono', 'Noto Sans Mono CJK SC', monospace",
+  "editor.fontFamily": "Fira Code",
   "editor.fontSize": 15,
   "editor.lineHeight": 24,
   "editor.fontLigatures": false,
   "editor.bracketPairColorization.enabled": true,
   "editor.guides.bracketPairs": "active",
-  "workbench.colorTheme": "Default Dark Modern",
+  "workbench.colorTheme": "Light Modern",
   "workbench.colorCustomizations": {
     "[Default Dark Modern]": {
       "editor.background": "#151B26",

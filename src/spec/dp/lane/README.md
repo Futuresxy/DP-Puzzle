@@ -1,21 +1,24 @@
-> 功能：定义 lane 规格目录与计算边界；范围：全精度 T1H2Q4E8 与 E8 / Q4 / Q4E8 专用变体（S1–S4）；版本：v2.0；修改时间：2026-12-02 02:26:00 +0800；对应代码：[dp_lane.v](../../../verilog/lane/dp_lane.v)、[dp_lane_e.v](../../../verilog/lane/dp_lane_e.v)、[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lane_qe.v](../../../verilog/lane/dp_lane_qe.v)、[dp_mul_unit.v](../../../verilog/lane/dp_mul_unit.v)、[dp_lane_align.v](../../../verilog/lane/dp_lane_align.v)。
+> 功能：汇总四类 Lane 的能力边界、微架构对比与裁剪设计原则；范围：S1–S4 Lane 层（Full / QE / Q / E）；版本：v2.0；修改时间：2026-12-02 10:08:00 +08:00；对应代码：[dp_lane.v](../../../verilog/lane/dp_lane.v)、[dp_lane_qe.v](../../../verilog/lane/dp_lane_qe.v)、[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lane_e.v](../../../verilog/lane/dp_lane_e.v)。
 
-# lane：解包、元素乘法与局部规约（v2.0）
+# Lane 层微架构总览（S1–S4）
 
-每条 lane 对应 32-bit A 与 32-bit B，按 datatype 解释为 T1 / H2 / Q4 / E8（INT8 为 4 项）；两条 lane 组成一个基本组。全精度 `dp_lane` 及三类专用变体（`dp_lane_e`、`dp_lane_q`、`dp_lane_qe`）均已完成 **v2.0 微架构重构**（默认 `LOCAL_W = 27`，`LEAF_W = 28`，`LANE_SOP_W = 30`）。
+Lane 是点积计算的最小多精度执行单元，每个 Lane 固定接收 **32-bit `in_a` 与 32-bit `in_b`**（对应 `T1 / H2 / Q4 / E8` 元素并行度），内部完成解包（Unpack）、乘积生成（Product Generation）、局部对齐（Local Alignment）与 Lane 内求和（Lane SOP）。
 
-## 1. 四类 Lane 能力与文档索引
+## 1. 四类 Lane 能力与电路裁剪横向对比
 
-| Lane 类型 | 支持格式 | 流水深度 | v2.0 核心微架构 | 详细规格 |
-| --- | --- | --- | --- | --- |
-| **全精度 `dp_lane`** | T/H/Q/E/INT8（11 种） | S1–S4 | `dp_lane_unpack(QE_ONLY=0)` + 2× `dp_mul_unit`(30b 重组) + 4 路 MAX + 专用移位器/单 10b FP4 + S3 反码 / S4 CSA 单 CPA | [dp-top-v2.0.md](../dptop/dp-top-v2.0.md) |
-| **QE 混合 `dp_lane_qe`** | Q4 + E8（7 种） | S1–S4 | `dp_lane_unpack(QE_ONLY=1)` + 8×(4×4) 乘 / 4× Q 指数 / 4 路 MAX + `dp_lane_align(QE_ONLY=1)` + S4 CSA 单 CPA + Q/E 互斥门控 | [dp_lane_qe.md](dp_lane_qe.md) |
-| **Q 专用 `dp_lane_q`** | MXFP8/6（4 种） | S1–S4 | `dp_lane_unpack_q` + 4×(4×4) 乘 + 4 路 MAX + 4× `IN_W=8` RTZ + S3 反码 / S4 CSA 单 CPA | [dp_lane_q.md](dp_lane_q.md) |
-| **E 专用 `dp_lane_e`** | MXFP4/NVFP4/HiF4（3 种） | S1–S3 | `dp_lane_unpack_e` + 8×(4×4) 乘 + 4× 单 10b 融合 `±a ± b` + S3 4:2 CSA 单 12b CPA + 3 路常量拼接 `e2` 融合（S14） | [dp_lane_E.md](dp_lane_E.md) |
+为了在扩展低精度算力配比（如 `E96 / E128 / E256`、`Q64 / Q128`）时**不复制昂贵的 FP16/TF32 宽乘法器与宽移位器**，v2.0 在统一基础解包/算术原语之上派生出四类严格等价的 Lane：
 
-## 2. 共用底层积木与设计规范
+| Lane 类型 | 支持格式 | 乘法器核心 | 指数 `MAX` 与局部移位 | 流水出口 | 核心优化与裁剪收益 | 详细文档 |
+|---|---|---|---|---|---|---|
+| **Full (`dp_lane`)** | T/H/Q/E/INT8（11 种） | 2 × `dp_mul_unit`（`11×11` 分裂复用） | 9-bit 指数 `MAX` + 4 路异构局部对齐（`THQ/HQ/Q`）+ E/INT8 旁路 | S4 `30b` TC | 一套乘法/移位硬件覆盖全格式，E 与 INT8 旁路宽移位器 | [dp_lane_full.md](dp_lane_full.md) |
+| **QE (`dp_lane_qe`)** | Q/E（7 种） | 8 × `4×4` 无符号乘法（`dp_qe_product_bank`） | 6-bit Q 指数 `MAX` + 4 路 `IN_W=8` 窄右移；E 旁路移位 | S4 `30b` TC | 砍掉 `11×11` 乘法、T/H/INT8 解码与 22-bit 宽移位器 | [dp_lane_qe.md](dp_lane_qe.md) |
+| **Q (`dp_lane_q`)** | Q（4 种） | 4 × `4×4` 无符号乘法 | 6-bit Q 指数 `MAX` + 4 路 `IN_W=8` 窄右移 | S4 `30b` TC | 仅保留 4 路 4×4 乘法与 Q 解包，零 FP4/HiF4 开销 | [dp_lane_q.md](dp_lane_q.md) |
+| **E (`dp_lane_e`)** | E（3 种） | 8 × `4×4` 无符号乘法 | **无指数 `MAX`、无宽移位器**（Pair 合并 + 3-way `e2` 拼接） | **S3 `14b` TC** | 极窄数据通路，S3 提前完成 `e2` 融合，面积与功耗最低 | [dp_lane_e.md](dp_lane_e.md) |
 
-- **统一两层解包**：`dp_decode_q_byte`、`dp_decode_e_nibble`、`dp_decode_th_int` 三块纯组合积木作为单一真值源，由 `dp_lane_unpack(QE_ONLY=0/1)`、`dp_lane_unpack_q`、`dp_lane_unpack_e` 分别装配与同使能打包 `dp_lib_DFFE`。
-- **S3→S4 延迟 `+1` 反码与扁平 CSA**：全精度、QE、Q 三类 lane 均在 S3 采用 1 级 XOR 反码 + 3-bit `cin_sum`，在 S4 采用 `dp_csa_4to2 + dp_csa_3to2 + 唯一 30b CPA` 取代旧 3-CPA 递归树；E-only lane 在 S2 用单 10b 融合 `±a ± b` 消除 8 个 9b 取反器，S3 用 `dp_csa_4to2 + 单 12b CPA`。
-- **全格式精细门控**：所有 DFF 统一使用 `dp_lib_DFFRU`（控制同步低有效复位）与 `dp_lib_DFFE`（数据通路按源级精度使能、目标级读侧清零掩码），支持逐拍无气泡切换任意合法格式。
-- **向下衔接**：各 lane 输出至对应 [group 规格目录](../group/README.md)；历史细则与共用数值格式见 [unpack.md](unpack.md)、[multiplier-sharing.md](multiplier-sharing.md)、[shifter-sharing.md](shifter-sharing.md)。
+## 2. 共同设计原则
+
+1. **数值逐比特等价（Bit-Exact Equivalence）**：在同一格式下，专用 Lane（`QE / Q / E`）经所属 Group 输出的 S5 令牌与全精度 `dp_lane + dp_group` **100% 逐比特等价**。
+2. **S3 反码延迟加一（Delayed Ones'-Complement Negation）**：在 S3 移位后，负数项仅经过 1 级 XOR 按位取反，所有补码 `+1` 汇总为 3-bit `cin_sum` 送入 S4 扁平 CSA 树吸收，彻底移除 S3 的 28-bit 进位链。
+3. **E 类无宽移位旁路（FP4 Shifter Bypass）**：所有含 E 能力的 Lane 均将 8 个 FP4 乘积两两合并为 4 个 10-bit Pair，再直接进入高位窄求和树，彻底绕开跨 Lane 指数 `MAX` 与 `LOCAL_W` 桶形移位器。
+4. **细粒度精度门控（Precision Gating）**：低精度模式下关闭未使用的低位触发器使能并在读侧置零，避免高位/低位无效翻转。
+5. **Pre-S1 特殊值配对归约**：所有 `NaN / ±Inf / ±0 / sNaN` 分类、指数/尾数钳位以及 `0 × Inf`、`+Inf + (-Inf)` 判定均在打入 S1 前按元素配对并压缩为 4-bit `special`，详见 [special.md](special.md)。

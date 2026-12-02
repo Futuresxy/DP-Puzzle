@@ -1,33 +1,15 @@
-> 功能：定义 Q8 专用 group v2.0 精简架构与无 `out_z` 统一输出接口；范围：两条 Q4 lane 的 S1–S5 与公共 token 输出；版本：v2.0；修改时间：2026-12-02 02:27:00 +0800；对应代码：[dp_group_q.v](../../../verilog/group/dp_group_q.v)、[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lzd.v](../../../verilog/arithmetic/dp_lzd.v)。
+> 功能：定义纯 Q 专用 Group（Q8：MXFP8/MXFP6）的 S1–S5 微架构设计；范围：零 Scale 乘法器、无 HiF4 端口的纯 UE8M0 架构；版本：v2.0；修改时间：2026-12-02 10:10:00 +08:00；对应代码：[dp_group_q.v](../../../verilog/group/dp_group_q.v)、[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lzd.v](../../../verilog/arithmetic/dp_lzd.v)。
 
-# Q8 专用 group（v2.0）
+# Q 专用 Group：`dp_group_q`（Q8：MXFP8 / MXFP6）
 
-包含两条 [Q4 lane](../lane/dp_lane_q.md)（A/B 各 64-bit），仅支持四种 MXFP8/6 格式，scale 固定为 E8M0（每侧 8-bit），无 scale 尾数乘法及 HiF4 元数据端口，输出端口与 [dp_group](README.md) **1:1 对齐**（L=5 / II=1）。
+`dp_group_q` 封装 2 个 [dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)，面向纯 Q 独立配置 `Q64 (0,0,8,0)` 与纯 Q 扩展配置 `T8H16Q64E64 (4,0,4,0)`。
 
-`v1.10 → v2.0`：~~默认 `LOCAL_W=28`（U31）、未消费的 lane `out_anchor` 端口、分散非打包 DFFE 及冗余 10-bit `out_z` 减法器~~ → 锁定 `LOCAL_W=27`（`MAG_W=30`，I5F25）；接入 v2.0 `dp_lane_q`（消除 224-bit S3 补码器与 24 个死 `anchor` FF/group）；移除 `out_z` 端口与减法器；采用无加法器 4-bit LUT + 2^K 分治 `dp_lzd`；统一 `msb_exp`/`norm_exp` 命名与同使能打包 `dp_lib_DFFE`。
+## 1. 核心架构简化（相比 `dp_group_qe`）
 
-## 1. S1–S5 流水
-
-- **入口过滤**：仅在 `dp_group_q` 入口执行一次 `q_request = in_valid & (MX8_E4M3 <= in_datatype <= MX6_E2M3)`，驱动两 lane 与 scale 流水，非 Q 请求静默门控不翻转。
-- **S1–S4 scale 与坐标**：S1 计算无偏 E8M0 指数 `raw - 127`（S8）与 `scale_nan`（`&raw`）；S2 求 9b 有符号 `scale_exp_sum` 并捕获两 lane 公共 `group_prod_exp_max`（U6）；S3 提前计算 10b `msb_exp = prod_exp_max + scale_exp_sum + Q_MSB_OFFSET`；S4 延迟对齐。
-- **S5 组求和、LZD 与输出**：两 lane S30 和合并为 S31，取 U30 幅值与独立符号（含全负零规则）；合并两 lane 特殊标志并与 `r4_scale_nan` 处理 `scale_nan * Inf → Invalid`（与 `dp_group` 严格一致）；通过无加法器 `dp_lzd(W=30)` 计算 `norm_exp = msb_exp - leading_zeros`。
-
-## 2. S5 输出接口（与 `dp_group` 1:1 对齐）
-
-默认 `LOCAL_W = 27`，`GROUP_W = 31`，`MAG_W = 30`（I5F25）。
-
-| S5 输出端口 | 默认宽度 | 语义 |
-| --- | --- | --- |
-| `out_valid` | 1 | L=5 / II=1 |
-| `out_negative` | 1 | 独立符号（含全负零规则） |
-| `out_magnitude` | U30 | 未规格化幅值（`M = LOCAL_W + 3`） |
-| `out_anchor` | S10 | 容器顶位指数 `msb_exp` |
-| `out_compare_exp` | S10 | 有限非零时 `msb_exp - lzd30`；其余置 0 |
-| `out_special` | 4 | `{nan, invalid, pos_inf, neg_inf}` |
-
-有限数值不变量：`value = (-1)^negative × magnitude × 2^(msb_exp - (M - 1))`。
-
-## 3. 验证状态
-
-- Verilator 5.050 `-Wall` lint：0 error / 0 warning（`dp_group_q`）。
-- 70,000 周期混合随机/边界等价仿真：38,083 笔 Q 请求与 `dp_group` v2.0 全部 6 个输出端口 **100% bit-exact（0 mismatch）**。
+1. **零 Scale 乘法器（Zero Scale Multipliers）**：
+   - MXFP8 / MXFP6 的 Block Scale 固定为纯 2 的幂 `UE8M0`，不需要 `dp_scale_unpack` 中的 E4M3/E6M2 解码，不需要 S2 `4×4` 系数乘法，也**完全删除 S5 的 `14×8` 无符号 Scale 乘法器**；
+   - Scale 仅需检测 `0xFF`（NaN）并将 8-bit 偏置指数直接纳入 S3 10-bit 坐标加法器即可。
+2. **零 HiF4 与 Scale 类型引脚**：
+   - 端口彻底移除 `in_scale_datatype`、`in_e1_{a,b}`、`in_e2_{a,b}`；顶层配比器中该组不占用任何 `HIF4_SLOT`。
+3. **单级入口请求过滤与统一 S5 出口**：
+   - 入口单次判定 `q_request` 驱动内部门控；S5 经两 Lane 相加、取原码与 `U30` 无加法器 `dp_lzd` 后，输出与 `dp_group` 1:1 兼容的 6-端口令牌（格式 `S0 I5 F25`）。

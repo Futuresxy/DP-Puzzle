@@ -1,27 +1,18 @@
-> 功能：定义 Q4 专用 lane v2.0 窄输入移位器、S3 延迟反码与 S4 扁平 CSA；范围：四种 MXFP8/6 的 S1–S4 与公共 MAX 接口；版本：v2.0；修改时间：2026-12-02 02:26:00 +0800；对应代码：[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lane_unpack_q.v](../../../verilog/unpack/dp_lane_unpack_q.v)、[dp_decode_q_byte.v](../../../verilog/unpack/dp_decode_q_byte.v)、[dp_rtz_shift.v](../../../verilog/arithmetic/dp_rtz_shift.v)。
+> 功能：定义纯 Q 专用 Lane（Q4：MXFP8/MXFP6）的 S1–S4 微架构设计；范围：纯 4×4 乘法、U5/U6 指数对齐与扁平求和；版本：v2.0；修改时间：2026-12-02 10:08:00 +08:00；对应代码：[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lane_unpack_q.v](../../../verilog/unpack/dp_lane_unpack_q.v)、[dp_decode_q_byte.v](../../../verilog/unpack/dp_decode_q_byte.v)。
 
-# Q4 专用 lane（v2.0）
+# Q 专用 Lane：`dp_lane_q`（Q4：MXFP8 / MXFP6）
 
-`v1.10 → v2.0`：~~默认 `LOCAL_W=28`、独立旧解包 `dp_operand_unpack_q`、S3 全宽 `IN_W=28` 移位器与 4×29b 补码增一器、S4 3-CPA `dp_sum_tree`、以及未被 group 消费的死 `r3_anchor -> out_anchor` 寄存器~~ → 锁定 `LOCAL_W=27`；S1 复用统一积木 `dp_decode_q_byte` 与打包 `dp_lib_DFFE`；S3 采用 **`IN_W=8` 窄输入 `dp_rtz_shift`**（静态裁剪 19 位恒零输入）+ **1 级 XOR 反码与 3b `cin_sum`**（消除 112-bit 补码进位链）；S4 改 **扁平 `dp_csa_4to2 + dp_csa_3to2` + 唯一 30b CPA**；删除死 `out_anchor`（-12 FF/lane）。
+`dp_lane_q` 用于纯 Q 算力扩展配置（如独立 `Q64` 与混合 `T8H16Q64E64`），仅支持 4 种 Q 格式（`MXFP8 E4M3/E5M2`、`MXFP6 E3M2/E2M3`），彻底剥离 T/H/E/INT8 与 HiF4 全部电路。
 
-## 1. 能力与接口边界
+## 1. S1–S4 极简数据流
 
-- 仅支持四种 Q 格式：MXFP8（E4M3 / E5M2）与 MXFP6（E3M2 / E2M3），无 T / H / E / INT8 通路。
-- S1 由 [dp_lane_unpack_q.v](../../../verilog/unpack/dp_lane_unpack_q.v) 复用 [dp_decode_q_byte.v](../../../verilog/unpack/dp_decode_q_byte.v)（每 byte 共享 1 个 5-bit re-bias 加法器统一至 `bias=15`）并在 S1 前完成符号、active 与特殊值预配对（3 组打包 `dp_lib_DFFE`，85 FF/lane）。
-- `in_valid` 由 [Q8 group](../group/dp_group_q.md) 在入口单次过滤合法 Q 请求；S4 输出接口收敛为 `{out_valid, out_sop, out_special, out_all_negative}`（不再冗余透传 `out_anchor`）。
+1. **S1（[dp_lane_unpack_q.v](../../../verilog/unpack/dp_lane_unpack_q.v)）**：复用 4 组 `dp_decode_q_byte` 解码 4 对 8-bit 输入，输出 4 对 4-bit 尾数、5-bit 指数（`DP_Q_EXP_W = 5`）、乘积符号、有效位及乘积级特殊值标志。
+2. **S2**：**仅实例化 4 个 `4×4 -> 8b` 无符号乘法器**，并行完成 4 路 6-bit 乘积指数相加与 4-way 局部 `MAX`，向上输出 `out_candidate[5:0]` 与 Group 另一 Lane 竞争公共 `group_max`。
+3. **S3**：4 路 8-bit 乘积按 `shift = group_max - prod_exp` 经过 4 个极窄 `IN_W=8` 右移器（`dp_rtz_shift`）对齐至 `LOCAL_W=27`；负数采用 1 级 XOR 反码 + 3-bit `cin_sum` 延迟加一。
+4. **S4**：扁平 `4:2 + 3:2 CSA` + 唯一 `30-bit CPA` 规约 4 个 28-bit 叶子与 `cin_sum`，输出格式 `S1 I4 F25`（`LANE_SOP_W = 30`）。
 
-## 2. S1–S4 流水与定点格式
+## 2. 相比 `dp_lane_qe` 的额外收益
 
-默认 `LOCAL_W = 27`，`LEAF_W = 28`，`LANE_SOP_W = 30`（`P = LOCAL_W - 2 = 25`）。
-
-| 阶段 | v2.0 计算与电路优化 | 打包寄存器主体 |
-| --- | --- | --- |
-| **S1** | `dp_lane_unpack_q`（4× `dp_decode_q_byte` + 预配对） | 每侧 4×U4（I1F3）、4×U5（bias15）、符号/active/special/all_neg |
-| **S2** | 4× unsigned 4×4 乘法 + 4× U6 指数和 + 4 路 `dp_max_tree`；组合接收 `in_group_max` | 单 `dp_lib_DFFE`：`4×U8`、`4×U6`、`4b neg`、`4b active`、`U6 anchor`、special、all_neg |
-| **S3** | 4× **`dp_rtz_shift #(.W(27), .SHIFT_W(6), .IN_W(8))`** + **1 级 XOR 反码** + 3b `cin_sum` | 单 `dp_lib_DFFE`：`4×S28 反码叶`（I2F25）、3b `r3_cin_sum`、special、all_neg |
-| **S4** | **扁平 `dp_csa_4to2 + dp_csa_3to2`**（吸收 `r3_cin_sum`）+ **唯一 30b CPA** | 单 `dp_lib_DFFE`：`S30 out_sop`（I4F25）、`out_special`、`out_all_negative` |
-
-## 3. 验证状态
-
-- Verilator 5.050 `-Wall` lint：0 error / 0 warning（含 `dp_group_q` 与 `dp_top_t8h16q64e64`）。
-- 70,000 周期混合随机/边界等价仿真：经由 `dp_group_q` 对照 `dp_group` v2.0，38,083 笔 Q 请求 **100% bit-exact（0 mismatch）**。
+- 乘法器数量减半（8 个 `4×4` → **4 个 `4×4`**）；
+- 彻底删除 E 路径的 4 路融合 Pair 加法器、HiF4 `e1/e2` 寄存器与 3-way 常量拼接 MUX；
+- 与 `dp_lane` 保持精确 4 级流水对齐，可直接与 Base Group 并联拼接。

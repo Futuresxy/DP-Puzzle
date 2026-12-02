@@ -19,7 +19,7 @@
 
 - 外框是完整 DP；混合/低精度包装的 `u_core` 实现名标在顶部，不额外增加流水。
 - 叠层框表示独立并行的重复 group，数量由 `×N` 标明。每种 group 展开一个代表，内部明确画出两条独立 lane；不把所有重复 group 平铺。group 是 lane 和组内运算框的真实 XML 父容器，移动前景 group 时内部图元随之移动；背后的叠层轮廓只是重复数量示意。
-- 数据解包位于 lane 内；scale 解包、公共指数与组级 scale 乘法位于 group 内。彩色功能框表示主要组合功能分区，不保证每个框都对应单独 RTL module。原生模块及复用核心的源码映射见[六种架构说明](../dptop/top-architectures.md)。
+- 数据解包位于 lane 内；scale 解包、公共指数与组级 scale 乘法位于 group 内。彩色功能框表示主要组合功能分区，不保证每个框都对应单独 RTL module。最新统一参数化顶层与配比拼接说明见[任意算力配比拼接合同](../dptop/ratio-composition.md)。
 - `rN` 条表示流水寄存边界。多精度/QE 的 lane 保存 r1–r4，S5 组和/abs/scale/LZD；E lane 只保存 r1–r3，S4 出口小移位和组和/abs 由 group r4 捕获，S5 scale/LZD。所有图仍为 L8/II=1。
 - lane 中以 Mode MUX → Shared MUL 表示按精度复用乘法资源；S3 将直接乘积或 E Pair 经 MUX 送入同一个 Shift，再恢复符号，共用 S4 Reduce Tree。INT8 的 S3 是静态落位和零移位量，不画成不存在的独立移位旁路。
 - S2 公共 MAX 是同拍组合反馈到两条 lane 的指数旁路，不是额外握手或新增流水。E 专用组没有元素指数 MAX / 跨 lane 右移，HiF4 e2 在 lane 出口融合。
@@ -29,4 +29,4 @@
 
 图纸对应默认 K_FP16=16、LOCAL_W=28、GLOBAL_W=40。功能图不代表每个 MUX 都综合成独立单元，也不是新时序或功耗证据；本次只更新可编辑文档，不改 RTL / CModel。
 
-计算细节分别见[流水合同](../dptop/pipeline.md)、[E lane](../lane/dp_lane_E.md)、[E group](../group/dp_group_E.md)、[QE lane](../lane/dp_lane_qe.md)、[QE group](../group/dp_group_qe.md)与[全局对齐](../dptop/global-align.md)。当前测量数据仍由[综合索引](../../../../hw/dc_syn/records/latest_six_dp.md)和[功耗汇总](../../../../hw/power/records/current_six_precision_gated.md)管理。
+最新 v2.0 计算细节分别见[S5–S8 共享后端](../dptop/pipeline-and-backend.md)、[E lane](../lane/dp_lane_e.md)、[E group](../group/dp_group_e.md)、[QE lane](../lane/dp_lane_qe.md)、[QE group](../group/dp_group_qe.md)与[配比拼接合同](../dptop/ratio-composition.md)（注：当前 `.drawio` 框图保留为历史可编辑参考，后续按 v2.0 统一顶层刷新）。历史测量数据仍由[综合索引](../../../../hw/dc_syn/records/latest_six_dp.md)和[功耗汇总](../../../../hw/power/records/current_six_precision_gated.md)管理。

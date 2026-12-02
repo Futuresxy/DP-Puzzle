@@ -1,20 +1,30 @@
-> 功能：定义 group 规格目录与计算边界；范围：全精度基本组与 E16 / Q8 / Q8E16 专用变体的 S1–S5 统一接口；版本：v2.0；修改时间：2026-12-02 02:27:00 +0800；对应代码：[dp_group.v](../../../verilog/group/dp_group.v)、[dp_group_e.v](../../../verilog/group/dp_group_e.v)、[dp_group_q.v](../../../verilog/group/dp_group_q.v)、[dp_group_qe.v](../../../verilog/group/dp_group_qe.v)、[dp_scale_unpack.v](../../../verilog/unpack/dp_scale_unpack.v)、[dp_lzd.v](../../../verilog/arithmetic/dp_lzd.v)。
+> 功能：定义四类 Group 的统一 S5 6-端口接口契约与横向裁剪对比；范围：S1–S5 Group 层（Full / QE / Q / E）；版本：v2.0；修改时间：2026-12-02 10:10:00 +08:00；对应代码：[dp_group.v](../../../verilog/group/dp_group.v)、[dp_group_qe.v](../../../verilog/group/dp_group_qe.v)、[dp_group_q.v](../../../verilog/group/dp_group_q.v)、[dp_group_e.v](../../../verilog/group/dp_group_e.v)。
 
-# group：两 lane 协作、组和与 scale（v2.0）
+# Group 层微架构总览与统一 S5 契约（S1–S5）
 
-全精度基本组 `dp_group` 及三类专用变体（`dp_group_e`、`dp_group_q`、`dp_group_qe`）均已完成 **v2.0 微架构重构**（默认 `LOCAL_W = 27`，S5 输出幅值 `MAG_W = 30`，固定延迟 L=5 / II=1），并彻底统一 S5 输出接口为 6 端口 `{out_valid, out_negative, out_magnitude, out_anchor, out_compare_exp, out_special}`（全部移除冗余 10-bit `out_z` 减法器与历史 `ARCHITECTURE_V19` 开关），可直接按任意配比无缝拼接至顶层后端。
+Group 是构成任意算力配比 `dp_top` 的**标准化可拼接积木（Composable Building Block）**。每个 Group 固定封装 **2 个同类型 Lane**（`T2 / H4 / Q8 / E16`），负责跨 Lane 公共指数 `MAX`、Block Scale 解包与乘法融合、两 Lane 归约（Sum + Abs）、前导零计数（LZD），并在 **S5 统一输出标准 6-端口组令牌（Group Token）**。
 
-## 1. 四类 Group 对比与规格索引
+## 1. 统一 S5 6-端口输出契约（Plug-and-Play Contract）
 
-| Group 类型 | 容量与支持格式 | 核心 v2.0 面积/功耗优化 | 详细规格 |
-| --- | --- | --- | --- |
-| **全精度 `dp_group`** | T2H4Q8E16 + INT8（11 种） | 单减法器 `dp_scale_unpack`；NV/HiF 专属 scale 乘与系数门控；10b `msb_exp`；无加法器 `dp_lzd(30)`；3 段幅值门控 + INT8 元数据门控 | [scale.md](scale.md) · [shared-align.md](shared-align.md) |
-| **QE 混合 `dp_group_qe`** | Q8E16（7 种 Q+E） | 2b 模式编码（-8 FF）；删 `r3/r4_scale_exp`（-18 FF）；全级 Q/E 互斥门控；3 段幅值门控；含两 lane 共 **-98 死 FF/group** | [dp_group_qe.md](dp_group_qe.md) |
-| **Q 专用 `dp_group_q`** | Q8（4 种 MXFP8/6） | 纯 E8M0 无 scale 尾数乘；接入 v2.0 `dp_lane_q`（-224b 补码链、-24 死 `anchor` FF/group）；无加法器 `dp_lzd(30)` | [dp_group_q.md](dp_group_q.md) |
-| **E 专用 `dp_group_e`** | E16（3 种 FP4） | 1b `is_scaled_e` 模式编码（-12 FF）；窄 U22 `dp_lzd`；**22-FF 门控输出幅值**（低 8 位恒零硬连线、-8 死 FF）与 1-FF `r5_nan`（-3 死 FF） | [dp_group_E.md](dp_group_E.md) |
+v2.0 将全部四类 Group 的 S5 输出严格统一为相同的 6 个端口（彻底取消历史 `out_z` 与 S6 冗余减法器）：
 
-## 2. 统一 S5 输出合同与命名约定
+| 输出端口 | 位宽（默认 `LOCAL_W=27`） | 语义说明 |
+|---|---:|---|
+| `out_valid` | `1` | 有效指示（固定 S5 出结果，与 `C` 解包同拍） |
+| `out_negative` | `1` | 符号位（原码符号，含全负零 `-0.0` 标志） |
+| `out_magnitude` | `MAG_W = 30` | 无符号定点数幅值（高对齐，低位无效段门控/硬接 0） |
+| `out_anchor` | `ANCHOR_W = 10` | 有符号容器 MSB 指数（S3 预计算，供 S6 计算双向移位量） |
+| `out_compare_exp` | `ANCHOR_W = 10` | 有符号 LZD 归一化指数（`out_anchor - lzd`，供 S6 全局 `MAX` 竞争） |
+| `out_special` | `4` | 特殊值标志 `{nan, invalid, pos_inf, neg_inf}`（含 Scale NaN/Zero 合成） |
 
-- 内部不再使用易混淆的 `raw_anchor` / `anchor_work`，统一命名为容器顶位指数 `msb_exp`（驱动 `out_anchor`）与前导零归一化指数 `norm_exp`（驱动 `out_compare_exp`）。
-- 四类 Group 在 70,000 周期混合随机/边界仿真中已全部验证与 `dp_group` **100% bit-exact**（E: 27,479 笔 / Q: 38,083 笔 / QE: 65,562 笔，全部 0 mismatch）。
-- 向下衔接：所有 Group 输出统一接入 [dptop 后端](../dptop/README.md)（S6 全局对齐 → S7 可扩展 CSA → S8 规格化/RNE）。
+> **为什么统一 S5 契约至关重要？**
+> 只要 `dp_group` / `dp_group_qe` / `dp_group_q` / `dp_group_e` 的 S5 输出端口、延迟与坐标定义 1:1 一致，顶层 [dp_top.v](../../../verilog/top/dp_top.v) 就能以同一循环实例化任意 `1..16` 个混合 Group，无需为不同配比重复编写不同的顶层核心或全局对齐模块。
+
+## 2. 四类 Group 微架构横向对比
+
+| Group 类型 | 内部 Lane | S5 Scale 尾数乘法 | S5 LZD 宽度 | S5 幅值触发器门控策略 | 核心优势 | 详细文档 |
+|---|---|---|---|---|---|---|
+| **Full (`dp_group`)** | 2 × `dp_lane` | 14×8 共享无符号乘法（NVFP4/HiF4） | `U30`（无加法器二分树 `dp_lzd`） | 3 段门控（14b / 8b / 8b） | 全格式 + INT8 旁路 | [dp_group_full.md](dp_group_full.md) |
+| **QE (`dp_group_qe`)** | 2 × `dp_lane_qe` | 14×8 门控无符号乘法（仅 NVFP4/HiF4 使能） | `U30` | 3 段门控（14b / 8b / 8b）+ 2-bit 紧凑模式 | 省去 T/H/INT8 与宽乘法/移位 | [dp_group_qe.md](dp_group_qe.md) |
+| **Q (`dp_group_q`)** | 2 × `dp_lane_q` | **无（0 个乘法器）**（纯 UE8M0 指数相加） | `U30` | 全 30b 仅 Q 有效时使能 | 零 Scale 乘法器、零 HiF4 端口 | [dp_group_q.md](dp_group_q.md) |
+| **E (`dp_group_e`)** | 2 × `dp_lane_e` | 14×8 门控无符号乘法（S4 已提前完成 sum/abs） | **窄 `U22` LZD** | **仅 22 个 FF**（低 8b 硬接 `0`） | 最小面积与最低翻转功耗 | [dp_group_e.md](dp_group_e.md) |
