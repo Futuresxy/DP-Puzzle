@@ -13,13 +13,11 @@ module dp_rtz_shift #(
   output wire [      W-1:0] out_magnitude
 );
 
-  // Compare full shift amount against W before truncating to barrel-control width
   localparam integer WINDOW_COUNT_W = ($clog2(W) < 1) ? 1 : $clog2(W);
   localparam integer COUNT_W        = (WINDOW_COUNT_W < SHIFT_W) ? WINDOW_COUNT_W : SHIFT_W;
-  localparam integer COMPARE_W      = ($clog2(W + 1) > SHIFT_W) ? $clog2(W + 1) : SHIFT_W;
 
-  wire [      W-1:0] aligned_in;
-  wire [COMPARE_W-1:0] full_amount;
+  wire [W-1:0] aligned_in;
+  wire         shift_outside_window;
 
   generate
     if (IN_W == W) begin : g_full_in
@@ -29,8 +27,9 @@ module dp_rtz_shift #(
     end
   endgenerate
 
-  assign full_amount   = {{(COMPARE_W - SHIFT_W){1'b0}}, in_shift};
-  assign out_magnitude = (full_amount >= W[COMPARE_W-1:0]) ?
+  // The barrel itself yields zero for any low count >= W. Only truncated high bits need testing.
+  assign shift_outside_window = |(in_shift >> COUNT_W);
+  assign out_magnitude = shift_outside_window ?
                          {W{1'b0}} :
                          (aligned_in >> in_shift[COUNT_W-1:0]);
 

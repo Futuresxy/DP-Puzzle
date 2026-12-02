@@ -1,4 +1,4 @@
-> 功能：详述 S6 全局对齐、参与掩码屏蔽、单核位反转双向移位器（`dp_bidir_shift`）、累加器 `C` 单向右移及延迟反码的设计思路与硬件实现；范围：S5→S6 顶层全局对齐（`dp_global_align` + `dp_bidir_shift`）；版本：v2.0；修改时间：2026-12-02 18:55:00 +08:00；对应代码：[dp_global_align.v](../../../../verilog/top/common/dp_global_align.v)、[dp_bidir_shift.v](../../../../verilog/arithmetic/dp_bidir_shift.v)、[dp_rtz_shift.v](../../../../verilog/arithmetic/dp_rtz_shift.v)、[dp_c_unpack.v](../../../../verilog/unpack/dp_c_unpack.v)、[dp_top.v](../../../../verilog/top/dp_top.v)。
+> 功能：详述 S6 全局对齐、参与掩码屏蔽、单核位反转双向移位器（`dp_bidir_shift`）、累加器 `C` 单向右移及延迟反码的设计思路与硬件实现；范围：S5→S6 顶层全局对齐（`dp_global_align` + `dp_bidir_shift`）；版本：v2.0.1；修改时间：2026-12-02 22:44:45 +08:00；对应代码：[dp_global_align.v](../../../../verilog/top/common/dp_global_align.v)、[dp_bidir_shift.v](../../../../verilog/arithmetic/dp_bidir_shift.v)、[dp_rtz_shift.v](../../../../verilog/arithmetic/dp_rtz_shift.v)、[dp_c_unpack.v](../../../../verilog/unpack/dp_c_unpack.v)、[dp_top.v](../../../../verilog/top/dp_top.v)。
 
 # S6 全局对齐与单核双向移位架构（Global Alignment & Bidirectional Shift）
 
@@ -17,8 +17,9 @@ S5 汇聚输入 (N = TOTAL_GROUPS + 1 个源):
    ├── 1) 参与屏蔽 + 2-bit 特殊值 OR 归约
    │      out_special = OR_{i active} (in_special[i])   // 00=有限, 01=+Inf, 10=-Inf, 11=NaN
    │
-   ├── 2) 全局最大指数 E_max 竞选 (N-way dp_max_tree, W=10)
-   │      仅对「活跃 & 非INT8 & 非零 & 有限」源的 compare_exp 做 MAX ─▶ out_anchor (E_max)
+   ├── 2) 全局最大指数 E_max 竞选 (W=10)
+   │      仅对参与的有限非零浮点源比较 compare_exp ─▶ out_anchor (E_max)
+   │      N≤5 并行比较并预计算移位差值，N>5 使用 MAX 树
    │
    ├── 3) 差异化移位对齐 (全部对齐到 I1 F35 的 36-bit 无符号坐标 1.xxx...)
    │      ├── Group 源 (0..N-2): net_shift = raw_anchor - E_max ─▶ dp_bidir_shift (单核位反转双向移位)
@@ -49,7 +50,11 @@ S5 汇聚输入 (N = TOTAL_GROUPS + 1 个源):
      - **跨界组**（`raw_anchor > E_max > compare_exp`）：`net_shift > 0` → 左移恰好的位数，同时完成部分消前导零与对齐。
   - 从而**彻底砍掉全芯片 S5 的 `TOTAL_GROUPS` 个 30-bit 归一化桶形移位器**！
 
-### 2.2 单核位反转双向移位器（[dp_bidir_shift.v](../../../../verilog/arithmetic/dp_bidir_shift.v)）
+### 2.2 比较与移位控制
+
+Base Group 与 C 的有限非零标志在 S5 寄存。对于 `N≤5`，S6 并行比较指数，并为每个源预先计算每个候选的位移方向和距离。胜者信号同时选择最大指数和移位控制。对于 `N>5`，S6 由分层树输出的最大指数计算各源的位移量。
+
+### 2.3 单核位反转双向移位器（[dp_bidir_shift.v](../../../../verilog/arithmetic/dp_bidir_shift.v)）
 
 为避免在 S6 里为“左移”和“右移”分别实例化两套 36-bit 桶形移位器，[dp_bidir_shift.v](../../../../verilog/arithmetic/dp_bidir_shift.v) 利用恒等式：
 $$x \ll k \;=\; \text{reverse}\big(\,\text{reverse}(x) \gg k\,\big)$$
@@ -57,15 +62,15 @@ $$x \ll k \;=\; \text{reverse}\big(\,\text{reverse}(x) \gg k\,\big)$$
 - 根据 `left_direction = ~in_net[NET_W-1]` 提取绝对移位量 `shift_amount = |in_net|`；
 - 左移时在输入端与输出端各加一级纯连线位反转（0 门延迟）+ 2-to-1 选择器，**直接省去一半桶形移位器面积**。
 
-### 2.3 累加器 `C` 为什么只需要 24-bit 单向右移？
+### 2.4 累加器 `C` 为什么只需要 24-bit 单向右移？
 
-- `dp_c_unpack` 解码出的 FP32 尾数 `r5_c_mag24` 已经高位对齐（正规数首位必为 `1`，`z = 0`；次正规数指数固定 `-126` 且无向上左移需求），因此全局竞选结果恒满足 `E_max ≥ c_anchor`；
+- `dp_c_unpack` 解码出的 FP32 尾数 `r5_c_mag24` 已经高位对齐（正规数首位必为 `1`，`z = 0`；次正规数在 S5 归一化并调整指数），因此全局竞选结果恒满足 `E_max ≥ c_anchor`；
 - 故 `C` 通道（`source_index == N - 1`）**永远不会左移**，只需实例化一个窄输入 **`IN_W = 24` 的单向 `dp_rtz_shift`**，且直接省去 `C` 侧的 LZD 与双向反转 MUX。
 
-### 2.4 异构配比屏蔽与 INT8 零污染旁路
+### 2.5 异构配比屏蔽与 INT8 零污染旁路
 
 - **异构扩展组屏蔽（`in_source_active`）**：例如 `T8H16Q32E256`（4 Base + 12 E）运行 TF32/FP16/BF16/Q 时，12 个 E-Group 的 `in_source_active = 0`：
-  1. 在 S6 组合逻辑内：`source_active = 0`（退出 `E_max`）、特殊值贡献清 0、负零归约贡献中性元 `1'b1`、`leaf = 0`、`negate_cin = 0`；
+  1. 在 S6 组合逻辑内：`source_active = 0`（退出 `E_max`）、特殊值贡献清 0、`leaf = 0`、`negate_cin = 0`。S7 负零归约对非参与源取中性元 `1'b1`。
   2. 在 S6 寄存器边界：12 个 E-Group 对应的 37-bit 叶子触发器**时钟门控关断**，读端经 `s6_source_active` 钳位为常量 `0`，确保 S7 CSA 对应子树零翻转。
 - **INT8 + INT32 旁路与精确位对齐（默认 `GROUP_MAG_W=30, GLOBAL_MAG_W=36, INT_GROUP_F=12, INT_GLOBAL_F=4`）**：
   - Group S5 输出的 `group_align_magnitude[29:0]` 采用 **`18 + 12` 布局**（高 18b `[29:12]` 为无符号组整数幅值，低 12b `[11:0]` 恒 0）。
@@ -74,6 +79,6 @@ $$x \ll k \;=\; \text{reverse}\big(\,\text{reverse}(x) \gg k\,\big)$$
     - **累加器 `C`（INT32，37b）**：`c_int_leaf[36:0] = {in_c_int[31], in_c_int[31:0], 4'd0}`，直接以 32-bit 补码旁路进入槽位 `N - 1`（`negate_cin[N-1] = 0`，省去 2 个 32-bit 补码取反器）；
   - 由此 Group 的 18-bit 整数（`[21:4]`）与 `C` 的 32-bit 整数（`[35:4]`）的 **LSB（权重 $2^0$）精准对齐在 `bit 4`**；经 S7 CSA+CPA 求和后，低 4 位 `[3:0]` 精确归零（门控关断），S8 直接截取 **`r7_sum[INT_GLOBAL_F +: 32]`（即 `r7_sum[35:4]`）** 输出精确 INT32 结果。
 
-### 2.5 S6 延迟反码（与 Lane S3 一脉相承）
+### 2.6 S6 延迟反码（与 Lane S3 一脉相承）
 
 - 负数源在 S6 不做 `N` 条 37-bit 补码 `+1` 进位链，仅做 **1 级 XOR 按位取反**（`~{1'b0, mag36}`），并将所有负号位汇总为 `CIN_W`-bit 的 `out_cin_sum`，交由 S7 平衡 CSA 树免费吸收，显著压缩 S6 关键路径延迟与面积。

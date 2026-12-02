@@ -1,6 +1,10 @@
 # DC 实验记录与最新结果
 
-## 2026-12-02 · 当前 dp_top · N12 TT / 1.41 GHz
+## 2026-12-02 · dp_top v2.0.1 时序优化 · N12 TT / 1.41 GHz
+
+[RTL 优化、功能验收与时序对比](dp_top_v2_0_1_n12_1410mhz_20261202.md) · [JSON](dp_top_v2_0_1_n12_1410mhz_20261202.json) · [CSV](dp_top_v2_0_1_n12_1410mhz_20261202.csv)。保持 L8 / II=1。一次完整综合及一次 DDC 增量收敛后，面积为 17,809.109 µm²，setup/hold WNS 为 −9.697 / −43.745 ps，LVT 为 21.24%，1.41 GHz 门禁仍有违例。
+
+## 2026-12-02 · dp_top v2.0 时序基线 · N12 TT / 1.41 GHz
 
 [面积与时序](dp_top_v2_n12_1410mhz_20261202.md) · [JSON](dp_top_v2_n12_1410mhz_20261202.json) · [CSV](dp_top_v2_n12_1410mhz_20261202.csv)。面积 16,189.231 µm²，setup/hold WNS 分别为 −144.364 ps 和 −64.831 ps。LVT 20.27% 超出 20.00% 上限。工况为 TT、0.7 V、85 °C、LOCAL27/GLOBAL37，ICG 开启。
 

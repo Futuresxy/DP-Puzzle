@@ -1,0 +1,551 @@
+{
+  "schema_version": 1,
+  "revision": "v2.0.1",
+  "latency_cycles": 8,
+  "initiation_interval_cycles": 1,
+  "functional_verification": {
+    "power_multik_cases": 22528,
+    "power_multik_bit_exact_to_baseline": true,
+    "mixed_format_bit_exact_outputs": 3683,
+    "mixed_format_seed": 14102026,
+    "fp32_rounder_bit_exact_cases": 324608,
+    "b200_cases": 308500,
+    "b200_dut_metrics_equal_to_baseline": true
+  },
+  "runs": [
+    {
+      "run_id": "dc_dp_top_12022141",
+      "purpose": "v2 EDA flow, current dp_top T8H16Q32E64 at 1.41 GHz",
+      "time": "2026-12-02T21:39:26+08:00",
+      "finished_utc": "20261202T135716454492Z",
+      "top": "dp_top",
+      "profile": "t8h16q32e64",
+      "ratio": {
+        "num_base_groups": 4,
+        "num_qe_groups": 0,
+        "num_q_groups": 0,
+        "num_e_groups": 0,
+        "enable_int8": 1,
+        "total_groups": 4,
+        "hif4_groups": 4
+      },
+      "verify_run": "test/runs/dp_top_eval/eda_v2_1410_base_20261202",
+      "export_id": "DP_verilog_9b5d13ef410fddbf",
+      "rtl_fingerprint": "bc26b8cdf35750eafa4a5a1d36c79c9ecc46d63294783758629bb4108780d2f2",
+      "parameters": {
+        "NUM_BASE_GROUPS": 4,
+        "NUM_QE_GROUPS": 0,
+        "NUM_Q_GROUPS": 0,
+        "NUM_E_GROUPS": 0,
+        "ENABLE_INT8": 1,
+        "LOCAL_W": 27,
+        "GLOBAL_W": 37
+      },
+      "dc_version": "X-2025.06",
+      "technology": {
+        "schema_version": 1,
+        "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c",
+        "process": "TSMC CLN12FFCLL",
+        "pvt": {
+          "corner": "TT",
+          "voltage_v": 0.7,
+          "temperature_c": 85
+        },
+        "target_libraries": [
+          "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c"
+        ],
+        "operating_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+        "operating_condition": "tt0p7v85c",
+        "wire_load_model": "ZeroWireload",
+        "area_unit": "um2",
+        "multi_vt": {
+          "base_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "lvt_library": "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c",
+          "max_lvt_percent": 20.0
+        },
+        "library_release": "120a (Liberty revision 120)",
+        "standard_cell_type": "BWP6T16P96CPD, 6-track standard cells",
+        "time_unit": "ns",
+        "capacitance_unit": "pF",
+        "area_unit_evidence": "Liberty area cross-checked against matching 120a LEF cell SIZE product (micrometres squared)",
+        "corner_basis": "Existing project N12 TT setup analysis profile; not worst-corner or multi-corner signoff"
+      },
+      "clock_period_ns": 0.7092198581560284,
+      "frequency_mhz": 1410.0,
+      "clock_gating": true,
+      "hierarchy": {
+        "keep_modules": [
+          "dp_*"
+        ],
+        "expand_modules": [],
+        "expand_instances": [],
+        "expand_depth": 0
+      },
+      "area": {
+        "total_cell_area_um2": 16189.231199,
+        "combinational_area_um2": 12750.741631,
+        "sequential_area_um2": 3438.489568
+      },
+      "setup": {
+        "status": "FAIL",
+        "wns_ns": -0.144363642,
+        "tns_ns": -135.403045654,
+        "violating_paths": 1696,
+        "worst_reported_slack_ns": -0.144363642
+      },
+      "hold": {
+        "status": "FAIL",
+        "wns_ns": -0.064830847,
+        "tns_ns": -2.383029222,
+        "violating_paths": 41,
+        "worst_reported_slack_ns": -0.064830832
+      },
+      "multi_vt": {
+        "max_cell_percent": 20.0,
+        "measured_nonblackbox_cell_percent": 20.27,
+        "measured_all_cell_percent": 20.17,
+        "status": "FAIL"
+      },
+      "electrical_violations": [],
+      "unconstrained_endpoints_status": "checked_clean",
+      "critical_setup_path": {
+        "startpoint": "g_int8_type_pipe_ff_s4_s5_c_datatype/ff_storage/out_q_reg_0_",
+        "endpoint": "ff_s5_s6_fp_meta/ff_storage/out_q_reg_2_",
+        "path_group": "clock",
+        "arrival_ns": 0.858736694,
+        "required_ns": 0.714373052,
+        "slack_ns": -0.144363642
+      },
+      "stage_setup_paths": {
+        "S1": {
+          "startpoint": "in_a_datatype[1]",
+          "endpoint": "g_group_1__g_base_u_group_unit/g_lane_1__u_lane/u_lane_unpack/g_gated_special_ff_s0_s1_special/ff_storage/out_q_reg_0_",
+          "path_group": "clock",
+          "arrival_ns": 0.856033742,
+          "required_ns": 0.711680949,
+          "slack_ns": -0.144352794
+        },
+        "S2": {
+          "startpoint": "g_group_1__g_base_u_group_unit/g_lane_1__u_lane/ff_s0_s1_type_s1/ff_storage/out_q_reg_3_",
+          "endpoint": "g_group_1__g_base_u_group_unit/g_lane_1__u_lane/ff_s1_s2_prod_mid/ff_storage/out_q_reg_6_",
+          "path_group": "clock",
+          "arrival_ns": 0.856130958,
+          "required_ns": 0.711855471,
+          "slack_ns": -0.144275486
+        },
+        "S3": {
+          "startpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/ff_s1_s2_ctrl/ff_storage/out_q_reg_13_",
+          "endpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/g_leaf_register_1__ff_s2_s3_leaf_hi/ff_storage/out_q_reg_9_",
+          "path_group": "clock",
+          "arrival_ns": 0.841330767,
+          "required_ns": 0.700635135,
+          "slack_ns": -0.140695632
+        },
+        "S4": {
+          "startpoint": "g_group_1__g_base_u_group_unit/g_lane_0__u_lane/ff_s2_s3_ctrl/ff_storage/out_q_reg_8_",
+          "endpoint": "g_group_1__g_base_u_group_unit/g_lane_0__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_17_",
+          "path_group": "clock",
+          "arrival_ns": 0.853221536,
+          "required_ns": 0.712356031,
+          "slack_ns": -0.140865505
+        },
+        "S5": {
+          "startpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_3_",
+          "endpoint": "g_group_0__g_base_u_group_unit/ff_s4_s5_float_meta/ff_storage/out_q_reg_4_",
+          "path_group": "clock",
+          "arrival_ns": 0.858462393,
+          "required_ns": 0.71444279,
+          "slack_ns": -0.144019604
+        },
+        "S6": {
+          "startpoint": "g_int8_type_pipe_ff_s4_s5_c_datatype/ff_storage/out_q_reg_0_",
+          "endpoint": "ff_s5_s6_fp_meta/ff_storage/out_q_reg_2_",
+          "path_group": "clock",
+          "arrival_ns": 0.858736694,
+          "required_ns": 0.714373052,
+          "slack_ns": -0.144363642
+        },
+        "S7": {
+          "startpoint": "g_s6_leaf_ff_0__ff_s5_s6_leaf/ff_storage/out_q_reg_1_",
+          "endpoint": "g_split_sum_ff_ff_s6_s7_sum_hi/ff_storage/out_q_reg_34_",
+          "path_group": "clock",
+          "arrival_ns": 0.835092127,
+          "required_ns": 0.71250242,
+          "slack_ns": -0.122589707
+        },
+        "S8": {
+          "startpoint": "g_split_sum_ff_ff_s6_s7_sum_hi/ff_storage/out_q_reg_21_",
+          "endpoint": "ff_s7_s8_out_d/ff_storage/out_q_reg_27_",
+          "path_group": "clock",
+          "arrival_ns": 0.858823895,
+          "required_ns": 0.714592755,
+          "slack_ns": -0.144231141
+        }
+      },
+      "timing_repair": null,
+      "hold_repair": null,
+      "synthesis_valid": true,
+      "timing_pass": false,
+      "flow_pass": false,
+      "power_ready": false
+    },
+    {
+      "run_id": "dc_dp_top_12022239",
+      "purpose": "dp_top L8 targeted timing optimization at N12 TT 1.41 GHz",
+      "time": "2026-12-02T22:39:46+08:00",
+      "finished_utc": "20261202T145620340673Z",
+      "top": "dp_top",
+      "profile": "t8h16q32e64",
+      "ratio": {
+        "num_base_groups": 4,
+        "num_qe_groups": 0,
+        "num_q_groups": 0,
+        "num_e_groups": 0,
+        "enable_int8": 1,
+        "total_groups": 4,
+        "hif4_groups": 4
+      },
+      "verify_run": "test/runs/dp_top_eval/n12_timing_parallel_1410",
+      "export_id": "DP_verilog_b7788c9e73000990",
+      "rtl_fingerprint": "b9bb929f3b249930d69c69f7c720f9f44f58dc9f5039d63b266a1f49f0cd3ed6",
+      "parameters": {
+        "NUM_BASE_GROUPS": 4,
+        "NUM_QE_GROUPS": 0,
+        "NUM_Q_GROUPS": 0,
+        "NUM_E_GROUPS": 0,
+        "ENABLE_INT8": 1,
+        "LOCAL_W": 27,
+        "GLOBAL_W": 37
+      },
+      "dc_version": "X-2025.06",
+      "technology": {
+        "schema_version": 1,
+        "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c",
+        "process": "TSMC CLN12FFCLL",
+        "pvt": {
+          "corner": "TT",
+          "voltage_v": 0.7,
+          "temperature_c": 85
+        },
+        "target_libraries": [
+          "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c"
+        ],
+        "operating_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+        "operating_condition": "tt0p7v85c",
+        "wire_load_model": "ZeroWireload",
+        "area_unit": "um2",
+        "multi_vt": {
+          "base_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "lvt_library": "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c",
+          "max_lvt_percent": 20.0
+        },
+        "library_release": "120a (Liberty revision 120)",
+        "standard_cell_type": "BWP6T16P96CPD, 6-track standard cells",
+        "time_unit": "ns",
+        "capacitance_unit": "pF",
+        "area_unit_evidence": "Liberty area cross-checked against matching 120a LEF cell SIZE product (micrometres squared)",
+        "corner_basis": "Existing project N12 TT setup analysis profile; not worst-corner or multi-corner signoff"
+      },
+      "clock_period_ns": 0.7092198581560284,
+      "frequency_mhz": 1410.0,
+      "clock_gating": true,
+      "hierarchy": {
+        "keep_modules": [
+          "dp_*"
+        ],
+        "expand_modules": [],
+        "expand_instances": [],
+        "expand_depth": 0
+      },
+      "area": {
+        "total_cell_area_um2": 17491.341392,
+        "combinational_area_um2": 14053.515395,
+        "sequential_area_um2": 3437.825997
+      },
+      "setup": {
+        "status": "FAIL",
+        "wns_ns": -0.026740193,
+        "tns_ns": -13.840298653,
+        "violating_paths": 930,
+        "worst_reported_slack_ns": -0.026740193
+      },
+      "hold": {
+        "status": "FAIL",
+        "wns_ns": -0.05432836,
+        "tns_ns": -0.109494962,
+        "violating_paths": 14,
+        "worst_reported_slack_ns": -0.054328345
+      },
+      "multi_vt": {
+        "max_cell_percent": 20.0,
+        "measured_nonblackbox_cell_percent": 20.83,
+        "measured_all_cell_percent": 20.74,
+        "status": "FAIL"
+      },
+      "electrical_violations": [],
+      "unconstrained_endpoints_status": "checked_clean",
+      "critical_setup_path": {
+        "startpoint": "g_group_3__g_base_u_group_unit/g_lane_1__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_5_",
+        "endpoint": "g_group_3__g_base_u_group_unit/ff_s4_s5_float_meta/ff_storage/out_q_reg_9_",
+        "path_group": "clock",
+        "arrival_ns": 0.74288404,
+        "required_ns": 0.716143847,
+        "slack_ns": -0.026740193
+      },
+      "stage_setup_paths": {
+        "S1": {
+          "startpoint": "in_a_datatype[1]",
+          "endpoint": "g_group_1__g_base_u_group_unit/g_lane_0__u_lane/u_lane_unpack/g_gated_special_ff_s0_s1_special/ff_storage/out_q_reg_1_",
+          "path_group": "clock",
+          "arrival_ns": 0.771666527,
+          "required_ns": 0.744988382,
+          "slack_ns": -0.026678145
+        },
+        "S2": {
+          "startpoint": "g_group_3__g_base_u_group_unit/g_lane_1__u_lane/ff_s0_s1_multiply_modes/ff_storage/out_q_reg_2_",
+          "endpoint": "g_group_3__g_base_u_group_unit/g_lane_1__u_lane/ff_s1_s2_prod_hi6/ff_storage/out_q_reg_3_",
+          "path_group": "clock",
+          "arrival_ns": 0.739751816,
+          "required_ns": 0.713143945,
+          "slack_ns": -0.026607871
+        },
+        "S3": {
+          "startpoint": "g_group_1__g_base_u_group_unit/g_lane_0__u_lane/ff_s1_s2_exp_thq/ff_storage/out_q_reg_0_",
+          "endpoint": "g_group_1__g_base_u_group_unit/g_lane_0__u_lane/g_leaf_register_0__ff_s2_s3_leaf_lo/ff_storage/out_q_reg_15_",
+          "path_group": "clock",
+          "arrival_ns": 0.730046511,
+          "required_ns": 0.703607261,
+          "slack_ns": -0.02643925
+        },
+        "S4": {
+          "startpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/ff_s2_s3_ctrl/ff_storage/out_q_reg_9_",
+          "endpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_9_",
+          "path_group": "clock",
+          "arrival_ns": 0.734014213,
+          "required_ns": 0.711786509,
+          "slack_ns": -0.022227705
+        },
+        "S5": {
+          "startpoint": "g_group_3__g_base_u_group_unit/g_lane_1__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_5_",
+          "endpoint": "g_group_3__g_base_u_group_unit/ff_s4_s5_float_meta/ff_storage/out_q_reg_9_",
+          "path_group": "clock",
+          "arrival_ns": 0.74288404,
+          "required_ns": 0.716143847,
+          "slack_ns": -0.026740193
+        },
+        "S6": {
+          "startpoint": "g_group_1__g_base_u_group_unit/ff_s4_s5_flags/ff_storage/out_q_reg_0_",
+          "endpoint": "g_s6_leaf_ff_2__ff_s5_s6_leaf/ff_storage/out_q_reg_29_",
+          "path_group": "clock",
+          "arrival_ns": 0.737804234,
+          "required_ns": 0.711703658,
+          "slack_ns": -0.026100576
+        },
+        "S7": {
+          "startpoint": "g_s6_leaf_ff_0__ff_s5_s6_leaf/ff_storage/out_q_reg_9_",
+          "endpoint": "g_split_sum_ff_ff_s6_s7_sum_hi/ff_storage/out_q_reg_35_",
+          "path_group": "clock",
+          "arrival_ns": 0.717793286,
+          "required_ns": 0.712209642,
+          "slack_ns": -0.005583644
+        },
+        "S8": {
+          "startpoint": "g_split_sum_ff_ff_s6_s7_sum_lo/ff_storage/out_q_reg_3_",
+          "endpoint": "ff_s7_s8_out_d/ff_storage/out_q_reg_22_",
+          "path_group": "clock",
+          "arrival_ns": 0.738460958,
+          "required_ns": 0.712992609,
+          "slack_ns": -0.025468349
+        }
+      },
+      "timing_repair": null,
+      "hold_repair": null,
+      "synthesis_valid": true,
+      "timing_pass": false,
+      "flow_pass": false,
+      "power_ready": false
+    },
+    {
+      "run_id": "dc_dp_top_12022256",
+      "purpose": "dp_top L8 1.41 GHz same-netlist incremental setup and hold closure",
+      "time": "2026-12-02T22:56:41+08:00",
+      "finished_utc": "20261202T151310363573Z",
+      "top": "dp_top",
+      "profile": "t8h16q32e64",
+      "ratio": {
+        "num_base_groups": 4,
+        "num_qe_groups": 0,
+        "num_q_groups": 0,
+        "num_e_groups": 0,
+        "enable_int8": 1,
+        "total_groups": 4,
+        "hif4_groups": 4
+      },
+      "verify_run": "test/runs/dp_top_eval/n12_timing_parallel_1410",
+      "export_id": "DP_verilog_b7788c9e73000990",
+      "rtl_fingerprint": "b9bb929f3b249930d69c69f7c720f9f44f58dc9f5039d63b266a1f49f0cd3ed6",
+      "parameters": {
+        "NUM_BASE_GROUPS": 4,
+        "NUM_QE_GROUPS": 0,
+        "NUM_Q_GROUPS": 0,
+        "NUM_E_GROUPS": 0,
+        "ENABLE_INT8": 1,
+        "LOCAL_W": 27,
+        "GLOBAL_W": 37
+      },
+      "dc_version": "X-2025.06",
+      "technology": {
+        "schema_version": 1,
+        "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c",
+        "process": "TSMC CLN12FFCLL",
+        "pvt": {
+          "corner": "TT",
+          "voltage_v": 0.7,
+          "temperature_c": 85
+        },
+        "target_libraries": [
+          "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c"
+        ],
+        "operating_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+        "operating_condition": "tt0p7v85c",
+        "wire_load_model": "ZeroWireload",
+        "area_unit": "um2",
+        "multi_vt": {
+          "base_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+          "lvt_library": "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c",
+          "max_lvt_percent": 20.0
+        },
+        "library_release": "120a (Liberty revision 120)",
+        "standard_cell_type": "BWP6T16P96CPD, 6-track standard cells",
+        "time_unit": "ns",
+        "capacitance_unit": "pF",
+        "area_unit_evidence": "Liberty area cross-checked against matching 120a LEF cell SIZE product (micrometres squared)",
+        "corner_basis": "Existing project N12 TT setup analysis profile; not worst-corner or multi-corner signoff"
+      },
+      "clock_period_ns": 0.7092198581560284,
+      "frequency_mhz": 1410.0,
+      "clock_gating": true,
+      "hierarchy": {
+        "keep_modules": [
+          "dp_*"
+        ],
+        "expand_modules": [],
+        "expand_instances": [],
+        "expand_depth": 0
+      },
+      "area": {
+        "total_cell_area_um2": 17809.109082,
+        "combinational_area_um2": 14263.787639,
+        "sequential_area_um2": 3545.321443
+      },
+      "setup": {
+        "status": "FAIL",
+        "wns_ns": -0.009697258,
+        "tns_ns": -2.015119791,
+        "violating_paths": 416,
+        "worst_reported_slack_ns": -0.009697258
+      },
+      "hold": {
+        "status": "FAIL",
+        "wns_ns": -0.043744534,
+        "tns_ns": -0.140274331,
+        "violating_paths": 19,
+        "worst_reported_slack_ns": -0.043744519
+      },
+      "multi_vt": {
+        "max_cell_percent": 20.0,
+        "measured_nonblackbox_cell_percent": 21.24,
+        "measured_all_cell_percent": 21.15,
+        "status": "FAIL"
+      },
+      "electrical_violations": [],
+      "unconstrained_endpoints_status": "checked_clean",
+      "critical_setup_path": {
+        "startpoint": "g_group_3__g_base_u_group_unit/g_lane_0__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_5_",
+        "endpoint": "g_group_3__g_base_u_group_unit/ff_s4_s5_float_meta/ff_storage/out_q_reg_10_",
+        "path_group": "clock",
+        "arrival_ns": 0.725787461,
+        "required_ns": 0.716090202,
+        "slack_ns": -0.009697258
+      },
+      "stage_setup_paths": {
+        "S1": {
+          "startpoint": "in_a_datatype[1]",
+          "endpoint": "g_group_2__g_base_u_group_unit/g_lane_1__u_lane/u_lane_unpack/g_gated_special_ff_s0_s1_special/ff_storage/out_q_reg_0_",
+          "path_group": "clock",
+          "arrival_ns": 0.724457145,
+          "required_ns": 0.71477586,
+          "slack_ns": -0.009681284
+        },
+        "S2": {
+          "startpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/ff_s0_s1_type_s1/ff_storage/out_q_reg_2_",
+          "endpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/ff_s1_s2_prod_mid/ff_storage/out_q_reg_14_",
+          "path_group": "clock",
+          "arrival_ns": 0.723510325,
+          "required_ns": 0.7143507,
+          "slack_ns": -0.009159625
+        },
+        "S3": {
+          "startpoint": "g_group_3__g_base_u_group_unit/g_lane_0__u_lane/ff_s1_s2_ctrl/ff_storage/out_q_reg_13_",
+          "endpoint": "g_group_3__g_base_u_group_unit/g_lane_0__u_lane/g_leaf_register_1__ff_s2_s3_leaf_hi/ff_storage/out_q_reg_8_",
+          "path_group": "clock",
+          "arrival_ns": 0.71301043,
+          "required_ns": 0.704965889,
+          "slack_ns": -0.008044541
+        },
+        "S4": {
+          "startpoint": "g_group_0__g_base_u_group_unit/g_lane_1__u_lane/ff_s2_s3_ctrl/ff_storage/out_q_reg_11_",
+          "endpoint": "g_group_0__g_base_u_group_unit/g_lane_1__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_17_",
+          "path_group": "clock",
+          "arrival_ns": 0.719216824,
+          "required_ns": 0.71032387,
+          "slack_ns": -0.008892953
+        },
+        "S5": {
+          "startpoint": "g_group_3__g_base_u_group_unit/g_lane_0__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_5_",
+          "endpoint": "g_group_3__g_base_u_group_unit/ff_s4_s5_float_meta/ff_storage/out_q_reg_10_",
+          "path_group": "clock",
+          "arrival_ns": 0.725787461,
+          "required_ns": 0.716090202,
+          "slack_ns": -0.009697258
+        },
+        "S6": {
+          "startpoint": "g_group_2__g_base_u_group_unit/ff_s4_s5_float_meta/ff_storage/out_q_reg_3_",
+          "endpoint": "g_s6_leaf_ff_3__ff_s5_s6_leaf/ff_storage/out_q_reg_34_",
+          "path_group": "clock",
+          "arrival_ns": 0.722128451,
+          "required_ns": 0.713408172,
+          "slack_ns": -0.008720279
+        },
+        "S7": {
+          "startpoint": "g_s6_leaf_ff_0__ff_s5_s6_leaf/ff_storage/out_q_reg_2_",
+          "endpoint": "g_split_sum_ff_ff_s6_s7_sum_hi/ff_storage/out_q_reg_35_",
+          "path_group": "clock",
+          "arrival_ns": 0.71296221,
+          "required_ns": 0.713698745,
+          "slack_ns": 0.000736535
+        },
+        "S8": {
+          "startpoint": "g_split_sum_ff_ff_s6_s7_sum_hi/ff_storage/out_q_reg_19_",
+          "endpoint": "ff_s7_s8_out_d/ff_storage/out_q_reg_20_",
+          "path_group": "clock",
+          "arrival_ns": 0.722993553,
+          "required_ns": 0.713537812,
+          "slack_ns": -0.00945574
+        }
+      },
+      "timing_repair": {
+        "source_run": "dc_dp_top_12022239",
+        "setup_guardband_ns": 0.05
+      },
+      "hold_repair": null,
+      "synthesis_valid": true,
+      "timing_pass": false,
+      "flow_pass": false,
+      "power_ready": false
+    }
+  ]
+}

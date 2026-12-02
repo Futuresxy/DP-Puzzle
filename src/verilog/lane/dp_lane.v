@@ -42,8 +42,8 @@ module dp_lane #(
   input  wire                          in_e2_b,
 
   // Stage 2 combinational group exponent MAX interface
-  output wire [`DP_PRODUCT_EXP_W-1:0]  out_candidate,
-  output wire                          out_candidate_active,
+  output wire [`DP_Q_LANES*(`DP_PRODUCT_EXP_W+1)-1:0] out_candidates,
+  output wire [`DP_Q_LANES-1:0]                       out_candidate_active,
   input  wire [`DP_PRODUCT_EXP_W-1:0]  in_group_max,
 
   // Stage 4 lane SOP and sideband outputs
@@ -155,15 +155,28 @@ module dp_lane #(
   dp_lib_DFFE #(.WIDTH(`DP_TYPE_W))
   ff_s0_s1_type_s1 (.clock(clock), .in_en(rst_n & in_valid), .in_d(in_datatype), .out_q(r1_datatype));
 
+  // Register decoded enables alongside operands, placing datatype decode before the multiplier.
+  wire [5:0] r1_multiply_modes;
+  wire [5:0] multiply_modes_d;
+
+  assign multiply_modes_d = {
+    in_datatype == `DP_DT_TF32,
+    in_datatype == `DP_DT_FP16,
+    in_datatype == `DP_DT_BF16,
+    in_datatype == `DP_DT_INT8,
+    (in_datatype == `DP_DT_MXFP4) | (in_datatype == `DP_DT_NVFP4) | (in_datatype == `DP_DT_HIF4),
+    (in_datatype >= `DP_DT_MX8_E4M3) & (in_datatype <= `DP_DT_MX6_E2M3)
+  } & {6{in_valid}};
+
+  dp_lib_DFFRU #(.WIDTH(6))
+  ff_s0_s1_multiply_modes (.clock(clock), .rst_n(rst_n), .in_d(multiply_modes_d), .out_q(r1_multiply_modes));
+
   // ==== Stage 2: Compact Mantissa Multiply, T/H/Q Exponent Add, and 4-Way MAX ====
   wire [`DP_PRODUCT_EXP_W-1:0]                  e0_d;
   wire [`DP_PRODUCT_EXP_W-1:0]                  e1_d;
   wire [`DP_Q_EXP_W:0]                          e2_d;
   wire [`DP_Q_EXP_W:0]                          e3_d;
   wire [`DP_E_GUARD-1:0]                        hif4_e2_sum_d;
-  wire [`DP_Q_LANES*(`DP_PRODUCT_EXP_W+1)-1:0]  exponent_max_candidates;
-  wire [`DP_Q_LANES-1:0]                        exponent_max_active;
-  wire signed [`DP_PRODUCT_EXP_W:0]             lane_max_exponent;
 
   wire [`DP_PRODUCT_W-1:0]                      p0_d;
   wire [`DP_PRODUCT_W-1:0]                      p1_d;
@@ -172,8 +185,9 @@ module dp_lane #(
   wire [4*E_PRODUCT_W-1:0]                      p_e_hi_d;
 
   dp_exponent_bank u_exponent_add (
-    .in_datatype    (r1_datatype),
-    .in_enable      (r1_valid),
+    .in_high_precision0 (|r1_multiply_modes[5:3]),
+    .in_high_precision1 (|r1_multiply_modes[4:3]),
+    .in_is_q            (r1_multiply_modes[0]),
     .in_a_exponents (unpack_exponent_add_a_exponents),
     .in_b_exponents (unpack_exponent_add_b_exponents),
     .out_e0         (e0_d),
@@ -188,30 +202,22 @@ module dp_lane #(
     unpack_exponent_add_a_exponents[0] ^ unpack_exponent_add_b_exponents[0]
   };
 
-  // 4-way lane exponent MAX (T/H/Q only; E and INT8 bypass exponent alignment)
-  assign exponent_max_candidates = {
+  // Compare all products at group level, avoiding serial lane and group MAX selection.
+  assign out_candidates = {
     {4'd0, e3_d},
     {4'd0, e2_d},
     {1'b0, e1_d},
     {1'b0, e0_d}
   };
-  assign exponent_max_active = (r1_is_e | r1_is_int8) ? {`DP_Q_LANES{1'b0}} : r1_product_active;
-
-  dp_max_tree #(
-    .N (`DP_Q_LANES),
-    .W (`DP_PRODUCT_EXP_W + 1)
-  ) u_lane_exponent_max (
-    .in_values  (exponent_max_candidates),
-    .in_active  (exponent_max_active),
-    .out_max    (lane_max_exponent),
-    .out_active (out_candidate_active)
-  );
-
-  assign out_candidate = lane_max_exponent[`DP_PRODUCT_EXP_W-1:0];
+  assign out_candidate_active = (r1_is_e | r1_is_int8) ? {`DP_Q_LANES{1'b0}} : r1_product_active;
 
   dp_mantissa_bank u_mantissa_mul_bank (
-    .in_datatype    (r1_datatype),
-    .in_enable      (r1_valid),
+    .in_is_tf32     (r1_multiply_modes[5]),
+    .in_is_fp16     (r1_multiply_modes[4]),
+    .in_is_bf16     (r1_multiply_modes[3]),
+    .in_is_int8     (r1_multiply_modes[2]),
+    .in_is_e        (r1_multiply_modes[1]),
+    .in_is_q        (r1_multiply_modes[0]),
     .in_a_mantissas (unpack_mantissa_mul_a_mantissas),
     .in_b_mantissas (unpack_mantissa_mul_b_mantissas),
     .out_p0         (p0_d),
@@ -398,7 +404,12 @@ module dp_lane #(
     .out_carry (csa32_carry)
   );
 
-  assign lane_sum_d = $signed(csa32_sum + csa32_carry);
+  dp_fast_add #(.W(LANE_SOP_W)) u_lane_cpa (
+    .in_a     (csa32_sum),
+    .in_b     (csa32_carry),
+    .in_carry (1'b0),
+    .out_sum  (lane_sum_d)
+  );
   //
   // Unified left shift (0/1/2 bits): TF32 & MX/NV = 2, FP16/BF16 = 1, HiF4 = e2_sum (0..2), Q/INT8 = 0
   assign s3_lane_shift = r3_is_hif4                ? r3_hif4_exponent :

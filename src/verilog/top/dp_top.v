@@ -101,23 +101,31 @@ module dp_top #(
   wire in_is_q;
   wire in_is_e;
   wire in_is_int8;
-  wire datatype_supported;
+  wire scale_none;
+  wire scale_e8m0;
+  wire scale_e4m3;
+  wire scale_e6m2;
+  wire format_scale_legal;
   wire tuple_legal;
   wire req_fire;
 
   assign in_is_th           = (in_a_datatype <= `DP_DT_BF16);
   assign in_is_q            = (in_a_datatype >= `DP_DT_MX8_E4M3) & (in_a_datatype <= `DP_DT_MX6_E2M3);
-  assign in_is_e            = (in_a_datatype >= `DP_DT_MXFP4)    & (in_a_datatype <= `DP_DT_HIF4);
+  assign in_is_e            = (in_a_datatype >= `DP_DT_MXFP4) & (in_a_datatype <= `DP_DT_HIF4);
   assign in_is_int8         = (in_a_datatype == `DP_DT_INT8);
-  assign datatype_supported = ((ALLOW_TH   != 0) & in_is_th)   |
-                              ((ALLOW_Q    != 0) & in_is_q)    |
-                              ((ALLOW_E    != 0) & in_is_e)    |
-                              ((ALLOW_INT8 != 0) & in_is_int8);
-  assign tuple_legal        = datatype_supported &
+  assign scale_none         = (in_scale_a_datatype == `DP_SC_NONE) & (in_scale_b_datatype == `DP_SC_NONE);
+  assign scale_e8m0         = (in_scale_a_datatype == `DP_SC_E8M0) & (in_scale_b_datatype == `DP_SC_E8M0);
+  assign scale_e4m3         = (in_scale_a_datatype == `DP_SC_E4M3) & (in_scale_b_datatype == `DP_SC_E4M3);
+  assign scale_e6m2         = (in_scale_a_datatype == `DP_SC_E6M2) & (in_scale_b_datatype == `DP_SC_E6M2);
+  assign format_scale_legal = (scale_none & (((ALLOW_TH != 0) & in_is_th) |
+                                              ((ALLOW_INT8 != 0) & in_is_int8))) |
+                              (scale_e8m0 & (((ALLOW_Q != 0) & in_is_q) |
+                                              ((ALLOW_E != 0) & (in_a_datatype == `DP_DT_MXFP4)))) |
+                              (scale_e4m3 & (ALLOW_E != 0) & (in_a_datatype == `DP_DT_NVFP4)) |
+                              (scale_e6m2 & (ALLOW_E != 0) & (in_a_datatype == `DP_DT_HIF4));
+  assign tuple_legal        = format_scale_legal &
                               (in_a_datatype == in_b_datatype) &
-                              (in_c_datatype == ((ALLOW_INT8 != 0) & in_is_int8)) &
-                              (in_scale_a_datatype == scale_type(in_a_datatype)) &
-                              (in_scale_b_datatype == scale_type(in_a_datatype));
+                              (in_c_datatype == ((ALLOW_INT8 != 0) & in_is_int8));
   assign req_fire           = rst_n & in_a_valid & in_b_valid & in_c_valid & tuple_legal;
 
   assign out_a_ready = req_fire;
@@ -251,6 +259,7 @@ module dp_top #(
   wire [      N*ANCHOR_W-1:0] source_compare_exp;
   wire [               N-1:0] source_negative;
   wire [N*`DP_SPECIAL_W-1:0]  source_special;
+  wire [               N-1:0] source_finite_nonzero;
   wire [               N-1:0] s5_source_active;
   wire [               N-1:0] s6_source_active;
 
@@ -285,6 +294,7 @@ module dp_top #(
           .in_e2_b           (in_hif4_e2_b[group_index*2+:2]),
           .out_valid         (group_top_valid),
           .out_negative      (group_align_negative),
+          .out_finite_nonzero (source_finite_nonzero[group_index]),
           .out_magnitude     (group_align_magnitude),
           .out_anchor        (group_align_anchor),
           .out_compare_exp   (group_align_compare_exp),
@@ -435,6 +445,11 @@ module dp_top #(
         end
       end
 
+      if (group_index >= QE_LO) begin : g_extension_activity
+        assign source_finite_nonzero[group_index] = (|source_magnitude[group_index*GLOBAL_MAG_W+:GLOBAL_MAG_W]) &
+                                                   (~|group_align_special);
+      end
+
       assign source_negative[group_index]                             = group_align_negative;
       assign source_anchor[group_index*ANCHOR_W+:ANCHOR_W]            = group_align_anchor;
       assign source_compare_exp[group_index*ANCHOR_W+:ANCHOR_W]       = group_align_compare_exp;
@@ -450,6 +465,7 @@ module dp_top #(
   wire [       `DP_SPECIAL_W-1:0] c_special_d;
 
   wire                            r5_c_negative;
+  wire                            r5_c_finite_nonzero;
   wire [          `DP_FP32_M-1:0] r5_c_mag24;
   wire signed [     ANCHOR_W-1:0] r5_c_anchor;
   wire [       `DP_SPECIAL_W-1:0] r5_c_special;
@@ -474,8 +490,8 @@ module dp_top #(
   dp_lib_DFFRU #(.WIDTH(2))
   ff_s4_s5_ctrl (.clock(clock), .rst_n(rst_n), .in_d({r4_valid, r4_last}), .out_q({r5_valid, r5_last}));
   // FP32 C stores only 24 significant bits (dropping 8 constant-zero LSBs) and is gated off in INT8
-  dp_lib_DFFE #(.WIDTH(1 + `DP_FP32_M + ANCHOR_W + `DP_SPECIAL_W))
-  ff_s4_s5_c_fp_meta (.clock(clock), .in_en(r5_c_fp_en), .in_d({c_negative_d, c_magnitude_d[`DP_FP32_W-1-:`DP_FP32_M], c_anchor_d, c_special_d}), .out_q({r5_c_negative, r5_c_mag24, r5_c_anchor, r5_c_special}));
+  dp_lib_DFFE #(.WIDTH(2 + `DP_FP32_M + ANCHOR_W + `DP_SPECIAL_W))
+  ff_s4_s5_c_fp_meta (.clock(clock), .in_en(r5_c_fp_en), .in_d({c_negative_d, ((|c_magnitude_d) & (~|c_special_d)), c_magnitude_d[`DP_FP32_W-1-:`DP_FP32_M], c_anchor_d, c_special_d}), .out_q({r5_c_negative, r5_c_finite_nonzero, r5_c_mag24, r5_c_anchor, r5_c_special}));
 
   generate
     if (ALLOW_INT8 != 0) begin : g_c_int_s5
@@ -492,6 +508,7 @@ module dp_top #(
   assign source_anchor[TOTAL_GROUPS*ANCHOR_W+:ANCHOR_W]            = r5_c_anchor;
   assign source_compare_exp[TOTAL_GROUPS*ANCHOR_W+:ANCHOR_W]       = r5_c_anchor;
   assign source_special[TOTAL_GROUPS*`DP_SPECIAL_W+:`DP_SPECIAL_W] = r5_c_special;
+  assign source_finite_nonzero[TOTAL_GROUPS]                       = r5_c_finite_nonzero;
   assign s5_source_active[TOTAL_GROUPS]                            = 1'b1;
   assign s6_source_active[TOTAL_GROUPS]                            = 1'b1;
 
@@ -499,14 +516,12 @@ module dp_top #(
   wire [      N*GLOBAL_W-1:0] leaves_d;
   wire [           CIN_W-1:0] cin_sum_d;
   wire signed [ ANCHOR_W-1:0] common_d;
-  wire                        negative_zero_d;
   wire [   `DP_SPECIAL_W-1:0] special_d;
 
   wire [      N*GLOBAL_W-1:0] r6_leaves_raw;
   wire [      N*GLOBAL_W-1:0] r6_leaves;
   wire [           CIN_W-1:0] r6_cin_sum;
   wire signed [ ANCHOR_W-1:0] r6_common;
-  wire                        r6_negative_zero;
   wire [   `DP_SPECIAL_W-1:0] r6_special;
   wire                        r6_fp_en;
 
@@ -519,6 +534,7 @@ module dp_top #(
     .in_integer        (r5_is_int8),
     .in_enable         (r5_valid),
     .in_source_active  (s5_source_active),
+    .in_finite_nonzero (source_finite_nonzero),
     .in_magnitude      (source_magnitude),
     .in_anchor         (source_anchor),
     .in_compare_exp    (source_compare_exp),
@@ -528,7 +544,6 @@ module dp_top #(
     .out_leaves        (leaves_d),
     .out_cin_sum       (cin_sum_d),
     .out_anchor        (common_d),
-    .out_negative_zero (negative_zero_d),
     .out_special       (special_d)
   );
 
@@ -538,8 +553,8 @@ module dp_top #(
   ff_s5_s6_ctrl (.clock(clock), .rst_n(rst_n), .in_d({r5_valid, r5_last}), .out_q({r6_valid, r6_last}));
   dp_lib_DFFE #(.WIDTH(CIN_W))
   ff_s5_s6_cin_sum (.clock(clock), .in_en(rst_n & r5_valid), .in_d(cin_sum_d), .out_q(r6_cin_sum));
-  dp_lib_DFFE #(.WIDTH(ANCHOR_W + 1 + `DP_SPECIAL_W))
-  ff_s5_s6_fp_meta (.clock(clock), .in_en(r6_fp_en), .in_d({common_d, negative_zero_d, special_d}), .out_q({r6_common, r6_negative_zero, r6_special}));
+  dp_lib_DFFE #(.WIDTH(ANCHOR_W + `DP_SPECIAL_W))
+  ff_s5_s6_fp_meta (.clock(clock), .in_en(r6_fp_en), .in_d({common_d, special_d}), .out_q({r6_common, r6_special}));
 
   // Per-source S6 leaf registers: inactive extension groups are clock-gated off and read-side zeroed
   genvar src_index;
@@ -588,6 +603,15 @@ module dp_top #(
   wire [  `DP_SPECIAL_W-1:0] r7_special;
   wire                       r7_fp_en;
 
+  // A participating negative zero is the all-ones leaf before delayed +1 injection.
+  wire [N-1:0] negative_zero_leaves;
+  generate
+    for (src_index = 0; src_index < N; src_index = src_index + 1) begin : g_negative_zero
+      assign negative_zero_leaves[src_index] = ~s6_source_active[src_index] |
+                                               (&r6_leaves_raw[src_index*GLOBAL_W+:GLOBAL_W]);
+    end
+  endgenerate
+
   dp_final_csa_sum #(
     .N       (N),
     .W       (GLOBAL_W),
@@ -605,7 +629,7 @@ module dp_top #(
   dp_lib_DFFRU #(.WIDTH(2))
   ff_s6_s7_ctrl (.clock(clock), .rst_n(rst_n), .in_d({r6_valid, r6_last}), .out_q({r7_valid, r7_last}));
   dp_lib_DFFE #(.WIDTH(ANCHOR_W + 1 + `DP_SPECIAL_W))
-  ff_s6_s7_fp_meta (.clock(clock), .in_en(r7_fp_en), .in_d({r6_common, r6_negative_zero, r6_special}), .out_q({r7_common, r7_negative_zero, r7_special}));
+  ff_s6_s7_fp_meta (.clock(clock), .in_en(r7_fp_en), .in_d({r6_common, (&negative_zero_leaves), r6_special}), .out_q({r7_common, r7_negative_zero, r7_special}));
 
   generate
     if ((ALLOW_INT8 != 0) && (INT_GLOBAL_F > 0)) begin : g_split_sum_ff
@@ -620,27 +644,18 @@ module dp_top #(
   endgenerate
 
   // ==== Stage 8: Complete FP32 Normalizer / RNE Rounder / Special Packer & Optional INT32 Output ====
-  wire signed [   SUM_W-1:0] float_sum;
-  wire signed [ANCHOR_W-1:0] float_anchor;
-  wire                       float_neg_zero;
-  wire [  `DP_SPECIAL_W-1:0] float_special;
   wire [     `DP_FP32_W-1:0] fp32_result;
   wire [     `DP_FP32_W-1:0] result_s8_d;
-
-  assign float_sum      = (ALLOW_INT8 != 0) ? (r7_is_int8 ? {SUM_W{1'b0}}         : r7_sum)     : r7_sum;
-  assign float_anchor   = (ALLOW_INT8 != 0) ? (r7_is_int8 ? {ANCHOR_W{1'b0}}      : r7_common)  : r7_common;
-  assign float_neg_zero = (ALLOW_INT8 != 0) ? (~r7_is_int8 & r7_negative_zero)                  : r7_negative_zero;
-  assign float_special  = (ALLOW_INT8 != 0) ? (r7_is_int8 ? {`DP_SPECIAL_W{1'b0}} : r7_special) : r7_special;
 
   dp_fp32_round #(
     .SUM_W        (SUM_W),
     .ANCHOR_W     (ANCHOR_W),
     .GLOBAL_MAG_W (GLOBAL_MAG_W)
   ) u_fp32_output (
-    .in_sum           (float_sum),
-    .in_anchor        (float_anchor),
-    .in_negative_zero (float_neg_zero),
-    .in_special       (float_special),
+    .in_sum           (r7_sum),
+    .in_anchor        (r7_common),
+    .in_negative_zero (r7_negative_zero),
+    .in_special       (r7_special),
     .out_bits         (fp32_result)
   );
 

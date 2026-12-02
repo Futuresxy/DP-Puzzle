@@ -109,6 +109,8 @@ module dp_lane_align #(
       wire [`DP_E_PAIR_W-1:0]        b_ext;
       wire [`DP_E_PAIR_W-1:0]        a_inv;
       wire [`DP_E_PAIR_W-1:0]        b_inv;
+      wire [`DP_E_PAIR_W-1:0]        pair_csa_sum;
+      wire [`DP_E_PAIR_W-1:0]        pair_csa_carry;
       wire signed [`DP_E_PAIR_W-1:0] pair_sum;
       wire signed [LEAF_W-1:0]       pair_leaf;
 
@@ -118,7 +120,21 @@ module dp_lane_align #(
       assign b_ext     = select_pair ? {{(`DP_E_PAIR_W - E_PRODUCT_W){1'b0}}, e_mag_b} : {`DP_E_PAIR_W{1'b0}};
       assign a_inv     = neg_a ? ~a_ext : a_ext;
       assign b_inv     = neg_b ? ~b_ext : b_ext;
-      assign pair_sum  = a_inv + b_inv + {{(`DP_E_PAIR_W - 2){1'b0}}, (neg_a & neg_b), (neg_a ^ neg_b)};
+      dp_csa_3to2 #(.W(`DP_E_PAIR_W)) u_pair_compress (
+        .in_a      (a_inv),
+        .in_b      (b_inv),
+        .in_c      ({{(`DP_E_PAIR_W - 2){1'b0}}, (neg_a & neg_b), (neg_a ^ neg_b)}),
+        .out_sum   (pair_csa_sum),
+        .out_carry (pair_csa_carry)
+      );
+
+      dp_fast_add #(.W(`DP_E_PAIR_W)) u_pair_add (
+        .in_a     (pair_csa_sum),
+        .in_b     (pair_csa_carry),
+        .in_carry (1'b0),
+        .out_sum  (pair_sum)
+      );
+
       // for fp4 add 2 sign bits, for int8 add 16 sign bits, for others add 0 sign bits so fp4 has 2sign more bits.
       assign pair_leaf = {
         {`DP_E_GUARD{pair_sum[`DP_E_PAIR_W-1]}},
@@ -144,7 +160,12 @@ module dp_lane_align #(
           is_q ? 8'd0           : (is_bf16 ? prod_wide[7:0]  : prod_wide[13:6]),
           (is_tf32 | is_fp16)   ? prod_wide[5:0] : 6'd0
         } : {`DP_PRODUCT_W{1'b0}};
-        assign delta_9     = select_float ? (in_anchor - exp_wide) : {`DP_PRODUCT_EXP_W{1'b0}};
+        dp_fast_add #(.W(`DP_PRODUCT_EXP_W)) u_alignment_delta (
+          .in_a     (in_anchor),
+          .in_b     (~exp_wide),
+          .in_carry (1'b1),
+          .out_sum  (delta_9)
+        );
 
         dp_rtz_shift #(
           .W       (LOCAL_W),
@@ -170,7 +191,7 @@ module dp_lane_align #(
                             (pair_index == 1) ? in_e1[Q_EXP_SUM_W-1:0] :
                             (pair_index == 2) ? in_e2 :
                                                 in_e3;
-        assign delta_6    = select_float ? (in_anchor[Q_EXP_SUM_W-1:0] - exp_q) : {Q_EXP_SUM_W{1'b0}};
+        assign delta_6    = in_anchor[Q_EXP_SUM_W-1:0] - exp_q;
 
         dp_rtz_shift #(
           .W       (LOCAL_W),
