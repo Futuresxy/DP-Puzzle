@@ -1,0 +1,85 @@
+{
+  "model_dir": "/home/songxy/.cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218",
+  "seq_len": 128,
+  "k_slice": 256,
+  "total_samples": 1024,
+  "shuffled": true,
+  "seed": 20261202,
+  "gemms": {
+    "L1_down_proj": {
+      "X_shape": [
+        128,
+        12288
+      ],
+      "W_shape": [
+        4096,
+        12288
+      ],
+      "X_absmax": 11.75,
+      "X_std": 0.042005762457847595,
+      "W_absmax": 1.0625,
+      "W_std": 0.016829200088977814,
+      "n_samples": 205
+    },
+    "L1_gate_proj": {
+      "X_shape": [
+        128,
+        4096
+      ],
+      "W_shape": [
+        12288,
+        4096
+      ],
+      "X_absmax": 40.25,
+      "X_std": 0.7539085745811462,
+      "W_absmax": 0.396484375,
+      "W_std": 0.021278617903590202,
+      "n_samples": 205
+    },
+    "L5_q_proj": {
+      "X_shape": [
+        128,
+        4096
+      ],
+      "W_shape": [
+        4096,
+        4096
+      ],
+      "X_absmax": 1.765625,
+      "X_std": 0.06828955560922623,
+      "W_absmax": 0.51953125,
+      "W_std": 0.025485629215836525,
+      "n_samples": 205
+    },
+    "L5_o_proj": {
+      "X_shape": [
+        128,
+        4096
+      ],
+      "W_shape": [
+        4096,
+        4096
+      ],
+      "X_absmax": 0.88671875,
+      "X_std": 0.08162583410739899,
+      "W_absmax": 0.59375,
+      "W_std": 0.025642909109592438,
+      "n_samples": 205
+    },
+    "L5_down_proj": {
+      "X_shape": [
+        128,
+        12288
+      ],
+      "W_shape": [
+        4096,
+        12288
+      ],
+      "X_absmax": 11.5625,
+      "X_std": 0.09470296651124954,
+      "W_absmax": 0.85546875,
+      "W_std": 0.024614736437797546,
+      "n_samples": 204
+    }
+  }
+}

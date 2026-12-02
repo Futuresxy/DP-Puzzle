@@ -8,6 +8,7 @@ quantizers can slice [:, :K] cleanly for TF32(8), FP16/BF16(16),
 MXFP8/6/INT8/UINT8(32), and MXFP4/NVFP4/HiF4(64).
 """
 
+import argparse
 import json
 import math
 import os
@@ -115,16 +116,26 @@ def sample_gemm_slices(
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Extract real BF16 GEMM slices from Qwen3-8B.")
+    parser.add_argument("--k-slice", type=int, default=64, help="K length per extracted slice (default: 64)")
+    parser.add_argument("--total-samples", type=int, default=10000, help="Total samples across the 5 GEMMs")
+    parser.add_argument("--seed", type=int, default=20261201, help="Deterministic RNG seed")
+    parser.add_argument("--out-npz", type=Path, default=OUT_DIR / "qwen3_8b_bf16_pool.npz")
+    parser.add_argument("--out-meta", type=Path, default=OUT_DIR / "qwen3_8b_meta.json")
+    parser.add_argument("--shuffle", action="store_true", help="Deterministically shuffle samples across GEMMs")
+    args = parser.parse_args()
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    args.out_npz.parent.mkdir(parents=True, exist_ok=True)
     with open(MODEL_DIR / "config.json", "r") as f:
         cfg = json.load(f)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"[extract_qwen3] Running on {device}, model={MODEL_DIR}")
+    print(f"[extract_qwen3] Running on {device}, model={MODEL_DIR}, k_slice={args.k_slice}, total={args.total_samples}")
 
     # Deterministic realistic token sequence (128 tokens from Qwen3 vocab: prose/code/math IDs)
     # Using fixed valid token IDs in [100, 100000] seeded deterministically + BOS token
-    rng = np.random.default_rng(20261201)
+    rng = np.random.default_rng(args.seed)
     token_ids = np.concatenate([
         np.array([cfg.get("bos_token_id", 151643)], dtype=np.int64),
         rng.integers(200, 80000, size=127, dtype=np.int64),
@@ -215,13 +226,18 @@ def main():
 
     loader.close()
 
-    # Sample 2,000 slices of K=64 from each of the 5 representative GEMMs -> 10,000 real slices
+    # Sample slices of K=args.k_slice evenly from the 5 representative GEMMs
     all_A, all_B, all_C, all_tags = [], [], [], []
     gemm_names = ["L1_down_proj", "L1_gate_proj", "L5_q_proj", "L5_o_proj", "L5_down_proj"]
+    base_n = args.total_samples // len(gemm_names)
+    rem_n = args.total_samples % len(gemm_names)
     stats = {}
     for idx, name in enumerate(gemm_names):
         X, W = captured[name]
-        A_u16, B_u16, C_f32, tags = sample_gemm_slices(X, W, n_samples=2000, k_slice=64, rng=rng, tag_id=idx)
+        n_this = base_n + (1 if idx < rem_n else 0)
+        A_u16, B_u16, C_f32, tags = sample_gemm_slices(
+            X, W, n_samples=n_this, k_slice=args.k_slice, rng=rng, tag_id=idx
+        )
         all_A.append(A_u16)
         all_B.append(B_u16)
         all_C.append(C_f32)
@@ -233,7 +249,7 @@ def main():
             "X_std": float(X.float().std().item()),
             "W_absmax": float(W.abs().max().item()),
             "W_std": float(W.float().std().item()),
-            "n_samples": 2000,
+            "n_samples": n_this,
         }
         print(f"  [Captured {name}] X={tuple(X.shape)} absmax={stats[name]['X_absmax']:.3f}, W={tuple(W.shape)} absmax={stats[name]['W_absmax']:.3f}")
 
@@ -242,28 +258,36 @@ def main():
     C_pool = np.concatenate(all_C, axis=0)
     tag_pool = np.concatenate(all_tags, axis=0)
 
-    out_npz = OUT_DIR / "qwen3_8b_bf16_pool.npz"
+    if args.shuffle:
+        perm = rng.permutation(A_pool.shape[0])
+        A_pool = A_pool[perm]
+        B_pool = B_pool[perm]
+        C_pool = C_pool[perm]
+        tag_pool = tag_pool[perm]
+
     np.savez(
-        out_npz,
+        args.out_npz,
         A_bf16_u16=A_pool,
         B_bf16_u16=B_pool,
         C_fp32=C_pool,
         gemm_tag=tag_pool,
         gemm_names=np.array(gemm_names),
     )
-    with open(OUT_DIR / "qwen3_8b_meta.json", "w") as f:
+    with open(args.out_meta, "w") as f:
         json.dump(
             {
                 "model_dir": str(MODEL_DIR),
                 "seq_len": S,
-                "k_slice": 64,
+                "k_slice": args.k_slice,
                 "total_samples": int(A_pool.shape[0]),
+                "shuffled": bool(args.shuffle),
+                "seed": args.seed,
                 "gemms": stats,
             },
             f,
             indent=2,
         )
-    print(f"[extract_qwen3] Saved {A_pool.shape[0]} slices to {out_npz}")
+    print(f"[extract_qwen3] Saved {A_pool.shape[0]} slices (K={args.k_slice}) to {args.out_npz}")
 
 
 if __name__ == "__main__":

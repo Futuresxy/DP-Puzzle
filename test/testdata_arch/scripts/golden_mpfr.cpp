@@ -1,6 +1,7 @@
 // High-precision 256-bit MPFR mathematical Golden generator for all 12 DP formats.
 // Compile: g++ -O3 -std=c++20 golden_mpfr.cpp -lmpfr -lgmp -o golden_mpfr
 #include <mpfr.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -121,10 +122,12 @@ static void decode_hif4_elem(mpfr_t out, uint8_t nib, int e1, int e2) {
     }
 }
 
-static void run_float_format(const fs::path &data_root, const fs::path &golden_root, const std::string &fmt) {
-    fs::path in_dir = data_root / fmt;
-    fs::path out_dir = golden_root / fmt;
-
+static void run_float_format(
+    const fs::path &in_dir,
+    const fs::path &out_dir,
+    const std::string &fmt,
+    const std::string &label
+) {
     auto c_init = read_bin<float>(in_dir / "c_init.bin");
     size_t N = c_init.size();
 
@@ -132,34 +135,59 @@ static void run_float_format(const fs::path &data_root, const fs::path &golden_r
     std::vector<float> g_fp32(N);
     std::vector<double> g_abs_sum(N);
 
-    // Load format-specific buffers
+    // Load format-specific buffers & auto-detect native K from a_data.bin size
     std::vector<uint32_t> a32, b32;
-    std::vector<uint16_t> a16, b16, a_e1, b_e1;
-    std::vector<uint8_t> a8, b8, sa, sb, a_e2, b_e2;
+    std::vector<uint16_t> a16, b16;
+    std::vector<uint8_t> a8, b8, sa, sb, a_e1, b_e1, a_e2, b_e2;
 
     int K = 0, block_size = 0;
+    size_t bytes_per_vec = 0, e1_bytes = 0, e2_bytes = 0;
+
     if (fmt == "tf32") {
-        K = 8; a32 = read_bin<uint32_t>(in_dir / "a_data.bin"); b32 = read_bin<uint32_t>(in_dir / "b_data.bin");
+        a32 = read_bin<uint32_t>(in_dir / "a_data.bin");
+        b32 = read_bin<uint32_t>(in_dir / "b_data.bin");
+        K = static_cast<int>(a32.size() / N);
     } else if (fmt == "fp16" || fmt == "bf16") {
-        K = 16; a16 = read_bin<uint16_t>(in_dir / "a_data.bin"); b16 = read_bin<uint16_t>(in_dir / "b_data.bin");
+        a16 = read_bin<uint16_t>(in_dir / "a_data.bin");
+        b16 = read_bin<uint16_t>(in_dir / "b_data.bin");
+        K = static_cast<int>(a16.size() / N);
     } else if (fmt == "mxfp8_e4m3" || fmt == "mxfp8_e5m2" || fmt == "mxfp6_e3m2" || fmt == "mxfp6_e2m3") {
-        K = 32; block_size = 32;
-        a8 = read_bin<uint8_t>(in_dir / "a_data.bin"); b8 = read_bin<uint8_t>(in_dir / "b_data.bin");
-        sa = read_bin<uint8_t>(in_dir / "a_scale.bin"); sb = read_bin<uint8_t>(in_dir / "b_scale.bin");
+        block_size = 32;
+        a8 = read_bin<uint8_t>(in_dir / "a_data.bin");
+        b8 = read_bin<uint8_t>(in_dir / "b_data.bin");
+        sa = read_bin<uint8_t>(in_dir / "a_scale.bin");
+        sb = read_bin<uint8_t>(in_dir / "b_scale.bin");
+        K = static_cast<int>(a8.size() / N);
     } else if (fmt == "mxfp4_e2m1") {
-        K = 64; block_size = 32;
-        a8 = read_bin<uint8_t>(in_dir / "a_data.bin"); b8 = read_bin<uint8_t>(in_dir / "b_data.bin");
-        sa = read_bin<uint8_t>(in_dir / "a_scale.bin"); sb = read_bin<uint8_t>(in_dir / "b_scale.bin");
+        block_size = 32;
+        a8 = read_bin<uint8_t>(in_dir / "a_data.bin");
+        b8 = read_bin<uint8_t>(in_dir / "b_data.bin");
+        sa = read_bin<uint8_t>(in_dir / "a_scale.bin");
+        sb = read_bin<uint8_t>(in_dir / "b_scale.bin");
+        bytes_per_vec = a8.size() / N;
+        K = static_cast<int>(bytes_per_vec * 2);
     } else if (fmt == "nvfp4_e2m1") {
-        K = 64; block_size = 16;
-        a8 = read_bin<uint8_t>(in_dir / "a_data.bin"); b8 = read_bin<uint8_t>(in_dir / "b_data.bin");
-        sa = read_bin<uint8_t>(in_dir / "a_scale.bin"); sb = read_bin<uint8_t>(in_dir / "b_scale.bin");
+        block_size = 16;
+        a8 = read_bin<uint8_t>(in_dir / "a_data.bin");
+        b8 = read_bin<uint8_t>(in_dir / "b_data.bin");
+        sa = read_bin<uint8_t>(in_dir / "a_scale.bin");
+        sb = read_bin<uint8_t>(in_dir / "b_scale.bin");
+        bytes_per_vec = a8.size() / N;
+        K = static_cast<int>(bytes_per_vec * 2);
     } else if (fmt == "hif4") {
-        K = 64; block_size = 64;
-        a8 = read_bin<uint8_t>(in_dir / "a_data.bin"); b8 = read_bin<uint8_t>(in_dir / "b_data.bin");
-        sa = read_bin<uint8_t>(in_dir / "a_scale.bin"); sb = read_bin<uint8_t>(in_dir / "b_scale.bin");
-        a_e1 = read_bin<uint16_t>(in_dir / "a_e1.bin"); b_e1 = read_bin<uint16_t>(in_dir / "b_e1.bin");
-        a_e2 = read_bin<uint8_t>(in_dir / "a_e2.bin"); b_e2 = read_bin<uint8_t>(in_dir / "b_e2.bin");
+        block_size = 64;
+        a8 = read_bin<uint8_t>(in_dir / "a_data.bin");
+        b8 = read_bin<uint8_t>(in_dir / "b_data.bin");
+        sa = read_bin<uint8_t>(in_dir / "a_scale.bin");
+        sb = read_bin<uint8_t>(in_dir / "b_scale.bin");
+        a_e1 = read_bin<uint8_t>(in_dir / "a_e1.bin");
+        b_e1 = read_bin<uint8_t>(in_dir / "b_e1.bin");
+        a_e2 = read_bin<uint8_t>(in_dir / "a_e2.bin");
+        b_e2 = read_bin<uint8_t>(in_dir / "b_e2.bin");
+        bytes_per_vec = a8.size() / N;
+        K = static_cast<int>(bytes_per_vec * 2);
+        e1_bytes = a_e1.size() / N;
+        e2_bytes = a_e2.size() / N;
     } else {
         std::cerr << "Unknown float format: " << fmt << "\n";
         std::exit(1);
@@ -168,11 +196,12 @@ static void run_float_format(const fs::path &data_root, const fs::path &golden_r
     mpfr_t acc, abs_acc, va, vb, prod, tmp_s, cv;
     mpfr_inits2(PREC, acc, abs_acc, va, vb, prod, tmp_s, cv, (mpfr_ptr)0);
 
-    int nb = (block_size > 0) ? (K / block_size) : 0;
+    int nb = (block_size > 0) ? ((K + block_size - 1) / block_size) : 0;
 
     for (size_t i = 0; i < N; ++i) {
         mpfr_set_zero(acc, 1);
         mpfr_set_zero(abs_acc, 1);
+        bool all_neg_zero = true;
 
         for (int k = 0; k < K; ++k) {
             if (fmt == "tf32") {
@@ -192,28 +221,32 @@ static void run_float_format(const fs::path &data_root, const fs::path &golden_r
                 mpfr_set_flt(va, fa, MPFR_RNDN);
                 mpfr_set_flt(vb, fb, MPFR_RNDN);
             } else if (fmt == "mxfp8_e4m3") {
+                int blk = k / 32;
                 decode_small_fp(va, a8[i * K + k], 4, 3, false, true);
                 decode_small_fp(vb, b8[i * K + k], 4, 3, false, true);
-                decode_ue8m0(tmp_s, sa[i]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
-                decode_ue8m0(tmp_s, sb[i]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
+                decode_ue8m0(tmp_s, sa[i * nb + blk]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
+                decode_ue8m0(tmp_s, sb[i * nb + blk]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
             } else if (fmt == "mxfp8_e5m2") {
+                int blk = k / 32;
                 decode_small_fp(va, a8[i * K + k], 5, 2, true, true);
                 decode_small_fp(vb, b8[i * K + k], 5, 2, true, true);
-                decode_ue8m0(tmp_s, sa[i]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
-                decode_ue8m0(tmp_s, sb[i]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
+                decode_ue8m0(tmp_s, sa[i * nb + blk]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
+                decode_ue8m0(tmp_s, sb[i * nb + blk]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
             } else if (fmt == "mxfp6_e3m2") {
+                int blk = k / 32;
                 decode_small_fp(va, (a8[i * K + k] >> 2) & 0x3F, 3, 2, false, false);
                 decode_small_fp(vb, (b8[i * K + k] >> 2) & 0x3F, 3, 2, false, false);
-                decode_ue8m0(tmp_s, sa[i]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
-                decode_ue8m0(tmp_s, sb[i]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
+                decode_ue8m0(tmp_s, sa[i * nb + blk]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
+                decode_ue8m0(tmp_s, sb[i * nb + blk]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
             } else if (fmt == "mxfp6_e2m3") {
+                int blk = k / 32;
                 decode_small_fp(va, (a8[i * K + k] >> 2) & 0x3F, 2, 3, false, false);
                 decode_small_fp(vb, (b8[i * K + k] >> 2) & 0x3F, 2, 3, false, false);
-                decode_ue8m0(tmp_s, sa[i]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
-                decode_ue8m0(tmp_s, sb[i]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
+                decode_ue8m0(tmp_s, sa[i * nb + blk]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
+                decode_ue8m0(tmp_s, sb[i * nb + blk]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
             } else if (fmt == "mxfp4_e2m1") {
-                uint8_t byte_a = a8[i * 32 + (k >> 1)];
-                uint8_t byte_b = b8[i * 32 + (k >> 1)];
+                uint8_t byte_a = a8[i * bytes_per_vec + (k >> 1)];
+                uint8_t byte_b = b8[i * bytes_per_vec + (k >> 1)];
                 uint8_t na = (k & 1) ? (byte_a >> 4) : (byte_a & 0xF);
                 uint8_t nb_c = (k & 1) ? (byte_b >> 4) : (byte_b & 0xF);
                 int blk = k / 32;
@@ -222,8 +255,8 @@ static void run_float_format(const fs::path &data_root, const fs::path &golden_r
                 decode_ue8m0(tmp_s, sa[i * nb + blk]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
                 decode_ue8m0(tmp_s, sb[i * nb + blk]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
             } else if (fmt == "nvfp4_e2m1") {
-                uint8_t byte_a = a8[i * 32 + (k >> 1)];
-                uint8_t byte_b = b8[i * 32 + (k >> 1)];
+                uint8_t byte_a = a8[i * bytes_per_vec + (k >> 1)];
+                uint8_t byte_b = b8[i * bytes_per_vec + (k >> 1)];
                 uint8_t na = (k & 1) ? (byte_a >> 4) : (byte_a & 0xF);
                 uint8_t nb_c = (k & 1) ? (byte_b >> 4) : (byte_b & 0xF);
                 int blk = k / 16;
@@ -232,20 +265,26 @@ static void run_float_format(const fs::path &data_root, const fs::path &golden_r
                 decode_ue4m3(tmp_s, sa[i * nb + blk]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
                 decode_ue4m3(tmp_s, sb[i * nb + blk]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
             } else if (fmt == "hif4") {
-                uint8_t byte_a = a8[i * 32 + (k >> 1)];
-                uint8_t byte_b = b8[i * 32 + (k >> 1)];
+                uint8_t byte_a = a8[i * bytes_per_vec + (k >> 1)];
+                uint8_t byte_b = b8[i * bytes_per_vec + (k >> 1)];
                 uint8_t na = (k & 1) ? (byte_a >> 4) : (byte_a & 0xF);
                 uint8_t nb_c = (k & 1) ? (byte_b >> 4) : (byte_b & 0xF);
-                int e1a = (a_e1[i] >> (k >> 2)) & 1;
-                int e1b = (b_e1[i] >> (k >> 2)) & 1;
-                int e2a = (a_e2[i] >> (k >> 3)) & 1;
-                int e2b = (b_e2[i] >> (k >> 3)) & 1;
+                int j1 = k >> 2;
+                int j2 = k >> 3;
+                int e1a = (a_e1[i * e1_bytes + (j1 >> 3)] >> (j1 & 7)) & 1;
+                int e1b = (b_e1[i * e1_bytes + (j1 >> 3)] >> (j1 & 7)) & 1;
+                int e2a = (a_e2[i * e2_bytes + (j2 >> 3)] >> (j2 & 7)) & 1;
+                int e2b = (b_e2[i * e2_bytes + (j2 >> 3)] >> (j2 & 7)) & 1;
+                int blk = k / 64;
                 decode_hif4_elem(va, na, e1a, e2a);
                 decode_hif4_elem(vb, nb_c, e1b, e2b);
-                decode_hif4_e6m2(tmp_s, sa[i]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
-                decode_hif4_e6m2(tmp_s, sb[i]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
+                decode_hif4_e6m2(tmp_s, sa[i * nb + blk]); mpfr_mul(va, va, tmp_s, MPFR_RNDN);
+                decode_hif4_e6m2(tmp_s, sb[i * nb + blk]); mpfr_mul(vb, vb, tmp_s, MPFR_RNDN);
             }
             mpfr_mul(prod, va, vb, MPFR_RNDN);
+            if (!(mpfr_zero_p(prod) && mpfr_signbit(prod) != 0)) {
+                all_neg_zero = false;
+            }
             mpfr_add(acc, acc, prod, MPFR_RNDN);
             mpfr_abs(prod, prod, MPFR_RNDN);
             mpfr_add(abs_acc, abs_acc, prod, MPFR_RNDN);
@@ -253,7 +292,13 @@ static void run_float_format(const fs::path &data_root, const fs::path &golden_r
 
         // Add C_init
         mpfr_set_flt(cv, c_init[i], MPFR_RNDN);
+        if (!(mpfr_zero_p(cv) && mpfr_signbit(cv) != 0)) {
+            all_neg_zero = false;
+        }
         mpfr_add(acc, acc, cv, MPFR_RNDN);
+        if (mpfr_zero_p(acc) && all_neg_zero) {
+            mpfr_set_zero(acc, -1);
+        }
         mpfr_abs(cv, cv, MPFR_RNDN);
         mpfr_add(abs_acc, abs_acc, cv, MPFR_RNDN);
 
@@ -273,20 +318,24 @@ static void run_float_format(const fs::path &data_root, const fs::path &golden_r
         if (std::isnan(v)) ++n_nan;
         else if (std::isinf(v)) ++n_inf;
     }
-    std::printf("  [%-11s] N=%6zu | NaN=%4zu | Inf=%4zu -> saved\n", fmt.c_str(), N, n_nan, n_inf);
+    std::printf("  [%-16s] K=%3d N=%6zu | NaN=%4zu | Inf=%4zu -> saved\n", label.c_str(), K, N, n_nan, n_inf);
 }
 
-static void run_int_format(const fs::path &data_root, const fs::path &golden_root, const std::string &fmt) {
-    fs::path in_dir = data_root / fmt;
-    fs::path out_dir = golden_root / fmt;
+static void run_int_format(
+    const fs::path &in_dir,
+    const fs::path &out_dir,
+    const std::string &fmt,
+    const std::string &label
+) {
     auto c_init = read_bin<int32_t>(in_dir / "c_init.bin");
     size_t N = c_init.size();
-    const int K = 32;
     std::vector<int32_t> out(N);
+    int K = 0;
 
     if (fmt == "int8") {
         auto a = read_bin<int8_t>(in_dir / "a_data.bin");
         auto b = read_bin<int8_t>(in_dir / "b_data.bin");
+        K = static_cast<int>(a.size() / N);
         for (size_t i = 0; i < N; ++i) {
             int64_t acc = c_init[i];
             for (int k = 0; k < K; ++k) acc += static_cast<int64_t>(a[i * K + k]) * static_cast<int64_t>(b[i * K + k]);
@@ -295,6 +344,7 @@ static void run_int_format(const fs::path &data_root, const fs::path &golden_roo
     } else {
         auto a = read_bin<uint8_t>(in_dir / "a_data.bin");
         auto b = read_bin<uint8_t>(in_dir / "b_data.bin");
+        K = static_cast<int>(a.size() / N);
         for (size_t i = 0; i < N; ++i) {
             int64_t acc = c_init[i];
             for (int k = 0; k < K; ++k) acc += static_cast<int64_t>(a[i * K + k]) * static_cast<int64_t>(b[i * K + k]);
@@ -302,24 +352,75 @@ static void run_int_format(const fs::path &data_root, const fs::path &golden_roo
         }
     }
     write_bin(out_dir / "golden_int32.bin", out);
-    std::printf("  [%-11s] N=%6zu | exact int32 -> saved\n", fmt.c_str(), N);
+    std::printf("  [%-16s] K=%3d N=%6zu | exact int32 -> saved\n", label.c_str(), K, N);
 }
 
-int main() {
+static std::string strip_k_suffix(const std::string &name) {
+    size_t pos = name.rfind("_K");
+    if (pos != std::string::npos && pos + 2 < name.size()) {
+        bool all_digits = true;
+        for (size_t i = pos + 2; i < name.size(); ++i) {
+            if (name[i] < '0' || name[i] > '9') { all_digits = false; break; }
+        }
+        if (all_digits) return name.substr(0, pos);
+    }
+    return name;
+}
+
+int main(int argc, char **argv) {
     fs::path base = "/home/songxy/workspace/DP-Puzzel/test/testdata_arch";
     fs::path data_root = base / "data/dataset_v1";
     fs::path golden_root = base / "golden/dataset_v1";
 
-    std::vector<std::string> float_fmts = {
-        "tf32", "fp16", "bf16",
-        "mxfp8_e4m3", "mxfp8_e5m2",
-        "mxfp6_e3m2", "mxfp6_e2m3",
-        "mxfp4_e2m1", "nvfp4_e2m1", "hif4"
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "--data-root" && i + 1 < argc) {
+            data_root = argv[++i];
+        } else if (a == "--golden-root" && i + 1 < argc) {
+            golden_root = argv[++i];
+        } else {
+            std::cerr << "Usage: golden_mpfr [--data-root <dir>] [--golden-root <dir>]\n";
+            return 2;
+        }
+    }
+
+    // Discover either 1-level (<data_root>/<fmt>/) or 2-level (<data_root>/<fmt>/K<K>/) datasets
+    struct DatasetJob {
+        fs::path in_dir;
+        fs::path rel_path;
+        std::string fmt;
+        std::string label;
     };
-    std::printf("[golden_mpfr] Computing 256-bit MPFR exact golden references...\n");
-    for (const auto &f : float_fmts) run_float_format(data_root, golden_root, f);
-    run_int_format(data_root, golden_root, "int8");
-    run_int_format(data_root, golden_root, "uint8");
-    std::printf("[golden_mpfr] All 12 formats done!\n");
+    std::vector<DatasetJob> jobs;
+    for (const auto &entry : fs::directory_iterator(data_root)) {
+        if (!entry.is_directory()) continue;
+        if (fs::exists(entry.path() / "c_init.bin")) {
+            std::string name = entry.path().filename().string();
+            jobs.push_back({entry.path(), fs::path(name), strip_k_suffix(name), name});
+        } else {
+            std::string fmt_name = entry.path().filename().string();
+            for (const auto &sub : fs::directory_iterator(entry.path())) {
+                if (sub.is_directory() && fs::exists(sub.path() / "c_init.bin")) {
+                    std::string k_dir = sub.path().filename().string();
+                    fs::path rel = fs::path(fmt_name) / k_dir;
+                    jobs.push_back({sub.path(), rel, fmt_name, rel.string()});
+                }
+            }
+        }
+    }
+    std::sort(jobs.begin(), jobs.end(), [](const DatasetJob &a, const DatasetJob &b) {
+        return a.label < b.label;
+    });
+
+    std::printf("[golden_mpfr] Computing 256-bit MPFR exact golden references (%zu datasets)...\n", jobs.size());
+    for (const auto &job : jobs) {
+        fs::path out_dir = golden_root / job.rel_path;
+        if (job.fmt == "int8" || job.fmt == "uint8") {
+            run_int_format(job.in_dir, out_dir, job.fmt, job.label);
+        } else {
+            run_float_format(job.in_dir, out_dir, job.fmt, job.label);
+        }
+    }
+    std::printf("[golden_mpfr] All %zu datasets done!\n", jobs.size());
     return 0;
 }

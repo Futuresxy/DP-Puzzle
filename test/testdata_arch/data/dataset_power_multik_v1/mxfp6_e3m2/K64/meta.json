@@ -1,0 +1,35 @@
+{
+  "format": "mxfp6_e3m2",
+  "k": 64,
+  "subdir": "mxfp6_e3m2/K64",
+  "groups": 8,
+  "n_cases": 2048,
+  "power_cases": 1024,
+  "stress_cases": 1024,
+  "payload_bytes": 64,
+  "scale_bytes": 2,
+  "e1_bytes": 0,
+  "e2_bytes": 0,
+  "storage": "u8_high6",
+  "block_size": 32,
+  "scale_fmt": "ue8m0",
+  "out_dtype": "fp32",
+  "files": [
+    "a_data.bin",
+    "b_data.bin",
+    "c_init.bin",
+    "category_id.bin",
+    "a_scale.bin",
+    "b_scale.bin"
+  ],
+  "category_counts": {
+    "zeros": 64,
+    "infinities": 64,
+    "nans": 64,
+    "normals": 512,
+    "subnormals": 64,
+    "real_qwen3_8b": 1024,
+    "cancel": 128,
+    "wide_scale": 128
+  }
+}

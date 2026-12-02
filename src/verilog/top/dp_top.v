@@ -92,7 +92,6 @@ module dp_top #(
   localparam integer N              = TOTAL_GROUPS + 1;
   localparam integer SUM_W          = GLOBAL_W + $clog2(N);
   localparam integer ANCHOR_W       = anchor_width(GLOBAL_MAG_W);
-  localparam integer Z_W            = $clog2(GLOBAL_MAG_W + 1);
   localparam integer CIN_W          = $clog2(N + 1);
   localparam integer INT_GROUP_F    = GROUP_W - 1 - `DP_INT_PRODUCT_W - $clog2(`DP_Q_LANES);
   localparam integer INT_GLOBAL_F   = (GLOBAL_MAG_W >= `DP_FP32_W) ? (GLOBAL_MAG_W - `DP_FP32_W) : 0;
@@ -512,12 +511,10 @@ module dp_top #(
   wire                        r6_fp_en;
 
   dp_global_align #(
-    .PRECOMPUTED_EXPONENT (1),
-    .DELAYED_NEGATE       (1),
-    .N                    (N),
-    .MAG_W                (GLOBAL_MAG_W),
-    .ANCHOR_W             (ANCHOR_W),
-    .INT_GLOBAL_F         (INT_GLOBAL_F)
+    .N            (N),
+    .MAG_W        (GLOBAL_MAG_W),
+    .ANCHOR_W     (ANCHOR_W),
+    .INT_GLOBAL_F (INT_GLOBAL_F)
   ) u_global_alignment (
     .in_integer        (r5_is_int8),
     .in_enable         (r5_valid),
@@ -525,7 +522,6 @@ module dp_top #(
     .in_magnitude      (source_magnitude),
     .in_anchor         (source_anchor),
     .in_compare_exp    (source_compare_exp),
-    .in_z              ({(N * Z_W){1'b0}}),
     .in_negative       (source_negative),
     .in_special        (source_special),
     .in_c_int          (r5_c_int),

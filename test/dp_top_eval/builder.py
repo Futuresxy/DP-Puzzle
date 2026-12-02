@@ -13,9 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SIM_SRC_DIR = Path(__file__).resolve().parent / "sim"
 BUILD_CACHE_ROOT = ROOT / "test/runs/dp_top_eval/_build"
 
-# Reuse existing snapshot utility (single source of truth under hw/rtl/<export-id>/)
-sys.path.insert(0, str(ROOT / "test"))
-from adapters.rtl import snapshot  # noqa: E402
+from .snapshot import snapshot
 
 
 @dataclass(frozen=True)
@@ -32,6 +30,12 @@ class BuildArtifact:
     lint_log: Path
     compile_log: Path
     rebuilt: bool
+    num_base_groups: int = 4
+    num_qe_groups: int = 0
+    num_q_groups: int = 0
+    num_e_groups: int = 0
+    enable_int8: int = 1
+    profile_name: str = "t8h16q32e64"
 
 
 def find_verilator(explicit: Optional[str] = None) -> str:
@@ -93,17 +97,24 @@ def _run_logged(cmd, log_path: Path) -> str:
 def build_dp_top_harness(
     *,
     k_fp16: int = 16,
-    local_w: int = 28,
-    global_w: int = 40,
+    local_w: int = 27,
+    global_w: int = 37,
+    num_base_groups: int = 4,
+    num_qe_groups: int = 0,
+    num_q_groups: int = 0,
+    num_e_groups: int = 0,
+    enable_int8: Optional[int] = None,
+    profile_name: str = "t8h16q32e64",
     verilator_bin: Optional[str] = None,
     jobs: int = 4,
     rebuild: bool = False,
 ) -> BuildArtifact:
-    """Freeze dp_top RTL snapshot and build (or reuse cached) Verilator C++ harness."""
-    if k_fp16 != 16:
-        raise ValueError(
-            f"dp_top_eval currently targets baseline dp_top K_FP16=16 (got k_fp16={k_fp16})."
-        )
+    """Freeze unified dp_top RTL snapshot and build (or reuse cached) Verilator C++ harness."""
+    total_groups = num_base_groups + num_qe_groups + num_q_groups + num_e_groups
+    hif4_groups = num_base_groups + num_qe_groups + num_e_groups
+    eff_enable_int8 = (1 if num_base_groups > 0 else 0) if enable_int8 is None else int(enable_int8)
+    if total_groups < 1 or total_groups > 16:
+        raise ValueError(f"TOTAL_GROUPS must be in 1..16 (got {total_groups})")
 
     vbin = find_verilator(verilator_bin)
     vver = get_verilator_version(vbin)
@@ -113,7 +124,8 @@ def build_dp_top_harness(
     export_id = export_dir.name
     harness_fp = _harness_fingerprint()
 
-    build_dir = BUILD_CACHE_ROOT / f"{export_id}_k{k_fp16}_l{local_w}_g{global_w}_{harness_fp}"
+    ratio_tag = f"b{num_base_groups}_qe{num_qe_groups}_q{num_q_groups}_e{num_e_groups}_i{eff_enable_int8}"
+    build_dir = BUILD_CACHE_ROOT / f"{export_id}_{ratio_tag}_l{local_w}_g{global_w}_{harness_fp}"
     obj_dir = build_dir / "obj_dir"
     exe_path = obj_dir / "Vdp_top_eval"
     lint_log = build_dir / "lint.log"
@@ -126,6 +138,7 @@ def build_dp_top_harness(
             meta.get("export_id") == export_id
             and meta.get("harness_fingerprint") == harness_fp
             and meta.get("verilator_version") == vver
+            and meta.get("ratio_tag") == ratio_tag
         ):
             return BuildArtifact(
                 exe_path=exe_path,
@@ -140,12 +153,22 @@ def build_dp_top_harness(
                 lint_log=lint_log,
                 compile_log=compile_log,
                 rebuilt=False,
+                num_base_groups=num_base_groups,
+                num_qe_groups=num_qe_groups,
+                num_q_groups=num_q_groups,
+                num_e_groups=num_e_groups,
+                enable_int8=eff_enable_int8,
+                profile_name=profile_name,
             )
 
     build_dir.mkdir(parents=True, exist_ok=True)
     lint_flags = ["-Wall", "-Wno-UNUSEDSIGNAL", "-Wno-UNUSEDPARAM", "-Wno-VARHIDDEN"]
     param_flags = [
-        f"-GK_FP16={k_fp16}",
+        f"-GNUM_BASE_GROUPS={num_base_groups}",
+        f"-GNUM_QE_GROUPS={num_qe_groups}",
+        f"-GNUM_Q_GROUPS={num_q_groups}",
+        f"-GNUM_E_GROUPS={num_e_groups}",
+        f"-GENABLE_INT8={eff_enable_int8}",
         f"-GLOCAL_W={local_w}",
         f"-GGLOBAL_W={global_w}",
     ]
@@ -165,7 +188,10 @@ def build_dp_top_harness(
     )
 
     # 2. Build native Verilator C++ executable (Vdp_top + dp_top_eval_main.cpp)
-    cflags = f"-O3 -std=c++20 -I{SIM_SRC_DIR}"
+    cflags = (
+        f"-O3 -std=c++20 -I{SIM_SRC_DIR} "
+        f"-DDP_TOTAL_GROUPS={total_groups} -DDP_HIF4_GROUPS={hif4_groups}"
+    )
     _run_logged(
         [
             vbin,
@@ -196,7 +222,13 @@ def build_dp_top_harness(
                 "harness_fingerprint": harness_fp,
                 "verilator_bin": vbin,
                 "verilator_version": vver,
-                "k_fp16": k_fp16,
+                "ratio_tag": ratio_tag,
+                "profile_name": profile_name,
+                "num_base_groups": num_base_groups,
+                "num_qe_groups": num_qe_groups,
+                "num_q_groups": num_q_groups,
+                "num_e_groups": num_e_groups,
+                "enable_int8": eff_enable_int8,
                 "local_w": local_w,
                 "global_w": global_w,
             },
@@ -218,4 +250,10 @@ def build_dp_top_harness(
         lint_log=lint_log,
         compile_log=compile_log,
         rebuilt=True,
+        num_base_groups=num_base_groups,
+        num_qe_groups=num_qe_groups,
+        num_q_groups=num_q_groups,
+        num_e_groups=num_e_groups,
+        enable_int8=eff_enable_int8,
+        profile_name=profile_name,
     )

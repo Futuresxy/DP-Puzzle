@@ -1,0 +1,35 @@
+{
+  "format": "nvfp4_e2m1",
+  "k": 192,
+  "subdir": "nvfp4_e2m1/K192",
+  "groups": 12,
+  "n_cases": 2048,
+  "power_cases": 1024,
+  "stress_cases": 1024,
+  "payload_bytes": 96,
+  "scale_bytes": 12,
+  "e1_bytes": 0,
+  "e2_bytes": 0,
+  "storage": "u4x2",
+  "block_size": 16,
+  "scale_fmt": "ue4m3",
+  "out_dtype": "fp32",
+  "files": [
+    "a_data.bin",
+    "b_data.bin",
+    "c_init.bin",
+    "category_id.bin",
+    "a_scale.bin",
+    "b_scale.bin"
+  ],
+  "category_counts": {
+    "zeros": 64,
+    "infinities": 64,
+    "nans": 64,
+    "normals": 512,
+    "subnormals": 64,
+    "real_qwen3_8b": 1024,
+    "cancel": 128,
+    "wide_scale": 128
+  }
+}

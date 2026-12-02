@@ -4,21 +4,18 @@
 // Supports heterogeneous mixed-ratio DPs via explicit per-source participation mask in_source_active:
 // inactive extension groups are masked out of E_max, special flags, negative-zero reduction, leaves,
 // and delayed +1 carries.
-// When PRECOMPUTED_EXPONENT=1, C (source N-1) uses a one-way 24-bit right shifter.
-// When DELAYED_NEGATE=1, negative sources emit 1-level XOR ones' complement + out_cin_sum for S7 CSA.
+// All sources supply S5-precomputed compare_exp; C (source N-1) uses a one-way 24-bit right shifter.
+// Negative sources emit 1-level XOR ones' complement leaves + out_cin_sum absorbed in S7 CSA.
 // Precision          | Mag S | Leaf S | I  | F
 // ------------------ | ----- | ------ | -- | --------
 // All floating modes | 0     | 1      | 1  | MAG_W-1
 // INT8 + INT32       | 0     | 1      | 32 | MAG_W-32
 module dp_global_align #(
-  parameter integer PRECOMPUTED_EXPONENT = 0, // 1 uses S5 registered compare_exp and one-way C shift
-  parameter integer DELAYED_NEGATE       = 0, // 1 emits ones' complement leaves + out_cin_sum for S7 CSA
-  parameter integer N                    = 5,
-  parameter integer MAG_W                = 36,
-  parameter integer ANCHOR_W             = 10,
-  parameter integer Z_W                  = $clog2(MAG_W + 1),
-  parameter integer INT_GLOBAL_F         = (MAG_W >= `DP_FP32_W) ? (MAG_W - `DP_FP32_W) : 0,
-  parameter integer CIN_W                = $clog2(N + 1)
+  parameter integer N            = 5,
+  parameter integer MAG_W        = 36,
+  parameter integer ANCHOR_W     = 10,
+  parameter integer INT_GLOBAL_F = (MAG_W >= `DP_FP32_W) ? (MAG_W - `DP_FP32_W) : 0,
+  parameter integer CIN_W        = $clog2(N + 1)
 ) (
   input  wire                        in_integer,
   input  wire                        in_enable,
@@ -26,7 +23,6 @@ module dp_global_align #(
   input  wire [         N*MAG_W-1:0] in_magnitude,
   input  wire [      N*ANCHOR_W-1:0] in_anchor,
   input  wire [      N*ANCHOR_W-1:0] in_compare_exp,
-  input  wire [           N*Z_W-1:0] in_z,
   input  wire [               N-1:0] in_negative,
   input  wire [N*`DP_SPECIAL_W-1:0]  in_special,
   input  wire [     `DP_FP32_W-1:0]  in_c_int,
@@ -67,27 +63,25 @@ module dp_global_align #(
   assign out_special                  = special_comb;
 
   // 2. Select common E_max across all participating finite non-zero floating-point sources
-  wire [N*ANCHOR_W-1:0] compare_exponents;
-  wire [         N-1:0] source_active;
-  wire [         N-1:0] negative_zero;
-  wire [         N-1:0] negate_cin;
-  wire                  any_active;
+  wire [N-1:0] source_active;
+  wire [N-1:0] negative_zero;
+  wire [N-1:0] negate_cin;
+  wire         any_active;
 
   dp_max_tree #(
     .N (N),
     .W (ANCHOR_W)
   ) u_global_anchor_max (
-    .in_values  (compare_exponents),
+    .in_values  (in_compare_exp),
     .in_active  (source_active),
     .out_max    (out_anchor),
     .out_active (any_active)
   );
 
-  // 3. Per-source shift delta, alignment shifter, and sign restoration
+  // 3. Per-source shift delta, alignment shifter, and delayed ones'-complement sign restoration
   generate
     for (source_index = 0; source_index < N; source_index = source_index + 1) begin : g_source
       wire signed [ANCHOR_W-1:0] raw_anchor;
-      wire [            Z_W-1:0] leading;
       wire [          MAG_W-1:0] magnitude;
       wire [          MAG_W-1:0] isolated_magnitude;
       wire [          MAG_W-1:0] shifted_magnitude;
@@ -97,20 +91,15 @@ module dp_global_align #(
       wire [         LEAF_W-1:0] signed_leaf;
 
       assign raw_anchor                  = in_anchor[source_index*ANCHOR_W+:ANCHOR_W];
-      assign leading                     = in_z[source_index*Z_W+:Z_W];
       assign magnitude                   = in_magnitude[source_index*MAG_W+:MAG_W];
       assign source_active[source_index] = in_enable & in_source_active[source_index] & ~in_integer &
                                            (magnitude != 0) &
                                            (in_special[source_index*`DP_SPECIAL_W+:`DP_SPECIAL_W] == 0);
-      assign compare_exponents[source_index*ANCHOR_W+:ANCHOR_W] =
-        (PRECOMPUTED_EXPONENT != 0) ?
-        in_compare_exp[source_index*ANCHOR_W+:ANCHOR_W] :
-        (raw_anchor - $signed({{(ANCHOR_W - Z_W){1'b0}}, leading}));
       assign isolated_magnitude          = source_active[source_index] ? magnitude : {MAG_W{1'b0}};
 
-      // Source N-1 (C) has c_z = 0 when PRECOMPUTED_EXPONENT=1, so E_max >= raw_anchor always holds
+      // Source N-1 (C) is already MSB-aligned (leading zeros = 0), so E_max >= raw_anchor always holds
       // and C only ever needs a one-way right shift over its 24 significant MSB bits.
-      if ((source_index == (N - 1)) && (PRECOMPUTED_EXPONENT != 0)) begin : g_c_oneway_shift
+      if (source_index == (N - 1)) begin : g_c_oneway_shift
         wire [NET_W-1:0] c_right_shift;
 
         assign c_right_shift = $signed({out_anchor[ANCHOR_W-1], out_anchor}) -
@@ -147,13 +136,8 @@ module dp_global_align #(
                                                                   shifted_magnitude;
       assign eff_negative     = in_source_active[source_index] & in_negative[source_index];
       assign positive_leaf    = {1'b0, result_magnitude};
-
-      if (DELAYED_NEGATE != 0) begin : g_ones_comp
-        // Ones' complement removes the (MAG_W+1)-bit carry chain from S6; +1 is absorbed in S7 CSA.
-        assign signed_leaf = eff_negative ? ~positive_leaf : positive_leaf;
-      end else begin : g_twos_comp
-        assign signed_leaf = eff_negative ? -$signed(positive_leaf) : $signed(positive_leaf);
-      end
+      // Ones' complement removes the (MAG_W+1)-bit carry chain from S6; +1 is absorbed in S7 CSA.
+      assign signed_leaf      = eff_negative ? ~positive_leaf : positive_leaf;
 
       if (source_index == (N - 1)) begin : g_c_leaf
         wire [LEAF_W-1:0] c_int_leaf;
@@ -174,10 +158,10 @@ module dp_global_align #(
         end
 
         assign out_leaves[source_index*LEAF_W+:LEAF_W] = in_integer ? c_int_leaf : signed_leaf;
-        assign negate_cin[source_index]                = (DELAYED_NEGATE != 0) ? (~in_integer & eff_negative) : 1'b0;
+        assign negate_cin[source_index]                = ~in_integer & eff_negative;
       end else begin : g_group_leaf
         assign out_leaves[source_index*LEAF_W+:LEAF_W] = signed_leaf;
-        assign negate_cin[source_index]                = (DELAYED_NEGATE != 0) ? eff_negative : 1'b0;
+        assign negate_cin[source_index]                = eff_negative;
       end
 
       // Inactive sources contribute neutral identity (1'b1) to the all-negative-zero AND reduction
@@ -196,7 +180,7 @@ module dp_global_align #(
     end
   endgenerate
 
-  assign out_cin_sum       = (DELAYED_NEGATE != 0) ? cin_partial[N] : {CIN_W{1'b0}};
+  assign out_cin_sum       = cin_partial[N];
   assign out_negative_zero = &negative_zero;
 
 endmodule

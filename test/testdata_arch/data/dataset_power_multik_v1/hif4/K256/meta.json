@@ -1,0 +1,39 @@
+{
+  "format": "hif4",
+  "k": 256,
+  "subdir": "hif4/K256",
+  "groups": 16,
+  "n_cases": 2048,
+  "power_cases": 1024,
+  "stress_cases": 1024,
+  "payload_bytes": 128,
+  "scale_bytes": 4,
+  "e1_bytes": 8,
+  "e2_bytes": 4,
+  "storage": "u4x2",
+  "block_size": 64,
+  "scale_fmt": "hif4_e6m2",
+  "out_dtype": "fp32",
+  "files": [
+    "a_data.bin",
+    "b_data.bin",
+    "c_init.bin",
+    "category_id.bin",
+    "a_scale.bin",
+    "b_scale.bin",
+    "a_e1.bin",
+    "b_e1.bin",
+    "a_e2.bin",
+    "b_e2.bin"
+  ],
+  "category_counts": {
+    "zeros": 64,
+    "infinities": 64,
+    "nans": 64,
+    "normals": 512,
+    "subnormals": 64,
+    "real_qwen3_8b": 1024,
+    "cancel": 128,
+    "wide_scale": 128
+  }
+}

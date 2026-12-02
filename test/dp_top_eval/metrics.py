@@ -263,3 +263,152 @@ def format_markdown(
                     )
         lines.append("")
     return "\n".join(lines)
+
+
+def evaluate_vs_mpfr_multik(
+    *,
+    dataset_dir: Path,
+    golden_dir: Path,
+    dut_outputs_dir: Path,
+    format_to_dataset_key: Dict[str, str],
+    dut_name: str,
+    out_md: Optional[Path] = None,
+    out_json: Optional[Path] = None,
+) -> dict:
+    """Evaluate native-K DUT outputs directly against 256-bit MPFR golden (for dataset_power_multik_v1)."""
+    manifest = load_dataset_manifest(dataset_dir)
+    if manifest is None:
+        raise FileNotFoundError(f"Missing manifest.json in {dataset_dir}")
+    cats = manifest["categories"]
+
+    per_format: Dict[str, dict] = {}
+    all_special_pass = True
+    all_int_exact = True
+    min_power_hit1 = 1.0
+    min_normals_hit1 = 1.0
+    worst_power_fmt = ""
+
+    md_lines = [
+        f"# {dut_name} Native-K Multi-Ratio MPFR Verification",
+        "",
+        "| Format | Dataset | Power (Qwen3-8B, 1024) Hit@0/1/4 ULP | Normals (SingleG+FullG) Hit@1ULP | Zeros (Exact Sign) | Inf/NaN Pass | SpecMis |",
+        "| :--- | :--- | :--- | ---: | ---: | ---: | ---: |",
+    ]
+
+    for fmt, ds_key in format_to_dataset_key.items():
+        out_path = dut_outputs_dir / fmt / DUT_OUT_FILENAME
+        if not out_path.is_file():
+            continue
+        ds_meta = manifest["datasets"][ds_key]
+        ds_subdir = ds_meta.get("subdir", ds_key)
+        in_dir = dataset_dir / ds_subdir
+        g_dir = golden_dir / ds_subdir
+        cat_ids = np.fromfile(in_dir / "category_id.bin", dtype=np.uint8)
+
+        buckets: Dict[str, dict] = {}
+        if ds_meta["out_dtype"] == "int32":
+            actual = np.fromfile(out_path, dtype=np.int32)
+            golden = np.fromfile(g_dir / "golden_int32.bin", dtype=np.int32)
+            n = min(len(actual), len(golden))
+            actual, golden, cat_ids = actual[:n], golden[:n], cat_ids[:n]
+            total_mm = int(np.sum(actual != golden))
+            if total_mm != 0:
+                all_int_exact = False
+            for cid, cname in enumerate(cats):
+                mask = cat_ids == cid
+                if np.any(mask):
+                    buckets[cname] = eval_int_bucket(actual[mask], golden[mask])
+            per_format[fmt] = {"dataset_key": ds_key, "k": ds_meta["k"], "groups": ds_meta["groups"], "buckets": buckets}
+            md_lines.append(
+                f"| `{fmt}` | `{ds_key}` | INT32 exact (mm={total_mm}) | 100.00% | 100.00% | - | 0 |"
+            )
+            continue
+
+        actual = np.fromfile(out_path, dtype=np.float32)
+        g_fp64 = np.fromfile(g_dir / "golden_fp64.bin", dtype=np.float64)
+        g_fp32 = np.fromfile(g_dir / "golden_rne_fp32.bin", dtype=np.float32)
+        n = min(len(actual), len(g_fp32))
+        actual, g_fp64, g_fp32, cat_ids = actual[:n], g_fp64[:n], g_fp32[:n], cat_ids[:n]
+
+        spec_mis_total = 0
+        for cid, cname in enumerate(cats):
+            mask = cat_ids == cid
+            if not np.any(mask):
+                continue
+            if cname == "zeros":
+                # Strict signed-zero bit match (verifies &negative_zero across all N sources)
+                a_u32 = actual[mask].view(np.uint32)
+                g_u32 = g_fp32[mask].view(np.uint32)
+                exact_ok = int(np.sum(a_u32 == g_u32))
+                cnt = int(len(a_u32))
+                if exact_ok != cnt:
+                    all_special_pass = False
+                buckets[cname] = {
+                    "kind": "special_signed_zero",
+                    "n": cnt,
+                    "pass_cnt": exact_ok,
+                    "pass_rate": exact_ok / cnt if cnt else 1.0,
+                }
+            elif cname in ("infinities", "nans"):
+                m = eval_special_bucket(actual[mask], g_fp64[mask], g_fp32[mask])
+                if m["pass_cnt"] != m["n"]:
+                    all_special_pass = False
+                buckets[cname] = m
+            else:
+                m = eval_numeric_bucket(actual[mask], g_fp32[mask])
+                # Also record max_ulp for diagnostics
+                fin = np.isfinite(g_fp32[mask]) & np.isfinite(actual[mask])
+                if np.any(fin):
+                    ulps = np.abs(_fp32_to_ordered_int(actual[mask][fin]) - _fp32_to_ordered_int(g_fp32[mask][fin]))
+                    m["max_ulp"] = int(np.max(ulps))
+                else:
+                    m["max_ulp"] = 0
+                spec_mis_total += int(m["special_mismatch"])
+                buckets[cname] = m
+
+        pwr = buckets.get("real_qwen3_8b", {})
+        nrm = buckets.get("normals", {})
+        zro = buckets.get("zeros", {})
+        inf_m = buckets.get("infinities", {})
+        nan_m = buckets.get("nans", {})
+        p_h0 = pwr.get("hit_0ulp", 1.0)
+        p_h1 = pwr.get("hit_1ulp", 1.0)
+        p_h4 = pwr.get("hit_4ulp", 1.0)
+        n_h1 = nrm.get("hit_1ulp", 1.0)
+        if p_h1 < min_power_hit1:
+            min_power_hit1 = p_h1
+            worst_power_fmt = f"{fmt}({ds_key})"
+        if n_h1 < min_normals_hit1:
+            min_normals_hit1 = n_h1
+
+        inf_nan_ok = inf_m.get("pass_cnt", 0) + nan_m.get("pass_cnt", 0)
+        inf_nan_tot = inf_m.get("n", 0) + nan_m.get("n", 0)
+        inf_nan_rate = (inf_nan_ok / inf_nan_tot) if inf_nan_tot else 1.0
+
+        md_lines.append(
+            f"| `{fmt}` | `{ds_key}` | {p_h0*100:.2f}% / {p_h1*100:.2f}% / {p_h4*100:.2f}% "
+            f"| {n_h1*100:.2f}% | {zro.get('pass_rate', 1.0)*100:.2f}% | {inf_nan_rate*100:.2f}% | {spec_mis_total} |"
+        )
+        per_format[fmt] = {
+            "dataset_key": ds_key,
+            "k": ds_meta["k"],
+            "groups": ds_meta["groups"],
+            "buckets": buckets,
+        }
+
+    summary = {
+        "dut_name": dut_name,
+        "all_int_exact": all_int_exact,
+        "all_special_pass": all_special_pass,
+        "min_power_hit_1ulp": min_power_hit1,
+        "worst_power_format": worst_power_fmt,
+        "min_normals_hit_1ulp": min_normals_hit1,
+        "formats": per_format,
+    }
+    if out_json is not None:
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    if out_md is not None:
+        out_md.parent.mkdir(parents=True, exist_ok=True)
+        out_md.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+    return summary

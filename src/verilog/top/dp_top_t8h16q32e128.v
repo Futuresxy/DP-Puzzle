@@ -1,16 +1,12 @@
 `include "dp_defs.vh"
 
-// Fixed T8H16Q32E128 mixed-precision DP profile (4 base + 4 E groups, L=8, II=1).
+// Fixed T8H16Q32E128 (4,0,0,4) DP wrapper around unified dp_top (L=8, II=1).
 module dp_top_t8h16q32e128 #(
-  parameter integer K_FP16      = `DP_DEFAULT_K,
-  parameter integer LOCAL_W     = `DP_DEFAULT_LOCAL_W,
-  parameter integer GLOBAL_W    = `DP_DEFAULT_GLOBAL_W,
-  parameter integer EXT_GROUPS  = 4,
-  parameter integer EXT_QE      = 0,
-  parameter integer BASE_GROUPS = `DP_DEFAULT_K / `DP_GROUP_H,
-  parameter integer GROUPS      = BASE_GROUPS + EXT_GROUPS
+  parameter integer LOCAL_W  = `DP_DEFAULT_LOCAL_W,
+  parameter integer GLOBAL_W = `DP_DEFAULT_GLOBAL_W,
+  parameter integer GROUPS   = 8
 ) (
-  // Clock, reset, and atomic input handshake
+  // Clock, reset, and atomic 3-source input handshake
   input  wire                                   clock,
   input  wire                                   rst_n,
   input  wire                                   in_a_valid,
@@ -20,7 +16,7 @@ module dp_top_t8h16q32e128 #(
   output wire                                   out_b_ready,
   output wire                                   out_c_ready,
 
-  // Packed A/B operands, datatypes, block scales, and HiF4 shared exponents
+  // Packed A/B operands, datatypes, and block scales
   input  wire [GROUPS*`DP_LANES*`DP_LANE_W-1:0] in_a,
   input  wire [GROUPS*`DP_LANES*`DP_LANE_W-1:0] in_b,
   input  wire [                 `DP_TYPE_W-1:0] in_a_datatype,
@@ -46,12 +42,13 @@ module dp_top_t8h16q32e128 #(
   output wire                                   out_last
 );
 
-  dp_top_mixed #(
-    .K_FP16     (K_FP16),
-    .LOCAL_W    (LOCAL_W),
-    .GLOBAL_W   (GLOBAL_W),
-    .EXT_GROUPS (EXT_GROUPS),
-    .EXT_QE     (EXT_QE)
+  dp_top #(
+    .NUM_BASE_GROUPS (4),
+    .NUM_QE_GROUPS   (0),
+    .NUM_Q_GROUPS    (0),
+    .NUM_E_GROUPS    (4),
+    .LOCAL_W         (LOCAL_W),
+    .GLOBAL_W        (GLOBAL_W)
   ) u_core (
     .clock               (clock),
     .rst_n               (rst_n),
@@ -81,14 +78,5 @@ module dp_top_t8h16q32e128 #(
     .out_d_datatype      (out_d_datatype),
     .out_last            (out_last)
   );
-
-  // synthesis translate_off
-  initial begin
-    if ((EXT_GROUPS != 4) || (EXT_QE != 0) || (GROUPS != 8) || (BASE_GROUPS != 4)) begin
-      $display("ERROR: fixed profile mismatch");
-      $finish;
-    end
-  end
-  // synthesis translate_on
 
 endmodule

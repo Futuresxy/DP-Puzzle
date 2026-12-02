@@ -1,13 +1,12 @@
 `include "dp_defs.vh"
 
-// Standalone 4-group E64 low-precision DP wrapper (L=8, II=1); shared core is dp_top_lowp.
+// Fixed E64 (0,0,0,4) DP wrapper around unified dp_top (L=8, II=1).
 module dp_top_e64 #(
-  parameter integer K_FP16   = `DP_DEFAULT_K,
   parameter integer LOCAL_W  = `DP_DEFAULT_LOCAL_W,
   parameter integer GLOBAL_W = `DP_DEFAULT_GLOBAL_W,
-  parameter integer GROUPS   = `DP_DEFAULT_K / `DP_GROUP_H
+  parameter integer GROUPS   = 4
 ) (
-  // Clock, reset, and atomic input handshake
+  // Clock, reset, and atomic 3-source input handshake
   input  wire                                   clock,
   input  wire                                   rst_n,
   input  wire                                   in_a_valid,
@@ -17,7 +16,7 @@ module dp_top_e64 #(
   output wire                                   out_b_ready,
   output wire                                   out_c_ready,
 
-  // Packed A/B operands, datatypes, block scales, and HiF4 shared exponents
+  // Packed A/B operands, datatypes, and block scales
   input  wire [GROUPS*`DP_LANES*`DP_LANE_W-1:0] in_a,
   input  wire [GROUPS*`DP_LANES*`DP_LANE_W-1:0] in_b,
   input  wire [                 `DP_TYPE_W-1:0] in_a_datatype,
@@ -43,12 +42,13 @@ module dp_top_e64 #(
   output wire                                   out_last
 );
 
-  dp_top_lowp #(
-    .QE_FRONTEND (0),
-    .K_FP16      (K_FP16),
-    .LOCAL_W     (LOCAL_W),
-    .GLOBAL_W    (GLOBAL_W),
-    .GROUPS      (GROUPS)
+  dp_top #(
+    .NUM_BASE_GROUPS (0),
+    .NUM_QE_GROUPS   (0),
+    .NUM_Q_GROUPS    (0),
+    .NUM_E_GROUPS    (4),
+    .LOCAL_W         (LOCAL_W),
+    .GLOBAL_W        (GLOBAL_W)
   ) u_core (
     .clock               (clock),
     .rst_n               (rst_n),

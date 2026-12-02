@@ -1,0 +1,33 @@
+{
+  "format": "fp16",
+  "k": 16,
+  "subdir": "fp16/K16",
+  "groups": 4,
+  "n_cases": 2048,
+  "power_cases": 1024,
+  "stress_cases": 1024,
+  "payload_bytes": 32,
+  "scale_bytes": 0,
+  "e1_bytes": 0,
+  "e2_bytes": 0,
+  "storage": "u16",
+  "block_size": 0,
+  "scale_fmt": null,
+  "out_dtype": "fp32",
+  "files": [
+    "a_data.bin",
+    "b_data.bin",
+    "c_init.bin",
+    "category_id.bin"
+  ],
+  "category_counts": {
+    "zeros": 64,
+    "infinities": 64,
+    "nans": 64,
+    "normals": 512,
+    "subnormals": 64,
+    "real_qwen3_8b": 1024,
+    "cancel": 128,
+    "swamping": 128
+  }
+}
