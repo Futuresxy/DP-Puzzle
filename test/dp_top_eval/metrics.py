@@ -1,6 +1,6 @@
 """Unified, concise ULP-based accuracy evaluation for dp_top vs NVIDIA B200 against MPFR Golden.
 
-Unified Pass Criteria (all against 256-bit MPFR mathematical golden):
+Unified Pass Criteria (all against the MPFR mathematical golden):
   1. Integer (int8):
        mismatch == 0
   2. Special values (zeros, infinities, nans):
@@ -239,26 +239,28 @@ def format_markdown(
                 nv_mm = nm["mismatch"] if nm else "-"
                 lines.append(f"| `{cname}` | {m['n']} | {m['mismatch']} | {nv_mm} | **{v}** |")
         else:
-            lines.append("| Bucket | DUT Hit@1ULP | B200 Hit@1ULP | Δ1ULP | DUT Hit@4ULP | B200 Hit@4ULP | Verdict |")
-            lines.append("| :--- | ---: | ---: | ---: | ---: | ---: | :--- |")
+            lines.append("| Bucket | DUT BitAcc (0ULP) | B200 BitAcc (0ULP) | DUT Hit@1ULP | B200 Hit@1ULP | Δ1ULP | DUT Hit@4ULP | B200 Hit@4ULP | Verdict |")
+            lines.append("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |")
             for cname, m in buckets.items():
                 nm = nv_b.get(cname)
                 v = judge_bucket(m, nm, tol)
                 if m["kind"] == "special":
                     nv_pr = f"{nm['pass_rate']*100:.2f}%" if nm else "-"
                     lines.append(
-                        f"| `{cname}` | {m['pass_rate']*100:.2f}% (spec) | {nv_pr} | - | - | - | **{v}** |"
+                        f"| `{cname}` | - | - | {m['pass_rate']*100:.2f}% (spec) | {nv_pr} | - | - | - | **{v}** |"
                     )
                 else:
                     if nm is not None:
                         d1 = (m["hit_1ulp"] - nm["hit_1ulp"]) * 100.0
                         d1_s = f"{d1:+.2f}%"
+                        nv_h0 = f"{nm['hit_0ulp']*100:.2f}%"
                         nv_h1 = f"{nm['hit_1ulp']*100:.2f}%"
                         nv_h4 = f"{nm['hit_4ulp']*100:.2f}%"
                     else:
-                        d1_s, nv_h1, nv_h4 = "-", "-", "-"
+                        d1_s, nv_h0, nv_h1, nv_h4 = "-", "-", "-", "-"
                     lines.append(
-                        f"| `{cname}` | {m['hit_1ulp']*100:.2f}% | {nv_h1} | {d1_s} | "
+                        f"| `{cname}` | {m['hit_0ulp']*100:.2f}% | {nv_h0} | "
+                        f"{m['hit_1ulp']*100:.2f}% | {nv_h1} | {d1_s} | "
                         f"{m['hit_4ulp']*100:.2f}% | {nv_h4} | **{v}** |"
                     )
         lines.append("")
@@ -275,7 +277,7 @@ def evaluate_vs_mpfr_multik(
     out_md: Optional[Path] = None,
     out_json: Optional[Path] = None,
 ) -> dict:
-    """Evaluate native-K DUT outputs directly against 256-bit MPFR golden (for dataset_power_multik_v1)."""
+    """Evaluate native-K DUT outputs against the MPFR golden for dataset_power_multik_v1."""
     manifest = load_dataset_manifest(dataset_dir)
     if manifest is None:
         raise FileNotFoundError(f"Missing manifest.json in {dataset_dir}")
@@ -291,8 +293,8 @@ def evaluate_vs_mpfr_multik(
     md_lines = [
         f"# {dut_name} Native-K Multi-Ratio MPFR Verification",
         "",
-        "| Format | Dataset | Power (Qwen3-8B, 1024) Hit@0/1/4 ULP | Normals (SingleG+FullG) Hit@1ULP | Zeros (Exact Sign) | Inf/NaN Pass | SpecMis |",
-        "| :--- | :--- | :--- | ---: | ---: | ---: | ---: |",
+        "| Format | Dataset | Power BitAcc (0ULP) | Power Hit@1ULP | Power Hit@4ULP | Normals BitAcc (0ULP) | Normals Hit@1ULP | Zeros (Exact Sign) | Inf/NaN Pass | SpecMis |",
+        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
 
     for fmt, ds_key in format_to_dataset_key.items():
@@ -320,7 +322,7 @@ def evaluate_vs_mpfr_multik(
                     buckets[cname] = eval_int_bucket(actual[mask], golden[mask])
             per_format[fmt] = {"dataset_key": ds_key, "k": ds_meta["k"], "groups": ds_meta["groups"], "buckets": buckets}
             md_lines.append(
-                f"| `{fmt}` | `{ds_key}` | INT32 exact (mm={total_mm}) | 100.00% | 100.00% | - | 0 |"
+                f"| `{fmt}` | `{ds_key}` | {'100.00%' if total_mm == 0 else 'FAIL'} (mm={total_mm}) | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | - | 0 |"
             )
             continue
 
@@ -374,6 +376,7 @@ def evaluate_vs_mpfr_multik(
         p_h0 = pwr.get("hit_0ulp", 1.0)
         p_h1 = pwr.get("hit_1ulp", 1.0)
         p_h4 = pwr.get("hit_4ulp", 1.0)
+        n_h0 = nrm.get("hit_0ulp", 1.0)
         n_h1 = nrm.get("hit_1ulp", 1.0)
         if p_h1 < min_power_hit1:
             min_power_hit1 = p_h1
@@ -386,8 +389,8 @@ def evaluate_vs_mpfr_multik(
         inf_nan_rate = (inf_nan_ok / inf_nan_tot) if inf_nan_tot else 1.0
 
         md_lines.append(
-            f"| `{fmt}` | `{ds_key}` | {p_h0*100:.2f}% / {p_h1*100:.2f}% / {p_h4*100:.2f}% "
-            f"| {n_h1*100:.2f}% | {zro.get('pass_rate', 1.0)*100:.2f}% | {inf_nan_rate*100:.2f}% | {spec_mis_total} |"
+            f"| `{fmt}` | `{ds_key}` | {p_h0*100:.2f}% | {p_h1*100:.2f}% | {p_h4*100:.2f}% "
+            f"| {n_h0*100:.2f}% | {n_h1*100:.2f}% | {zro.get('pass_rate', 1.0)*100:.2f}% | {inf_nan_rate*100:.2f}% | {spec_mis_total} |"
         )
         per_format[fmt] = {
             "dataset_key": ds_key,

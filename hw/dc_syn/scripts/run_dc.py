@@ -106,7 +106,17 @@ def repair_run_path(run_id):
 
 
 def load_inputs(args):
-    gate = verify_export(args.export_id, ROOT)
+    if getattr(args, "verify_run", None):
+        from dp_rtl_gate import verify_v2_dp_export
+        gate = verify_v2_dp_export(
+            args.verify_run,
+            profile=getattr(args, "profile", None),
+            root=ROOT,
+            top_mode=getattr(args, "top_mode", "wrapper"),
+        )
+    else:
+        require(getattr(args, "export_id", None), "Provide either --verify-run (v2.0) or --export-id (legacy v1.x)")
+        gate = verify_export(args.export_id, ROOT)
     tech, constraints, machine = [read_json(p) for p in (args.technology, args.constraints, args.machine)]
     constraints = constraint_defaults(constraints)
     require(all(c.get("schema_version") == 1 for c in (tech, constraints, machine)), "Unsupported schema")
@@ -279,7 +289,16 @@ def verify_repair_source(data):
 
 def verify_inputs(run, for_execution=False):
     data = read_json(run / "inputs/resolved.json")
-    gate = verify_export(data["gate"]["export_id"], ROOT)
+    if data["gate"].get("gate_mode") == "v2_dp_top_eval":
+        from dp_rtl_gate import verify_v2_dp_export
+        gate = verify_v2_dp_export(
+            data["gate"]["verify_run"],
+            profile=data["gate"]["profile"],
+            root=ROOT,
+            top_mode=data["gate"].get("top_mode", "wrapper"),
+        )
+    else:
+        gate = verify_export(data["gate"]["export_id"], ROOT)
     require(gate["rtl_fingerprint"] == data["gate"]["rtl_fingerprint"], "RTL directory changed since preparation")
     verify_repair_source(data)
     if for_execution:
@@ -322,7 +341,7 @@ def execute(run):
         try:
             verify_inputs(run)
         except (ValueError, OSError, KeyError) as error:
-            summary.update(status="invalid", synthesis_valid=False, timing_pass=False, flow_pass=False, timing_status="UNKNOWN")
+            summary.update(status="invalid", synthesis_valid=False, timing_pass=False, flow_pass=False, power_ready=False, timing_status="UNKNOWN")
             summary["errors"].append("Inputs changed during synthesis: " + str(error))
         summary["finished_utc"] = utc()
         write_summary(run, summary)
@@ -375,7 +394,10 @@ def main():
     commands = parser.add_subparsers(dest="command")
     for name in ("check", "prepare"):
         sub = commands.add_parser(name, help="Validate inputs" if name == "check" else "Prepare without launching DC")
-        sub.add_argument("--export-id", required=True)
+        sub.add_argument("--verify-run", type=Path, help="v2.0 Verilator verification run directory (test/runs/dp_top_eval/.../<profile>)")
+        sub.add_argument("--profile", help="v2.0 DP ratio profile name (defaults to summary.json profile)")
+        sub.add_argument("--top-mode", choices=("wrapper", "dp_top"), default="wrapper", help="Synthesis top: named thin wrapper (default) or parameterized dp_top")
+        sub.add_argument("--export-id", help="Legacy v1.x RTL export ID")
         sub.add_argument("--technology", required=True, type=Path)
         sub.add_argument("--constraints", required=True, type=Path)
         sub.add_argument("--machine", required=True, type=Path)
@@ -400,7 +422,8 @@ def main():
             data = load_inputs(args)
             if args.command == "prepare":
                 return prepare(args, data)
-            print("CHECKED {}: {} sources; libraries readable; DC not launched".format(args.export_id, len(data["gate"]["sources"])))
+            print("CHECKED {} (top={}, profile={}): {} sources; libraries readable; DC not launched".format(
+                data["gate"]["export_id"], data["gate"]["top"], data["gate"].get("profile", "legacy"), len(data["gate"]["sources"])))
             return 0
         if args.command == "run":
             return execute(run_path(args.run_id))

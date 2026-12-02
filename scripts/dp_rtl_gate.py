@@ -16,10 +16,11 @@ DP_INTERFACE = {'clock_port': 'clock', 'reset_port': 'rst_n',
                 'reset_kind': 'synchronous', 'reset_active': 'low'}
 CONFIGS = ((4,27,40), (8,27,40), DEFAULT_SCOPE, (4,28,48), (8,32,64), (16,32,64))
 
-LOWP_PROFILES = ('e64', 'q32e64')
+LOWP_PROFILES = ('e64', 'q32e64', 'q64')
 # Retired wrappers remain only in frozen snapshots/Git, never in new exports.
-RETIRED_PROFILES = ('t8h16q64e128',)
-MIXED_PROFILES = ('t8h16q32e96', 't8h16q32e128', 't8h16q64e128_opt', 't8h16q64e64',
+RETIRED_PROFILES = ('t8h16q64e128_opt',)
+MIXED_PROFILES = ('t8h16q32e96', 't8h16q32e128', 't8h16q64e128', 't8h16q64e64',
+                  't8h16q96e64', 't8h16q128e64',
                   't8h16q32e192', 't8h16q32e256', 't8h16q96e192', 't8h16q128e256')
 MIXED_CONFIGS = ((16,27,40), DEFAULT_SCOPE, (16,32,64))
 
@@ -185,3 +186,170 @@ def verify_dp_export(export_id, root):
                 sources=sources,include_dirs=[str(export/'src/src/verilog/parameter')],
                 language='verilog',parameters=PARAMETERS,verification_id=e['verification_id'],
                 clock_port=DP_INTERFACE['clock_port'])
+
+
+def _check_frozen_snapshot_integrity(export_dir):
+    manifest = read_json(contained(export_dir, 'manifest.json'))
+    exported = manifest.get('exported_sha256')
+    require(isinstance(exported, dict) and exported, 'Missing exported_sha256 in snapshot manifest')
+    for rel, digest in exported.items():
+        path = contained(export_dir, rel)
+        require(hashlib.sha256(path.read_bytes()).hexdigest() == digest,
+                'Modified frozen snapshot file: ' + rel)
+    actual = {p.relative_to(export_dir).as_posix() for p in (export_dir / 'src').rglob('*') if p.is_file()}
+    require(actual == set(exported), 'Unexpected/missing files in frozen snapshot src/')
+    filelist = (export_dir / 'files.f').read_text(encoding='utf-8').splitlines()
+    require(filelist and filelist[0] == '+incdir+src/src/verilog/parameter',
+            'Unexpected include directive in frozen files.f')
+    sources = [str(export_dir / line) for line in filelist[1:] if line.strip()]
+    require(sources, 'Empty sources in frozen files.f')
+    return manifest, rtl_fingerprint(export_dir), sources
+
+
+def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapper'):
+    """Verify a v2.0 unified dp_top Verilator run (test/runs/dp_top_eval/...) and return DC gate info."""
+    root = Path(root or Path(__file__).resolve().parents[1]).resolve()
+    verify_dir = Path(verify_run_dir)
+    if not verify_dir.is_absolute():
+        verify_dir = (root / verify_dir).resolve()
+    else:
+        verify_dir = verify_dir.resolve()
+    require(root in verify_dir.parents, 'Verification run must reside inside workspace')
+    summary_path = verify_dir / 'summary.json'
+    require(summary_path.is_file(), 'Missing v2.0 verification summary.json: ' + str(summary_path))
+    summary = read_json(summary_path)
+
+    sys_path_added = str(root / 'test')
+    import sys as _sys
+    if sys_path_added not in _sys.path:
+        _sys.path.insert(0, sys_path_added)
+    from dp_top_eval.registry import RATIO_PROFILES, profile_native_groups, profile_supported_formats
+    from dp_top_eval.snapshot import snapshot as freeze_snapshot
+
+    # Resolve profile from summary (v3/v4) or CLI
+    summary_profile = summary.get('profile')
+    if not summary_profile:
+        dut_name = ((summary.get('mpfr_verdict') or {}).get('dut_name') or
+                    (summary.get('b200_verdict') or {}).get('dut_name') or '')
+        m_prof = re.fullmatch(r'dp_top_([A-Za-z0-9_]+)_L\d+_G\d+', dut_name)
+        if m_prof:
+            summary_profile = m_prof.group(1)
+    resolved_profile = profile or summary_profile
+    require(resolved_profile, 'Missing profile name in verification summary or CLI')
+    if summary_profile:
+        require(summary_profile == resolved_profile,
+                f'Profile mismatch: CLI={resolved_profile} vs verify_run={summary_profile}')
+
+    ratio = summary.get('ratio')
+    if ratio:
+        nb = int(ratio['num_base_groups'])
+        nqe = int(ratio['num_qe_groups'])
+        nq = int(ratio['num_q_groups'])
+        ne = int(ratio['num_e_groups'])
+        enable_int8 = int(ratio.get('enable_int8', 1 if nb > 0 else 0))
+    else:
+        require(resolved_profile in RATIO_PROFILES, 'Unknown profile without explicit ratio in summary: ' + str(resolved_profile))
+        nb, nqe, nq, ne = RATIO_PROFILES[resolved_profile]
+        enable_int8 = 1 if nb > 0 else 0
+    if resolved_profile in RATIO_PROFILES:
+        require((nb, nqe, nq, ne) == RATIO_PROFILES[resolved_profile],
+                f'Ratio tuple {(nb, nqe, nq, ne)} differs from registry for {resolved_profile}')
+
+    local_w = int(summary['local_w'])
+    global_w = int(summary['global_w'])
+    total_groups = nb + nqe + nq + ne
+    core_export_id = summary['export_id']
+    require(re.fullmatch(r'DP_verilog_[0-9a-f]{16}', core_export_id),
+            'Unexpected v2.0 core export_id: ' + str(core_export_id))
+    core_export_dir = contained(root / 'hw/rtl', core_export_id)
+    core_manifest, core_fp, core_sources = _check_frozen_snapshot_integrity(core_export_dir)
+    require(core_manifest.get('interface') == DP_INTERFACE, 'DP clock/reset interface mismatch')
+    require(summary.get('all_protocol_pass') is True, 'Verification run failed protocol check')
+
+    # Verify all supported formats ran and passed with exact group count & >= 1024 cases
+    expected_formats = set(profile_supported_formats(nb, nqe, nq, ne, enable_int8))
+    ran_formats = summary.get('results') or {}
+    missing = expected_formats - set(ran_formats)
+    require(not missing, 'Verification run missing supported formats: ' + ', '.join(sorted(missing)))
+    for fmt in sorted(expected_formats):
+        entry = ran_formats[fmt]
+        require(entry.get('protocol_pass') is True, f'Verification format failed protocol: {fmt}')
+        require(int(entry.get('n_cases', 0)) >= 1024, f'Insufficient verified cases for {fmt}')
+        require(int(entry.get('total_groups', total_groups)) == total_groups,
+                f'Total groups mismatch in {fmt}: {entry.get("total_groups")} vs {total_groups}')
+        exp_ag = profile_native_groups(fmt, nb, nqe, nq, ne)
+        if 'dataset_groups' in entry:
+            require(int(entry['dataset_groups']) == exp_ag,
+                    f'Active groups mismatch in {fmt}: {entry["dataset_groups"]} vs {exp_ag}')
+
+    eval_mpfr = summary.get('mpfr_verdict')
+    eval_b200 = summary.get('b200_verdict')
+    require(eval_mpfr is not None or eval_b200 is not None,
+            'Verification run has neither MPFR nor B200 accuracy evaluation')
+    if eval_mpfr is not None:
+        require(eval_mpfr.get('all_int_exact') is True, 'MPFR evaluation failed INT32 exactness')
+        require(eval_mpfr.get('all_special_pass') is True, 'MPFR evaluation failed special-value exactness')
+
+    # Resolve DC top & immutable frozen snapshot
+    use_wrapper = (top_mode == 'wrapper' and resolved_profile in RATIO_PROFILES and resolved_profile != 't8h16q32e64')
+    if use_wrapper:
+        top = f'dp_top_{resolved_profile}'
+        wrapper_dir, _ = freeze_snapshot('verilog', resolved_profile, diagnostic=True)
+        wrap_manifest, wrap_fp, wrap_sources = _check_frozen_snapshot_integrity(wrapper_dir)
+        # Prove every core source in wrapper snapshot is byte-for-byte identical to verified core snapshot
+        for rel, core_sha in core_manifest['source_sha256'].items():
+            require(wrap_manifest['source_sha256'].get(rel) == core_sha,
+                    f'Wrapper snapshot core file drifted from verified snapshot: {rel}')
+        # Verify thin wrapper binds exact ratio tuple
+        wrapper_src = (wrapper_dir / f'src/src/verilog/top/{top}.v').read_text(encoding='utf-8')
+        for pname, expected_val in (('NUM_BASE_GROUPS', nb), ('NUM_QE_GROUPS', nqe),
+                                    ('NUM_Q_GROUPS', nq), ('NUM_E_GROUPS', ne)):
+            m_val = re.search(rf'\.{pname}\s*\(\s*(\d+)\s*\)', wrapper_src)
+            require(m_val and int(m_val.group(1)) == expected_val,
+                    f'Wrapper {top}.v parameter {pname} mismatch')
+        export_id = wrapper_dir.name
+        export_dir = wrapper_dir
+        rtl_fp = wrap_fp
+        sources = wrap_sources
+        parameters = {'LOCAL_W': local_w, 'GLOBAL_W': global_w}
+    else:
+        top = 'dp_top'
+        export_id = core_export_id
+        export_dir = core_export_dir
+        rtl_fp = core_fp
+        sources = core_sources
+        parameters = {
+            'NUM_BASE_GROUPS': nb,
+            'NUM_QE_GROUPS': nqe,
+            'NUM_Q_GROUPS': nq,
+            'NUM_E_GROUPS': ne,
+            'ENABLE_INT8': enable_int8,
+            'LOCAL_W': local_w,
+            'GLOBAL_W': global_w,
+        }
+
+    return {
+        'gate_mode': 'v2_dp_top_eval',
+        'profile': resolved_profile,
+        'ratio': {
+            'num_base_groups': nb,
+            'num_qe_groups': nqe,
+            'num_q_groups': nq,
+            'num_e_groups': ne,
+            'enable_int8': enable_int8,
+            'total_groups': nb + nqe + nq + ne,
+            'hif4_groups': nb + nqe + ne,
+        },
+        'top_mode': top_mode,
+        'top': top,
+        'export_id': export_id,
+        'core_export_id': core_export_id,
+        'export_dir': str(export_dir),
+        'rtl_fingerprint': rtl_fp,
+        'sources': sources,
+        'include_dirs': [str(export_dir / 'src/src/verilog/parameter')],
+        'language': 'verilog',
+        'parameters': parameters,
+        'verify_run': str(verify_dir.relative_to(root)),
+        'clock_port': DP_INTERFACE['clock_port'],
+    }

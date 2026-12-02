@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "dc_shell": "/ABSOLUTE/PATH/TO/dc_shell",
+  "vcs": "/ABSOLUTE/PATH/TO/vcs",
+  "verilator": "/opt/verilator/v5.050/bin/verilator",
+  "setup_script": "/ABSOLUTE/PATH/TO/approved-eda-environment.sh",
+  "cell_models": [
+    "/ABSOLUTE/PDK/N12/tcbn12ffcllbwp6t16p96cpd.v",
+    "/ABSOLUTE/PDK/N12/tcbn12ffcllbwp6t16p96cpdlvt.v"
+  ]
+}

@@ -25,7 +25,7 @@ HiF4 槽位:     slot = g             slot = g           无（跳过）        
 ### 1.2 配比合法性约束（编译期静态检查）
 
 1. `1 <= TOTAL_GROUPS <= 16`（受 `dp_final_csa_sum` 最大 18 操作数约束：`16 Group + C + cin_sum`）；
-2. **单一扩展类型约束**：`QE / Q / E` 三类专用 Group 在同一实例中最多只允许一类非零（减少异构控制复杂度，且覆盖全部实际 AI 算力配比需求）；
+2. **任意混搭支持**：`NUM_BASE_GROUPS`、`NUM_QE_GROUPS`、`NUM_Q_GROUPS`、`NUM_E_GROUPS` 四项均独立非负，支持单一、双类、三类乃至全四类 Group 自由拼接；常见标准配比通常按“Base + 单类扩展（E / Q / QE）”或纯低精度（`E64 / Q32E64 / Q64`）组织；
 3. **自然算力派生**：
    - `K_TF32 = 2 * NUM_BASE`、`K_FP16/BF16 = 4 * NUM_BASE`、`K_INT8 = 8 * NUM_BASE`（当 `ENABLE_INT8 = 1`）；
    - `K_Q = 8 * (NUM_BASE + NUM_QE + NUM_Q)`；
@@ -53,7 +53,7 @@ HiF4 槽位:     slot = g             slot = g           无（跳过）        
 
 ## 3. 标准配比矩阵与薄壳 Wrapper 清单
 
-所有 12 个命名顶层均位于 `src/verilog/top/`，仅包含参数绑定与端口透传，内部 100% 直接实例化唯一核心 [dp_top.v](../../../verilog/top/dp_top.v)；使用统一清单 [files.f](../../../verilog/files.f)（或各独立 `files_<profile>.f`）即可综合与仿真。
+所有 14 个命名顶层均位于 `src/verilog/top/`，仅包含参数绑定与端口透传，内部 100% 直接实例化唯一核心 [dp_top.v](../../../verilog/top/dp_top.v)；使用统一清单 [files.f](../../../verilog/files.f)（或各独立 `files_<profile>.f`）即可综合与仿真。
 
 | 配比名 | 四元组 `(B,QE,Q,E)` | 总组数 `G` | `T/H/Q/E/INT8` 容量 | `HAS_HETERO` | 命名 Wrapper 文件 |
 |---|---|---:|---|---:|---|
@@ -66,6 +66,8 @@ HiF4 槽位:     slot = g             slot = g           无（跳过）        
 | **`T8H16Q32E192`** | `(4, 0, 0, 8)` | 12 | `8 / 16 / 32 / 192 / 32` | 1 | [dp_top_t8h16q32e192.v](../../../verilog/top/dp_top_t8h16q32e192.v) |
 | **`T8H16Q32E256`** | `(4, 0, 0, 12)` | 16 | `8 / 16 / 32 / 256 / 32` | 1 | [dp_top_t8h16q32e256.v](../../../verilog/top/dp_top_t8h16q32e256.v) |
 | **`T8H16Q64E64`** | `(4, 0, 4, 0)` | 8 | `8 / 16 / 64 / 64 / 32` | 1 | [dp_top_t8h16q64e64.v](../../../verilog/top/dp_top_t8h16q64e64.v) |
-| **`T8H16Q64E128`** | `(4, 4, 0, 0)` | 8 | `8 / 16 / 64 / 128 / 32` | 1 | [dp_top_t8h16q64e128_opt.v](../../../verilog/top/dp_top_t8h16q64e128_opt.v) |
+| **`T8H16Q96E64`** | `(4, 0, 8, 0)` | 12 | `8 / 16 / 96 / 64 / 32` | 1 | [dp_top_t8h16q96e64.v](../../../verilog/top/dp_top_t8h16q96e64.v) |
+| **`T8H16Q128E64`** | `(4, 0, 12, 0)` | 16 | `8 / 16 / 128 / 64 / 32` | 1 | [dp_top_t8h16q128e64.v](../../../verilog/top/dp_top_t8h16q128e64.v) |
+| **`T8H16Q64E128`** | `(4, 4, 0, 0)` | 8 | `8 / 16 / 64 / 128 / 32` | 1 | [dp_top_t8h16q64e128.v](../../../verilog/top/dp_top_t8h16q64e128.v) |
 | **`T8H16Q96E192`** | `(4, 8, 0, 0)` | 12 | `8 / 16 / 96 / 192 / 32` | 1 | [dp_top_t8h16q96e192.v](../../../verilog/top/dp_top_t8h16q96e192.v) |
 | **`T8H16Q128E256`** | `(4, 12, 0, 0)` | 16 | `8 / 16 / 128 / 256 / 32` | 1 | [dp_top_t8h16q128e256.v](../../../verilog/top/dp_top_t8h16q128e256.v) |

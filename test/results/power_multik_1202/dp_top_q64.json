@@ -1,0 +1,310 @@
+{
+  "dut_name": "dp_top_q64_L27_G37",
+  "all_int_exact": true,
+  "all_special_pass": true,
+  "min_power_hit_1ulp": 1.0,
+  "worst_power_format": "",
+  "min_normals_hit_1ulp": 0.994140625,
+  "formats": {
+    "mxfp8_e4m3": {
+      "dataset_key": "mxfp8_e4m3_K64",
+      "k": 64,
+      "groups": 8,
+      "buckets": {
+        "zeros": {
+          "kind": "special_signed_zero",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "infinities": {
+          "kind": "special",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "nans": {
+          "kind": "special",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "normals": {
+          "kind": "numeric",
+          "n": 512,
+          "n_fin": 512,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.951171875,
+          "hit_1ulp": 0.998046875,
+          "hit_4ulp": 1.0,
+          "max_ulp": 2
+        },
+        "subnormals": {
+          "kind": "numeric",
+          "n": 64,
+          "n_fin": 64,
+          "special_mismatch": 0,
+          "hit_0ulp": 1.0,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 0
+        },
+        "real_qwen3_8b": {
+          "kind": "numeric",
+          "n": 1024,
+          "n_fin": 1024,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.9990234375,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 1
+        },
+        "cancel": {
+          "kind": "numeric",
+          "n": 128,
+          "n_fin": 128,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.0546875,
+          "hit_1ulp": 0.0625,
+          "hit_4ulp": 0.078125,
+          "max_ulp": 969711358
+        },
+        "wide_scale": {
+          "kind": "numeric",
+          "n": 128,
+          "n_fin": 128,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.9296875,
+          "hit_1ulp": 0.9921875,
+          "hit_4ulp": 0.9921875,
+          "max_ulp": 50
+        }
+      }
+    },
+    "mxfp8_e5m2": {
+      "dataset_key": "mxfp8_e5m2_K64",
+      "k": 64,
+      "groups": 8,
+      "buckets": {
+        "zeros": {
+          "kind": "special_signed_zero",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "infinities": {
+          "kind": "special",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "nans": {
+          "kind": "special",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "normals": {
+          "kind": "numeric",
+          "n": 512,
+          "n_fin": 512,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.890625,
+          "hit_1ulp": 0.994140625,
+          "hit_4ulp": 0.99609375,
+          "max_ulp": 9
+        },
+        "subnormals": {
+          "kind": "numeric",
+          "n": 64,
+          "n_fin": 64,
+          "special_mismatch": 0,
+          "hit_0ulp": 1.0,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 0
+        },
+        "real_qwen3_8b": {
+          "kind": "numeric",
+          "n": 1024,
+          "n_fin": 1024,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.9990234375,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 1
+        },
+        "cancel": {
+          "kind": "numeric",
+          "n": 128,
+          "n_fin": 128,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.0,
+          "hit_1ulp": 0.0,
+          "hit_4ulp": 0.0,
+          "max_ulp": 1037915515
+        },
+        "wide_scale": {
+          "kind": "numeric",
+          "n": 128,
+          "n_fin": 128,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.8671875,
+          "hit_1ulp": 0.9921875,
+          "hit_4ulp": 1.0,
+          "max_ulp": 3
+        }
+      }
+    },
+    "mxfp6_e3m2": {
+      "dataset_key": "mxfp6_e3m2_K64",
+      "k": 64,
+      "groups": 8,
+      "buckets": {
+        "zeros": {
+          "kind": "special_signed_zero",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "infinities": {
+          "kind": "special",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "nans": {
+          "kind": "special",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "normals": {
+          "kind": "numeric",
+          "n": 512,
+          "n_fin": 512,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.998046875,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 1
+        },
+        "subnormals": {
+          "kind": "numeric",
+          "n": 64,
+          "n_fin": 64,
+          "special_mismatch": 0,
+          "hit_0ulp": 1.0,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 0
+        },
+        "real_qwen3_8b": {
+          "kind": "numeric",
+          "n": 1024,
+          "n_fin": 1024,
+          "special_mismatch": 0,
+          "hit_0ulp": 1.0,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 0
+        },
+        "cancel": {
+          "kind": "numeric",
+          "n": 128,
+          "n_fin": 128,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.125,
+          "hit_1ulp": 0.1484375,
+          "hit_4ulp": 0.1875,
+          "max_ulp": 1483894
+        },
+        "wide_scale": {
+          "kind": "numeric",
+          "n": 128,
+          "n_fin": 128,
+          "special_mismatch": 0,
+          "hit_0ulp": 1.0,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 0
+        }
+      }
+    },
+    "mxfp6_e2m3": {
+      "dataset_key": "mxfp6_e2m3_K64",
+      "k": 64,
+      "groups": 8,
+      "buckets": {
+        "zeros": {
+          "kind": "special_signed_zero",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "infinities": {
+          "kind": "special",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "nans": {
+          "kind": "special",
+          "n": 64,
+          "pass_cnt": 64,
+          "pass_rate": 1.0
+        },
+        "normals": {
+          "kind": "numeric",
+          "n": 512,
+          "n_fin": 512,
+          "special_mismatch": 0,
+          "hit_0ulp": 1.0,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 0
+        },
+        "subnormals": {
+          "kind": "numeric",
+          "n": 64,
+          "n_fin": 64,
+          "special_mismatch": 0,
+          "hit_0ulp": 1.0,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 0
+        },
+        "real_qwen3_8b": {
+          "kind": "numeric",
+          "n": 1024,
+          "n_fin": 1024,
+          "special_mismatch": 0,
+          "hit_0ulp": 1.0,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 0
+        },
+        "cancel": {
+          "kind": "numeric",
+          "n": 128,
+          "n_fin": 128,
+          "special_mismatch": 0,
+          "hit_0ulp": 0.25,
+          "hit_1ulp": 0.3046875,
+          "hit_4ulp": 0.390625,
+          "max_ulp": 1595553
+        },
+        "wide_scale": {
+          "kind": "numeric",
+          "n": 128,
+          "n_fin": 128,
+          "special_mismatch": 0,
+          "hit_0ulp": 1.0,
+          "hit_1ulp": 1.0,
+          "hit_4ulp": 1.0,
+          "max_ulp": 0
+        }
+      }
+    }
+  }
+}

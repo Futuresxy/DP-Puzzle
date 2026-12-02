@@ -1,6 +1,6 @@
 # DP Accuracy Test Data & Reference Architecture (`testdata_arch`)
 
-本目录包含面向多精度点积单元（DP-Puzzel）的**统一测试数据集**、**256-bit MPFR 高精度数学 Golden**、**NVIDIA B200 原生 Tensor Core 参考结果**，以及**解耦的精度评价与位宽扫描脚本**。
+本目录包含面向多精度点积单元（DP-Puzzel）的**统一测试数据集**、**1024-bit MPFR 数学 Golden**、**NVIDIA B200 原生 Tensor Core 参考结果**，以及**解耦的精度评价与位宽扫描脚本**。
 
 ## 1. 目录结构
 
@@ -12,14 +12,14 @@ testdata_arch/
 │       ├── manifest.json         # 全量元数据 (格式、K、条数、存储类型、分类统计)
 │       └── <fmt>/                # tf32, fp16, bf16, mxfp8_e4m3, mxfp8_e5m2, mxfp6_e3m2, mxfp6_e2m3,
 │                                 # mxfp4_e2m1, nvfp4_e2m1, hif4, int8, uint8
-├── golden/dataset_v1/<fmt>/      # 256-bit MPFR 高精度数学真值
+├── golden/                       # dataset_v1 和 dataset_power_multik_v1 的数学真值
 ├── ref_b200/dataset_v1/<fmt>/    # NVIDIA B200 (sm_100a) 原生 Tensor Core 实测输出 + SASS 校验
 ├── reports/                      # 精度对比报表 (Markdown / JSON)
 └── scripts/
     ├── extract_qwen3_gemm.py     # Qwen3-8B BF16 真实激活与权重切片抓取
     ├── formats.py                # 12 种格式 bit 级编解码器与量化器
     ├── gen_dataset.py            # 测试数据集生成器
-    ├── golden_mpfr.cpp           # C++20 + GNU MPFR 256-bit 精确累加 Golden
+    ├── golden_mpfr.cpp           # C++20 + GNU MPFR 1024-bit 精确累加 Golden
     ├── eval_accuracy.py          # 解耦的精度评价与 DUT vs B200 同层级判定工具
     └── export_txt.py             # 导出可读十六进制 .txt 辅助脚本 (用于 RTL Debug)
 ```
@@ -45,6 +45,21 @@ testdata_arch/
 
 每种格式额外附带 `category_id.bin`（`uint8[N]`）：
 `0=zeros`, `1=infinities`, `2=nans`, `3=normals`, `4=subnormals`, `5=real_qwen3_8b`, `6=cancel`, `7=swamping`, `8=wide_scale`。
+
+### 数学 Golden 的重生与验收
+
+从仓库根目录运行以下命令。生成器在累加发生中间舍入时退出并报告格式、样本和项索引。浮点输出由精确累加结果直接按 RNE 舍入。位宽推导见[数学参考模型](test_arch_detail/test_arch_detail.md#3-高精度数学基准模型mpfr-golden设计)。
+
+```bash
+g++ -O3 -std=c++20 test/testdata_arch/scripts/golden_mpfr.cpp -lmpfr -lgmp -o /tmp/dp_golden_mpfr
+for dataset in dataset_v1 dataset_power_multik_v1; do
+  /tmp/dp_golden_mpfr \
+    --data-root "test/testdata_arch/data/$dataset" \
+    --golden-root "test/testdata_arch/golden/$dataset"
+done
+```
+
+两套数据共 402,680 笔，1024-bit 输出已与独立任意精度整数复算逐笔核对，NaN 按类别比较。本次重生修正了旧数据中的 7 笔 FP32 数值与 2 笔 TF32 零符号。旧位宽扫描报告记录当时的 256-bit 结果。
 
 ## 3. 对接自研 RTL / CModel 进行位宽扫描与比对
 

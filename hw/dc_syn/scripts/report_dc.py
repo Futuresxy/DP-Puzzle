@@ -147,9 +147,13 @@ def analyze(run, resolved):
     flow_pass = valid and timing_status == "PASS" and not electrical_violations and (vt is None or vt["status"] == "PASS")
     return {"schema_version": 2, "run_id": run.name, "purpose": resolved.get("purpose", "RTL 综合面积与时序检查"),
             "time": resolved["created_at"], "top": resolved["gate"]["top"],
+            "profile": resolved["gate"].get("profile"),
+            "ratio": resolved["gate"].get("ratio"),
+            "verify_run": resolved["gate"].get("verify_run"),
             "source_files": [project_path(p) for p in resolved["gate"]["sources"]],
             "rtl_fingerprint": resolved["gate"]["rtl_fingerprint"],
             "export_id": resolved["gate"]["export_id"],
+            "core_export_id": resolved["gate"].get("core_export_id"),
             "status": "measured" if valid else "invalid",
             "synthesis_valid": valid, "timing_pass": valid and timing_status == "PASS", "flow_pass": flow_pass,
             "timing_status": timing_status if valid else "UNKNOWN", "errors": errors, "warnings": warnings,
@@ -169,7 +173,7 @@ def analyze(run, resolved):
             "clock_gating": resolved["constraints"]["clock_gating"],
             "hierarchy": resolved["constraints"]["hierarchy"],
             "frequency_mhz": 1000.0 / resolved["constraints"]["period_ns"],
-            "netlist_files": artifacts, "power_ready": False}
+            "netlist_files": artifacts, "power_ready": bool(flow_pass)}
 
 
 def compact_record(summary):
@@ -226,3 +230,34 @@ def write_summary(run, summary):
     context = {k: "unknown" if v is None else v for k, v in context.items()}
     template = read(run / "inputs/report.md.in")
     (run / "REPORT.md").write_text(template.format(**context), encoding="utf-8")
+    vt_info = summary.get("multi_vt") or {}
+    stage_lines = [
+        f"| `{st}` | {info.get('slack_ns')} | `{info.get('startpoint')}` → `{info.get('endpoint')}` |"
+        for st, info in sorted((summary.get("stage_setup_paths") or {}).items())
+    ]
+    readme_lines = [
+        f"# DC Synthesis Run: `{summary['run_id']}`",
+        "",
+        f"- **Top / Profile**: `{summary['top']}` / `{summary.get('profile') or 'legacy'}` (`parameters={summary.get('parameters')}`)",
+        f"- **RTL Export / Verify Run**: `{summary['export_id']}` | `{summary.get('verify_run') or 'legacy-v1'}`",
+        f"- **Process / PVT / Clock**: {summary['technology']['process']} {summary['technology']['pvt']} | "
+        f"`{summary['frequency_mhz']:.2f} MHz` (`{summary['clock_period_ns']} ns`) | ICG=`{summary['clock_gating']}`",
+        f"- **Status**: `synthesis_valid={summary['synthesis_valid']}`, `flow_pass={summary['flow_pass']}`, "
+        f"`timing={summary['timing_status']}`, `electrical_violations={summary.get('electrical_violations') or []}`",
+        f"- **Area (µm²)**: Total=`{summary['area']['total_cell_area_um2']}`, "
+        f"Comb=`{summary['area']['combinational_area_um2']}`, Seq=`{summary['area']['sequential_area_um2']}`",
+        f"- **Timing (ns)**: Setup WNS=`{summary['setup']['wns_ns']}` (worst=`{summary['setup']['worst_reported_slack_ns']}`), "
+        f"Hold WNS=`{summary['hold']['wns_ns']}` (worst=`{summary['hold']['worst_reported_slack_ns']}`)",
+        f"- **Multi-Vt**: LVT=`{vt_info.get('measured_nonblackbox_cell_percent')}%` / max `{vt_info.get('max_cell_percent')}%` (`{vt_info.get('status')}`)",
+        f"- **Netlist Artifacts**: {', '.join('`' + f + '`' for f in summary.get('netlist_files', []))}",
+        f"- **Errors**: {'; '.join(summary['errors']) or 'None'}",
+    ]
+    if stage_lines:
+        readme_lines += [
+            "",
+            "## Per-Stage Worst Setup Slack",
+            "",
+            "| Stage | Slack (ns) | Path |",
+            "| :--- | ---: | :--- |",
+        ] + stage_lines
+    (run / "README.md").write_text("\n".join(readme_lines) + "\n", encoding="utf-8")

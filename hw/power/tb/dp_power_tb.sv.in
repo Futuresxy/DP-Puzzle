@@ -1,113 +1,180 @@
 `timescale 1fs/1fs
-// Fixed mapped top; same stimulus and pre-edge L8 scoreboard for RTL and gates.
+// Unified v2.0 DP power & GLS verification testbench.
+// - Parameterized for any ratio (GROUPS=1..16, with or without HiF4 ports) and any clock period.
+// - RTL_RECORD_MODE: replays vectors.txt on frozen RTL, cross-checks 1024 workload outputs against
+//   workload_expected.txt (from Verilator dut_out.bin), and emits full expected.txt for GLS.
+// - POWER_NATIVE_SAIF: replays vectors.txt on DC mapped netlist, checks every single cycle (init + 1024)
+//   with 4-state === equality (rejects any X/Z), and captures native SAIF over 512 steady-state cycles.
 module dp_power_tb;
-  localparam integer GROUPS = @GROUPS@;
-  localparam integer CAPACITY = 2048;
-  reg clock = 0;
-  always #500000 clock = ~clock;
-  reg rst_n = 0;
-  reg in_a_valid = 0;
-  reg in_b_valid = 0;
-  reg in_c_valid = 0;
-  wire out_a_ready;
-  wire out_b_ready;
-  wire out_c_ready;
-  reg [GROUPS*64-1:0] in_a = 0;
-  reg [GROUPS*64-1:0] in_b = 0;
-  reg [31:0] in_c = 0;
-  reg [3:0] in_a_datatype = 0;
-  reg [3:0] in_b_datatype = 0;
-  reg in_c_datatype = 0;
-  reg [GROUPS*8-1:0] in_scale_a = 0;
-  reg [GROUPS*8-1:0] in_scale_b = 0;
-  reg [1:0] in_scale_a_datatype = 0;
-  reg [1:0] in_scale_b_datatype = 0;
-  reg [GROUPS*4-1:0] in_hif4_e1_a = 0;
-  reg [GROUPS*4-1:0] in_hif4_e1_b = 0;
-  reg [GROUPS*2-1:0] in_hif4_e2_a = 0;
-  reg [GROUPS*2-1:0] in_hif4_e2_b = 0;
-  reg in_last = 0;
-  wire out_valid;
-  wire [31:0] out_d;
-  wire out_d_datatype;
-  wire out_last;
-  @TOP@ dut (.*);
+  localparam integer          GROUPS             = @GROUPS@;
+  localparam integer          HIF4_E1_W          = @HIF4_E1_W@;
+  localparam integer          HIF4_E2_W          = @HIF4_E2_W@;
+  localparam integer          HAS_HIF4           = @HAS_HIF4@;
+  localparam integer          CAPACITY           = 2048;
+  localparam longint unsigned HALF_PERIOD_FS     = @HALF_PERIOD_FS@;
+  localparam longint unsigned WINDOW_DURATION_FS = 64'd512 * 64'd2 * HALF_PERIOD_FS;
 
-  reg [GROUPS*64-1:0] operand_a [0:CAPACITY-1];
-  reg [GROUPS*64-1:0] operand_b [0:CAPACITY-1];
-  reg [31:0] operand_c [0:CAPACITY-1];
-  reg [GROUPS*8-1:0] scale_a [0:CAPACITY-1];
-  reg [GROUPS*8-1:0] scale_b [0:CAPACITY-1];
-  reg [GROUPS*4-1:0] e1_a [0:CAPACITY-1];
-  reg [GROUPS*4-1:0] e1_b [0:CAPACITY-1];
-  reg [GROUPS*2-1:0] e2_a [0:CAPACITY-1];
-  reg [GROUPS*2-1:0] e2_b [0:CAPACITY-1];
-  integer data_type [0:CAPACITY-1];
-  integer c_type [0:CAPACITY-1];
-  integer scale_type [0:CAPACITY-1];
-  integer last_value [0:CAPACITY-1];
-  reg [31:0] expected [0:CAPACITY-1];
-  integer expected_type [0:CAPACITY-1];
-  integer expected_last [0:CAPACITY-1];
-  integer pending [0:7];
-  integer input_file;
-  integer expected_file;
-  integer output_file;
-  integer window_file;
-  integer count;
-  integer init_count;
-  integer index;
-  integer cycle;
-  integer slot;
-  integer current;
-  integer parsed;
-  integer accepted = 0;
-  integer checked = 0;
-  time start_fs;
-  time end_fs;
+  reg clock = 1'b0;
+  always #(HALF_PERIOD_FS) clock = ~clock;
+
+  reg                        rst_n = 1'b0;
+  reg                        in_a_valid = 1'b0;
+  reg                        in_b_valid = 1'b0;
+  reg                        in_c_valid = 1'b0;
+  wire                       out_a_ready;
+  wire                       out_b_ready;
+  wire                       out_c_ready;
+  reg  [GROUPS*64-1:0]       in_a = {(GROUPS*64){1'b0}};
+  reg  [GROUPS*64-1:0]       in_b = {(GROUPS*64){1'b0}};
+  reg  [31:0]                in_c = 32'd0;
+  reg  [3:0]                 in_a_datatype = 4'd0;
+  reg  [3:0]                 in_b_datatype = 4'd0;
+  reg                        in_c_datatype = 1'b0;
+  reg  [GROUPS*8-1:0]        in_scale_a = {(GROUPS*8){1'b0}};
+  reg  [GROUPS*8-1:0]        in_scale_b = {(GROUPS*8){1'b0}};
+  reg  [1:0]                 in_scale_a_datatype = 2'd0;
+  reg  [1:0]                 in_scale_b_datatype = 2'd0;
+  reg  [HIF4_E1_W-1:0]       in_hif4_e1_a = {HIF4_E1_W{1'b0}};
+  reg  [HIF4_E1_W-1:0]       in_hif4_e1_b = {HIF4_E1_W{1'b0}};
+  reg  [HIF4_E2_W-1:0]       in_hif4_e2_a = {HIF4_E2_W{1'b0}};
+  reg  [HIF4_E2_W-1:0]       in_hif4_e2_b = {HIF4_E2_W{1'b0}};
+  reg                        in_last = 1'b0;
+  wire                       out_valid;
+  wire [31:0]                out_d;
+  wire                       out_d_datatype;
+  wire                       out_last;
+
+  @TOP@ @DUT_PARAM_BLOCK@ dut (
+    .clock               (clock),
+    .rst_n               (rst_n),
+    .in_a_valid          (in_a_valid),
+    .in_b_valid          (in_b_valid),
+    .in_c_valid          (in_c_valid),
+    .out_a_ready         (out_a_ready),
+    .out_b_ready         (out_b_ready),
+    .out_c_ready         (out_c_ready),
+    .in_a                (in_a),
+    .in_b                (in_b),
+    .in_a_datatype       (in_a_datatype),
+    .in_b_datatype       (in_b_datatype),
+    .in_scale_a          (in_scale_a),
+    .in_scale_b          (in_scale_b),
+    .in_scale_a_datatype (in_scale_a_datatype),
+    .in_scale_b_datatype (in_scale_b_datatype),
+@HIF4_PORT_CONNECTIONS@
+    .in_c                (in_c),
+    .in_c_datatype       (in_c_datatype),
+    .in_last             (in_last),
+    .out_valid           (out_valid),
+    .out_d               (out_d),
+    .out_d_datatype      (out_d_datatype),
+    .out_last            (out_last)
+  );
+
+  reg  [GROUPS*64-1:0] operand_a [0:CAPACITY-1];
+  reg  [GROUPS*64-1:0] operand_b [0:CAPACITY-1];
+  reg  [31:0]          operand_c [0:CAPACITY-1];
+  reg  [GROUPS*8-1:0]  scale_a   [0:CAPACITY-1];
+  reg  [GROUPS*8-1:0]  scale_b   [0:CAPACITY-1];
+  reg  [HIF4_E1_W-1:0] e1_a      [0:CAPACITY-1];
+  reg  [HIF4_E1_W-1:0] e1_b      [0:CAPACITY-1];
+  reg  [HIF4_E2_W-1:0] e2_a      [0:CAPACITY-1];
+  reg  [HIF4_E2_W-1:0] e2_b      [0:CAPACITY-1];
+  integer              data_type     [0:CAPACITY-1];
+  integer              c_type        [0:CAPACITY-1];
+  integer              scale_type    [0:CAPACITY-1];
+  integer              last_value    [0:CAPACITY-1];
+  reg  [31:0]          expected      [0:CAPACITY-1];
+  integer              expected_type [0:CAPACITY-1];
+  integer              expected_last [0:CAPACITY-1];
+  reg  [31:0]          workload_ref  [0:1023];
+  integer              pending       [0:7];
+
+  integer          input_file;
+  integer          expected_file;
+  integer          output_file;
+  integer          window_file;
+  integer          count;
+  integer          init_count;
+  integer          index;
+  integer          cycle;
+  integer          slot;
+  integer          current;
+  integer          widx;
+  integer          parsed;
+  integer          accepted = 0;
+  integer          checked = 0;
+  longint unsigned start_fs = 64'd0;
+  longint unsigned end_fs   = 64'd0;
 
   task drive(input integer row);
     begin
-      in_a = operand_a[row];
-      in_b = operand_b[row];
-      in_c = operand_c[row];
-      in_a_datatype = data_type[row];
-      in_b_datatype = data_type[row];
-      in_c_datatype = c_type[row];
-      in_scale_a = scale_a[row];
-      in_scale_b = scale_b[row];
-      in_scale_a_datatype = scale_type[row];
-      in_scale_b_datatype = scale_type[row];
-      in_hif4_e1_a = e1_a[row];
-      in_hif4_e1_b = e1_b[row];
-      in_hif4_e2_a = e2_a[row];
-      in_hif4_e2_b = e2_b[row];
-      in_last = last_value[row];
+      in_a                = operand_a[row];
+      in_b                = operand_b[row];
+      in_c                = operand_c[row];
+      in_a_datatype       = data_type[row][3:0];
+      in_b_datatype       = data_type[row][3:0];
+      in_c_datatype       = c_type[row][0];
+      in_scale_a          = scale_a[row];
+      in_scale_b          = scale_b[row];
+      in_scale_a_datatype = scale_type[row][1:0];
+      in_scale_b_datatype = scale_type[row][1:0];
+      in_hif4_e1_a        = e1_a[row];
+      in_hif4_e1_b        = e1_b[row];
+      in_hif4_e2_a        = e2_a[row];
+      in_hif4_e2_b        = e2_b[row];
+      in_last             = last_value[row][0];
     end
   endtask
 
   initial begin
-    input_file = $fopen("../vectors.txt", "r");
-    expected_file = $fopen("../expected.txt", "r");
+    input_file  = $fopen("../vectors.txt", "r");
     output_file = $fopen("results.txt", "w");
-    if (!input_file || !expected_file || !output_file) $fatal(1, "FAIL file open");
+    if (input_file == 0 || output_file == 0) $fatal(1, "FAIL file open");
+
     parsed = $fscanf(input_file, "%d %d\n", count, init_count);
-    if (parsed != 2 || count != init_count + 1024 || count > CAPACITY) $fatal(1, "FAIL count");
-    for (index=0; index<count; index=index+1) begin
+    if (parsed != 2 || count != init_count + 1024 || count > CAPACITY)
+      $fatal(1, "FAIL header count=%0d init=%0d", count, init_count);
+
+`ifdef RTL_RECORD_MODE
+    expected_file = $fopen("../workload_expected.txt", "r");
+    if (expected_file == 0) $fatal(1, "FAIL open workload_expected.txt");
+    for (index = 0; index < 1024; index = index + 1) begin
+      parsed = $fscanf(expected_file, "%h\n", workload_ref[index]);
+      if (parsed != 1) $fatal(1, "FAIL workload_expected row %0d", index);
+    end
+    $fclose(expected_file);
+    expected_file = $fopen("../expected.txt", "w");
+    if (expected_file == 0) $fatal(1, "FAIL open expected.txt for write");
+`else
+    expected_file = $fopen("../expected.txt", "r");
+    if (expected_file == 0) $fatal(1, "FAIL open expected.txt");
+`endif
+
+    for (index = 0; index < count; index = index + 1) begin
       parsed = $fscanf(input_file, "%d %d %d %d %h %h %h %h %h %h %h %h %h\n",
         data_type[index], c_type[index], scale_type[index], last_value[index],
         operand_a[index], operand_b[index], operand_c[index], scale_a[index], scale_b[index],
         e1_a[index], e2_a[index], e1_b[index], e2_b[index]);
-      if (parsed != 13) $fatal(1, "FAIL input row %0d", index);
+      if (parsed != 13) $fatal(1, "FAIL input row %0d (parsed=%0d)", index, parsed);
+`ifndef RTL_RECORD_MODE
       parsed = $fscanf(expected_file, "%h %d %d\n", expected[index], expected_type[index], expected_last[index]);
-      if (parsed != 3) $fatal(1, "FAIL expected row");
+      if (parsed != 3) $fatal(1, "FAIL expected row %0d", index);
+`endif
     end
-    for (slot=0; slot<8; slot=slot+1) pending[slot] = -1;
+    $fclose(input_file);
+`ifndef RTL_RECORD_MODE
+    $fclose(expected_file);
+`endif
+
+    for (slot = 0; slot < 8; slot = slot + 1) pending[slot] = -1;
     repeat (3) @(posedge clock);
-    for (cycle=0; cycle<count+9; cycle=cycle+1) begin
+
+    for (cycle = 0; cycle < count + 9; cycle = cycle + 1) begin
       @(negedge clock);
-      rst_n = 1;
-      if (cycle == init_count+256) begin
+      rst_n = 1'b1;
+
+      if (cycle == init_count + 256) begin
         start_fs = $time;
 `ifdef POWER_NATIVE_SAIF
         $set_gate_level_monitoring("on");
@@ -115,41 +182,74 @@ module dp_power_tb;
         $toggle_start();
 `endif
       end
-      if (cycle == init_count+768) begin
+
+      if (cycle == init_count + 768) begin
         end_fs = $time;
-        if (end_fs-start_fs != 512000000) $fatal(1, "FAIL measurement duration");
+        if ((end_fs - start_fs) != WINDOW_DURATION_FS)
+          $fatal(1, "FAIL measurement duration got=%0d expected=%0d", end_fs - start_fs, WINDOW_DURATION_FS);
 `ifdef POWER_NATIVE_SAIF
         $toggle_stop();
         $toggle_report("activity.saif", 1.0e-15, "dp_power_tb.dut");
-        window_file = $fopen("window.txt", "w");
-        $fdisplay(window_file, "start_fs=%0d\nend_fs=%0d", start_fs, end_fs);
-        $fclose(window_file);
-        $display("POWER_SAIF_PASS duration_fs=%0d", end_fs-start_fs);
 `endif
+        window_file = $fopen("window.txt", "w");
+        $fdisplay(window_file, "start_fs=%0d", start_fs);
+        $fdisplay(window_file, "end_fs=%0d", end_fs);
+        $fdisplay(window_file, "duration_fs=%0d", end_fs - start_fs);
+        $fdisplay(window_file, "half_period_fs=%0d", HALF_PERIOD_FS);
+        $fclose(window_file);
+        $display("POWER_WINDOW_PASS duration_fs=%0d", end_fs - start_fs);
       end
-      in_a_valid = cycle < count;
-      in_b_valid = cycle < count;
-      in_c_valid = cycle < count;
+
+      in_a_valid = (cycle < count);
+      in_b_valid = (cycle < count);
+      in_c_valid = (cycle < count);
       if (cycle < count) drive(cycle);
+
       @(posedge clock);
-      if ({out_a_ready,out_b_ready,out_c_ready} !== {3{cycle<count}}) $fatal(1, "FAIL handshake %0d", cycle);
+      if ({out_a_ready, out_b_ready, out_c_ready} !== {3{(cycle < count)}})
+        $fatal(1, "FAIL handshake cycle=%0d ready=%b", cycle, {out_a_ready, out_b_ready, out_c_ready});
+
       current = pending[7];
-      if (out_valid !== (current >= 0)) $fatal(1, "FAIL latency/valid cycle=%0d", cycle);
+      if (out_valid !== (current >= 0))
+        $fatal(1, "FAIL latency/valid cycle=%0d out_valid=%b expected=%0d", cycle, out_valid, (current >= 0));
+
       if (current >= 0) begin
-        if (out_d !== expected[current] || out_d_datatype !== (expected_type[current] != 0) ||
+`ifdef RTL_RECORD_MODE
+        if (out_d_datatype !== c_type[current][0] || out_last !== last_value[current][0])
+          $fatal(1, "FAIL rtl sideband cycle=%0d row=%0d", cycle, current);
+        if (current >= init_count) begin
+          widx = current - init_count;
+          if (out_d !== workload_ref[widx])
+            $fatal(1, "FAIL rtl_vs_verilator_ref row=%0d widx=%0d got=%08h ref=%08h",
+                   current, widx, out_d, workload_ref[widx]);
+        end
+        $fdisplay(expected_file, "%08h %0d %0d", out_d, out_d_datatype, out_last);
+`else
+        if (out_d !== expected[current] ||
+            out_d_datatype !== (expected_type[current] != 0) ||
             out_last !== (expected_last[current] != 0))
-          $fatal(1, "FAIL result cycle=%0d row=%0d got=%h expected=%h", cycle,current,out_d,expected[current]);
-        $fdisplay(output_file, "%0d %08h %0d %0d", current,out_d,out_d_datatype,out_last);
-        checked = checked+1;
-        if (checked == init_count) $display("POWER_INIT_PASS checked=%0d", init_count);
+          $fatal(1, "FAIL result cycle=%0d row=%0d got=%08h/%b/%b expected=%08h/%0d/%0d",
+                 cycle, current, out_d, out_d_datatype, out_last,
+                 expected[current], expected_type[current], expected_last[current]);
+`endif
+        $fdisplay(output_file, "%0d %08h %0d %0d", current, out_d, out_d_datatype, out_last);
+        checked = checked + 1;
+        if (checked == init_count)
+          $display("POWER_INIT_PASS checked=%0d", init_count);
       end
-      for (slot=7; slot>0; slot=slot-1) pending[slot] = pending[slot-1];
-      pending[0] = cycle < count ? cycle : -1;
-      if (cycle < count) accepted = accepted+1;
+
+      for (slot = 7; slot > 0; slot = slot - 1) pending[slot] = pending[slot - 1];
+      pending[0] = (cycle < count) ? cycle : -1;
+      if (cycle < count) accepted = accepted + 1;
     end
-    if (accepted != count || checked != count) $fatal(1, "FAIL incomplete replay");
+
+    if (accepted != count || checked != count)
+      $fatal(1, "FAIL incomplete replay accepted=%0d checked=%0d count=%0d", accepted, checked, count);
+`ifdef RTL_RECORD_MODE
+    $fclose(expected_file);
+`endif
     $fclose(output_file);
-    $display("POWER_SIM_PASS accepted=%0d checked=%0d workload=1024 latency=8",accepted,checked);
+    $display("POWER_SIM_PASS accepted=%0d checked=%0d workload=1024 latency=8", accepted, checked);
     $finish;
   end
 endmodule

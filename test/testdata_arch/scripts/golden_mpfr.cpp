@@ -1,4 +1,4 @@
-// High-precision 256-bit MPFR mathematical Golden generator for all 12 DP formats.
+// Exact mathematical Golden generator for all 12 DP formats.
 // Compile: g++ -O3 -std=c++20 golden_mpfr.cpp -lmpfr -lgmp -o golden_mpfr
 #include <mpfr.h>
 #include <algorithm>
@@ -15,7 +15,18 @@
 
 namespace fs = std::filesystem;
 
-static constexpr mpfr_prec_t PREC = 256;
+// Finite products lie on the 2^-286 lattice and have magnitude below 2^286.
+// With K <= 256 and FP32 C, every partial sum fits in 581 significant bits.
+static constexpr mpfr_prec_t PREC = 1024;
+
+static void add_exact(mpfr_ptr sum, mpfr_srcptr term, const std::string &label,
+                      size_t sample, int term_index, const char *accumulator) {
+    if (mpfr_add(sum, sum, term, MPFR_RNDN) != 0) {
+        std::cerr << label << " sample " << sample << " term " << term_index
+                  << ": inexact " << accumulator << " at " << PREC << " bits\n";
+        std::exit(1);
+    }
+}
 
 template <typename T>
 std::vector<T> read_bin(const fs::path &p) {
@@ -285,9 +296,9 @@ static void run_float_format(
             if (!(mpfr_zero_p(prod) && mpfr_signbit(prod) != 0)) {
                 all_neg_zero = false;
             }
-            mpfr_add(acc, acc, prod, MPFR_RNDN);
+            add_exact(acc, prod, label, i, k, "dot product");
             mpfr_abs(prod, prod, MPFR_RNDN);
-            mpfr_add(abs_acc, abs_acc, prod, MPFR_RNDN);
+            add_exact(abs_acc, prod, label, i, k, "sum of magnitudes");
         }
 
         // Add C_init
@@ -295,12 +306,12 @@ static void run_float_format(
         if (!(mpfr_zero_p(cv) && mpfr_signbit(cv) != 0)) {
             all_neg_zero = false;
         }
-        mpfr_add(acc, acc, cv, MPFR_RNDN);
+        add_exact(acc, cv, label, i, K, "dot product plus C");
         if (mpfr_zero_p(acc) && all_neg_zero) {
             mpfr_set_zero(acc, -1);
         }
         mpfr_abs(cv, cv, MPFR_RNDN);
-        mpfr_add(abs_acc, abs_acc, cv, MPFR_RNDN);
+        add_exact(abs_acc, cv, label, i, K, "sum of magnitudes plus |C|");
 
         g_fp64[i] = mpfr_get_d(acc, MPFR_RNDN);
         g_fp32[i] = mpfr_get_flt(acc, MPFR_RNDN);
@@ -412,7 +423,8 @@ int main(int argc, char **argv) {
         return a.label < b.label;
     });
 
-    std::printf("[golden_mpfr] Computing 256-bit MPFR exact golden references (%zu datasets)...\n", jobs.size());
+    std::printf("[golden_mpfr] Computing %ld-bit MPFR exact golden references (%zu datasets)...\n",
+                static_cast<long>(PREC), jobs.size());
     for (const auto &job : jobs) {
         fs::path out_dir = golden_root / job.rel_path;
         if (job.fmt == "int8" || job.fmt == "uint8") {

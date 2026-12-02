@@ -33,7 +33,7 @@ test/testdata_arch/data/dataset_power_multik_v1/
 └── hif4/        K64/  K96/  K128/ K192/ K256/
 
 test/testdata_arch/golden/dataset_power_multik_v1/
-└── （与 data 完全镜像的 <fmt>/K<xx>/，含 256-bit MPFR 精确参考）
+└── （与 data 完全镜像的 <fmt>/K<xx>/，含 MPFR 精确参考）
 ```
 
 ### 2.2 样本分段（每份 2,048 笔）

@@ -67,7 +67,7 @@ verilator --cc --exe --build -O3
 
 ### 日常原生多 K 功能验收（推荐，全部 9 配比 ~3 秒）
 ```bash
-# 全部 9 种主配比（自动匹配原生 K + 自动灌毒 + MPFR 256-bit 评分）
+# 全部 9 种主配比（自动匹配原生 K + 自动灌毒 + MPFR Golden 评分）
 python3 test/run_dp_top_eval.py run --profile all-profiles --power-multik
 
 # 单个内置配比（如 t8h16q32e256 / t8h16q128e256 / q64 / e64）

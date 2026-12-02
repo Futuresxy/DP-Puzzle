@@ -199,7 +199,7 @@ def judge_same_tier(dut_m: dict, nv_m: dict, cat_name: str, alpha: float = 1.25)
 def format_markdown(b200_res: dict, dut_res: dict | None, dut_name: str) -> str:
     lines = ["# DP Accuracy Evaluation Report\n"]
     if dut_res is None:
-        lines.append("## NVIDIA B200 Tensor Core Baseline (vs 256-bit MPFR Golden)\n")
+        lines.append("## NVIDIA B200 Tensor Core Baseline (vs MPFR Golden)\n")
         for fmt, buckets in b200_res.items():
             lines.append(f"### `{fmt}`")
             sample = next(iter(buckets.values()))
@@ -222,7 +222,7 @@ def format_markdown(b200_res: dict, dut_res: dict | None, dut_name: str) -> str:
                         )
             lines.append("")
     else:
-        lines.append(f"## `{dut_name}` vs NVIDIA B200 (against 256-bit MPFR Golden)\n")
+        lines.append(f"## `{dut_name}` vs NVIDIA B200 (against MPFR Golden)\n")
         for fmt, buckets in dut_res.items():
             nv_b = b200_res.get(fmt, {})
             lines.append(f"### `{fmt}`")
