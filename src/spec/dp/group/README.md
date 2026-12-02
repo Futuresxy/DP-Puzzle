@@ -28,3 +28,11 @@ v2.0 将全部四类 Group 的 S5 输出严格统一为相同的 6 个端口（�
 | **QE (`dp_group_qe`)** | 2 × `dp_lane_qe` | 14×8 门控无符号乘法（仅 NVFP4/HiF4 使能） | `U30` | 3 段门控（14b / 8b / 8b）+ 2-bit 紧凑模式 | 省去 T/H/INT8 与宽乘法/移位 | [dp_group_qe.md](dp_group_qe.md) |
 | **Q (`dp_group_q`)** | 2 × `dp_lane_q` | **无（0 个乘法器）**（纯 UE8M0 指数相加） | `U30` | 全 30b 仅 Q 有效时使能 | 零 Scale 乘法器、零 HiF4 端口 | [dp_group_q.md](dp_group_q.md) |
 | **E (`dp_group_e`)** | 2 × `dp_lane_e` | 14×8 门控无符号乘法（S4 已提前完成 sum/abs） | **窄 `U22` LZD** | **仅 22 个 FF**（低 8b 硬接 `0`） | 最小面积与最低翻转功耗 | [dp_group_e.md](dp_group_e.md) |
+
+## 3. S6–S8 组间汇聚、全局规约与 FP32 舍入专题文档
+
+| 流水级 / 专题 | 文档入口 | 核心内容 |
+|---|---|---|
+| **S6 全局对齐与双向移位** | [global_shift/global_shift.md](global_shift/global_shift.md) | 异构参与屏蔽、全局 `E_max` 竞选、单核位反转双向移位 `dp_bidir_shift`、`C` 单向右移与延迟反码 |
+| **S7 可变源数 CSA 与唯一 CPA** | [final_csa/final_csa.md](final_csa/final_csa.md) | 参数化 `OPERANDS (3..18)` 静态分档平衡树、v2.0 统一树取代 v1.9 分段 MUX 的原因与时序分析 |
+| **S8 FP32 规格化与 RNE 舍入** | [norm/norm.md](norm/norm.md) | 宽 LZD + 单向左移规格化、26-bit 紧凑次正规保 Sticky 右移、统一 25-bit RNE 舍入与特殊值/INT32 出口 |

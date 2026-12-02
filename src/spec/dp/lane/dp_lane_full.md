@@ -9,9 +9,9 @@
 | 流水级 | 核心计算逻辑 | 关键寄存器与门控 | RTL 入口 |
 |---|---|---|---|
 | **S1 解包（Unpack）** | 2 层统一解包：底层 3 个专用解码器并行解码 T/H/INT8、Q 字节、E 半字节，经紧凑格式路由输出规范尾数、无偏/偏移指数、乘积符号、特殊值与 `e2` 移位量 | 按格式族分组门控寄存器（T/H/Q 指数与尾数、E 尾数/符号/e2、INT8 标志） | [dp_lane_unpack.v](../../../verilog/unpack/dp_lane_unpack.v) |
-| **S2 乘法与组内 `MAX`** | 尾数乘法阵列生成乘积幅值；并行完成 4 路指数相加与 4-way 局部 `MAX`，并向 Group 暴露 `out_candidate` 参与 2-Lane 公共 `group_max` 选择 | 乘积幅值寄存 + `group_max` 与各路移位差 `shift_amt` 寄存（E/INT8 模式下关闭指数路径） | [dp_mantissa_bank.v](../../../verilog/lane/dp_mantissa_bank.v)、[dp_exponent_bank.v](../../../verilog/lane/dp_exponent_bank.v) |
-| **S3 局部对齐与旁路** | T/H/Q 走 4 路特化 `dp_rtz_shift` 对齐至 `LOCAL_W=27`；E 走 4 路融合 Pair 加法器 `(+/-a +/- b)` 直接旁路移位器；INT8 走 16-bit 补码直通旁路；共享 1 级 XOR 反码 + `cin_sum` | 4 × 28-bit 叶子寄存器（按格式分段使能：E 仅使能高 12b，INT8 仅使能高 16b）+ 3-bit `cin_sum` | [dp_lane_align.v](../../../verilog/lane/dp_lane_align.v) |
-| **S4 Lane 求和树** | 扁平 `4:2 CSA + 3:2 CSA + 唯一 30-bit CPA` 同时规约 4 叶子 + `cin_sum`；HiF4 在树后以 3-way 常量拼接消耗 `e2`；统一 2-bit 坐标左移输出 `S4 SOP (30b)` | 30-bit `r4_sop` + 特殊值与全负零标志 | [dp_lane.v](../../../verilog/lane/dp_lane.v) |
+| **S2 乘法与组内 `MAX`** | 尾数乘法阵列生成乘积幅值；并行完成 4 路指数相加与 4-way 局部 `MAX`，并向 Group 暴露 `out_candidate` 参与 2-Lane 公共 `group_max` 选择 | 8 组粗粒度精度门控寄存器桶（每组 12–38 FF，共 167 FF：`lo8`/`mid`/`hi6`/`e_payload`/`exp_thq`/`exp_q23`/`ctrl`/`valid`），无 2–6b 碎片拆分 | [dp_mantissa_bank.v](../../../verilog/lane/dp_mantissa_bank.v)、[dp_exponent_bank.v](../../../verilog/lane/dp_exponent_bank.v) |
+| **S3 局部对齐与旁路** | T/H/Q 走 4 路特化 `dp_rtz_shift` 对齐至 `LOCAL_W=27`；E 走 4 路融合 Pair 加法器 `(+/-a +/- b)` 直接旁路移位器；INT8 走 16-bit 补码直通旁路；共享 1 级 XOR 反码 + `cin_sum` | 4 × 28-bit 叶子采用 2 段粗粒度门控（高 12b / 低 16b，E 模式下关闭低 16b，与 `dp_lane_qe` 一致）+ 合并控制桶（12 FF） | [dp_lane_align.v](../../../verilog/lane/dp_lane_align.v) |
+| **S4 Lane 求和树** | 扁平 `4:2 CSA + 3:2 CSA + 唯一 30-bit CPA` 同时规约 4 叶子 + `cin_sum`；HiF4 在树后以 3-way 常量拼接消耗 `e2`；统一 2-bit 坐标左移输出 `S4 SOP (30b)` | 2 段粗粒度输出寄存（高 14b + 控制共 18 FF / 低 16b 仅非 E 使能，与 `dp_lane_qe` 一致） | [dp_lane.v](../../../verilog/lane/dp_lane.v) |
 
 ## 2. 核心设计亮点与电路取舍
 

@@ -5,7 +5,8 @@
 本文档说明 S1 解包阶段如何对 11 种输入格式的特殊值（`NaN`、`±Inf`、`±0`、次正规数 Subnormal）进行分类与数值钳位，以及全流水线如何通过**2-bit 按位 OR 闭环编码**极简地完成乘法配对与多级加法特殊值归约。
 
 ---
-
+加法：只要包含NAN｜ -Inf+Inf 输出就是nan； ±Inf加其他都是本身；
+乘法`±0 × ±Inf` 或 `±Inf × ±0` 输出nan；±Infx±Inf 仍是±Inf 符号使用疑惑的符号类型
 ## 1. 特殊值编码体系（不区分 qNaN / sNaN，无独立 `invalid`）
 
 所有常量定义见 [dp_defs.vh](../../../verilog/parameter/dp_defs.vh)。

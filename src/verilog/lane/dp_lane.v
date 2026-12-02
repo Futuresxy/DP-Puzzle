@@ -57,7 +57,6 @@ module dp_lane #(
   localparam integer E_LEAF_W     = `DP_E_PAIR_W + `DP_E_GUARD;
   localparam integer E_LEAF_PAD   = LEAF_W - E_LEAF_W;
   localparam integer INT_LEAF_PAD = LEAF_W - `DP_INT_PRODUCT_W;
-  localparam integer MID_LEAF_W   = E_LEAF_PAD - INT_LEAF_PAD;
   localparam integer SOP_HI_W     = LANE_SOP_W - E_LEAF_PAD;
 
   // Stage valid and datatype pipeline tracking (r1..r4)
@@ -69,16 +68,12 @@ module dp_lane #(
   wire [`DP_TYPE_W-1:0] r2_datatype;
   wire [`DP_TYPE_W-1:0] r3_datatype;
 
-  // Per-stage format family predicates for precision gating and read-side zero restoration
+  // Per-stage format family predicates for coarse-grained precision gating
   wire r1_is_tf32;
   wire r1_is_fp16;
-  wire r1_is_bf16;
-  wire r1_is_th;
   wire r1_is_q;
   wire r1_is_e;
-  wire r1_is_hif4;
   wire r1_is_int8;
-  wire r1_has_special;
 
   wire r2_is_tf32;
   wire r2_is_fp16;
@@ -86,9 +81,6 @@ module dp_lane #(
   wire r2_is_th;
   wire r2_is_q;
   wire r2_is_e;
-  wire r2_is_hif4;
-  wire r2_is_int8;
-  wire r2_has_special;
 
   wire r3_is_tf32;
   wire r3_is_fp16;
@@ -98,39 +90,30 @@ module dp_lane #(
   wire r3_is_hif4;
   wire r3_is_e;
   wire r3_is_int8;
-  wire r3_has_special;
 
-  assign r1_is_tf32     = (r1_datatype == `DP_DT_TF32);
-  assign r1_is_fp16     = (r1_datatype == `DP_DT_FP16);
-  assign r1_is_bf16     = (r1_datatype == `DP_DT_BF16);
-  assign r1_is_th       = r1_is_tf32 | r1_is_fp16 | r1_is_bf16;
-  assign r1_is_q        = (r1_datatype == `DP_DT_MX8_E4M3) | (r1_datatype == `DP_DT_MX8_E5M2) |
-                          (r1_datatype == `DP_DT_MX6_E3M2) | (r1_datatype == `DP_DT_MX6_E2M3);
-  assign r1_is_e        = (r1_datatype == `DP_DT_MXFP4) | (r1_datatype == `DP_DT_NVFP4) | (r1_datatype == `DP_DT_HIF4);
-  assign r1_is_hif4     = (r1_datatype == `DP_DT_HIF4);
-  assign r1_is_int8     = (r1_datatype == `DP_DT_INT8);
-  assign r1_has_special = r1_is_th | (r1_datatype == `DP_DT_MX8_E4M3) | (r1_datatype == `DP_DT_MX8_E5M2);
+  assign r1_is_tf32 = (r1_datatype == `DP_DT_TF32);
+  assign r1_is_fp16 = (r1_datatype == `DP_DT_FP16);
+  assign r1_is_q    = (r1_datatype == `DP_DT_MX8_E4M3) | (r1_datatype == `DP_DT_MX8_E5M2) |
+                      (r1_datatype == `DP_DT_MX6_E3M2) | (r1_datatype == `DP_DT_MX6_E2M3);
+  assign r1_is_e    = (r1_datatype == `DP_DT_MXFP4) | (r1_datatype == `DP_DT_NVFP4) | (r1_datatype == `DP_DT_HIF4);
+  assign r1_is_int8 = (r1_datatype == `DP_DT_INT8);
 
-  assign r2_is_tf32     = (r2_datatype == `DP_DT_TF32);
-  assign r2_is_fp16     = (r2_datatype == `DP_DT_FP16);
-  assign r2_is_bf16     = (r2_datatype == `DP_DT_BF16);
-  assign r2_is_th       = r2_is_tf32 | r2_is_fp16 | r2_is_bf16;
-  assign r2_is_q        = (r2_datatype == `DP_DT_MX8_E4M3) | (r2_datatype == `DP_DT_MX8_E5M2) |
-                          (r2_datatype == `DP_DT_MX6_E3M2) | (r2_datatype == `DP_DT_MX6_E2M3);
-  assign r2_is_e        = (r2_datatype == `DP_DT_MXFP4) | (r2_datatype == `DP_DT_NVFP4) | (r2_datatype == `DP_DT_HIF4);
-  assign r2_is_hif4     = (r2_datatype == `DP_DT_HIF4);
-  assign r2_is_int8     = (r2_datatype == `DP_DT_INT8);
-  assign r2_has_special = r2_is_th | (r2_datatype == `DP_DT_MX8_E4M3) | (r2_datatype == `DP_DT_MX8_E5M2);
+  assign r2_is_tf32 = (r2_datatype == `DP_DT_TF32);
+  assign r2_is_fp16 = (r2_datatype == `DP_DT_FP16);
+  assign r2_is_bf16 = (r2_datatype == `DP_DT_BF16);
+  assign r2_is_th   = r2_is_tf32 | r2_is_fp16 | r2_is_bf16;
+  assign r2_is_q    = (r2_datatype == `DP_DT_MX8_E4M3) | (r2_datatype == `DP_DT_MX8_E5M2) |
+                      (r2_datatype == `DP_DT_MX6_E3M2) | (r2_datatype == `DP_DT_MX6_E2M3);
+  assign r2_is_e    = (r2_datatype == `DP_DT_MXFP4) | (r2_datatype == `DP_DT_NVFP4) | (r2_datatype == `DP_DT_HIF4);
 
-  assign r3_is_tf32     = (r3_datatype == `DP_DT_TF32);
-  assign r3_is_fp16     = (r3_datatype == `DP_DT_FP16);
-  assign r3_is_bf16     = (r3_datatype == `DP_DT_BF16);
-  assign r3_is_th       = r3_is_tf32 | r3_is_fp16 | r3_is_bf16;
-  assign r3_is_e2m1     = (r3_datatype == `DP_DT_MXFP4) | (r3_datatype == `DP_DT_NVFP4);
-  assign r3_is_hif4     = (r3_datatype == `DP_DT_HIF4);
-  assign r3_is_e        = r3_is_e2m1 | r3_is_hif4;
-  assign r3_is_int8     = (r3_datatype == `DP_DT_INT8);
-  assign r3_has_special = r3_is_th | (r3_datatype == `DP_DT_MX8_E4M3) | (r3_datatype == `DP_DT_MX8_E5M2);
+  assign r3_is_tf32 = (r3_datatype == `DP_DT_TF32);
+  assign r3_is_fp16 = (r3_datatype == `DP_DT_FP16);
+  assign r3_is_bf16 = (r3_datatype == `DP_DT_BF16);
+  assign r3_is_th   = r3_is_tf32 | r3_is_fp16 | r3_is_bf16;
+  assign r3_is_e2m1 = (r3_datatype == `DP_DT_MXFP4) | (r3_datatype == `DP_DT_NVFP4);
+  assign r3_is_hif4 = (r3_datatype == `DP_DT_HIF4);
+  assign r3_is_e    = r3_is_e2m1 | r3_is_hif4;
+  assign r3_is_int8 = (r3_datatype == `DP_DT_INT8);
 
   // ==== Stage 1: Compact Unpack and Pre-Paired Special/Sign Capture ====
   wire [`DP_UNPACK_MANT_W-1:0] unpack_mantissa_mul_a_mantissas;
@@ -238,138 +221,82 @@ module dp_lane #(
     .out_e_hi       (p_e_hi_d)
   );
 
-  // Stage 2 compact, precision-gated register boundary (108b products + 30b exp + 2b HiF4 + 30b sideband)
-  wire r1_en;
+  // Stage 2 coarse-grained, precision-gated register boundary (167 FFs in 8 ICG-friendly banks):
+  //   1. ff_s1_s2_ctrl      (15b, all):         datatype, all_neg, neg[3:0], active[3:0], special[1:0]
+  //   2. ff_s1_s2_prod_lo8  (32b, all):         p0..p3[7:0] (shared 8b low slice for all formats)
+  //   3. ff_s1_s2_prod_mid  (30b, T/H/INT8):    p0..p1[15:8], p2..p3[14:8] (gated off in Q/E)
+  //   4. ff_s1_s2_prod_hi6  (12b, TF32/FP16):   p0..p1[21:16] (gated off in BF16/Q/E/INT8)
+  //   5. ff_s1_s2_e_payload (38b, E only):      p_e_hi[31:0], neg[7:4], hif4_e2[1:0]
+  //   6. ff_s1_s2_exp_thq   (27b, T/H/Q):       group_anchor[8:0], e1[8:0], e0[8:0] (unsplit 9b)
+  //   7. ff_s1_s2_exp_q23   (12b, Q only):      e3[5:0], e2[5:0] (unsplit 6b)
+  wire                         r1_en;
+  wire [7:0]                   r2_p0_lo8;
+  wire [7:0]                   r2_p1_lo8;
+  wire [7:0]                   r2_p2_lo8;
+  wire [7:0]                   r2_p3_lo8;
+  wire [7:0]                   r2_p0_mid8;
+  wire [7:0]                   r2_p1_mid8;
+  wire [6:0]                   r2_p2_hi7;
+  wire [6:0]                   r2_p3_hi7;
+  wire [5:0]                   r2_p0_hi6;
+  wire [5:0]                   r2_p1_hi6;
+  wire [4*E_PRODUCT_W-1:0]     r2_e_hi_raw;
+  wire [`DP_Q_LANES-1:0]       r2_neg_lo;
+  wire [`DP_Q_LANES-1:0]       r2_neg_hi_raw;
+  wire [`DP_Q_LANES-1:0]       r2_product_active;
+  wire [`DP_E_GUARD-1:0]       r2_hif4_exponent;
+  wire [`DP_PRODUCT_EXP_W-1:0] r2_e0;
+  wire [`DP_PRODUCT_EXP_W-1:0] r2_e1;
+  wire [`DP_Q_EXP_W:0]         r2_e2;
+  wire [`DP_Q_EXP_W:0]         r2_e3;
+  wire [`DP_PRODUCT_EXP_W-1:0] r2_group_anchor;
+  wire [`DP_SPECIAL_W-1:0]     r2_special_flags;
+  wire                         r2_all_products_negative;
+
   assign r1_en = rst_n & r1_valid;
 
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s1_s2_valid (.clock(clock), .rst_n(rst_n), .in_d(r1_valid), .out_q(r2_valid));
+  dp_lib_DFFE #(.WIDTH(`DP_TYPE_W + 1 + 2 * `DP_Q_LANES + `DP_SPECIAL_W))
+  ff_s1_s2_ctrl (.clock(clock), .in_en(r1_en), .in_d({r1_datatype, r1_all_products_negative, r1_product_negative[3:0], r1_product_active, r1_special_flags}), .out_q({r2_datatype, r2_all_products_negative, r2_neg_lo, r2_product_active, r2_special_flags}));
+  dp_lib_DFFE #(.WIDTH(32))
+  ff_s1_s2_prod_lo8 (.clock(clock), .in_en(r1_en), .in_d({p3_d[7:0], p2_d[7:0], p1_d[7:0], p0_d[7:0]}), .out_q({r2_p3_lo8, r2_p2_lo8, r2_p1_lo8, r2_p0_lo8}));
+  dp_lib_DFFE #(.WIDTH(30))
+  ff_s1_s2_prod_mid (.clock(clock), .in_en(r1_en & ~r1_is_q & ~r1_is_e), .in_d({p3_d[14:8], p2_d[14:8], p1_d[15:8], p0_d[15:8]}), .out_q({r2_p3_hi7, r2_p2_hi7, r2_p1_mid8, r2_p0_mid8}));
+  dp_lib_DFFE #(.WIDTH(12))
+  ff_s1_s2_prod_hi6 (.clock(clock), .in_en(r1_en & (r1_is_tf32 | r1_is_fp16)), .in_d({p1_d[21:16], p0_d[21:16]}), .out_q({r2_p1_hi6, r2_p0_hi6}));
+  dp_lib_DFFE #(.WIDTH(4 * E_PRODUCT_W + `DP_Q_LANES + `DP_E_GUARD))
+  ff_s1_s2_e_payload (.clock(clock), .in_en(r1_en & r1_is_e), .in_d({hif4_e2_sum_d, r1_product_negative[7:4], p_e_hi_d}), .out_q({r2_hif4_exponent, r2_neg_hi_raw, r2_e_hi_raw}));
+  dp_lib_DFFE #(.WIDTH(3 * `DP_PRODUCT_EXP_W))
+  ff_s1_s2_exp_thq (.clock(clock), .in_en(r1_en & ~r1_is_e & ~r1_is_int8), .in_d({in_group_max, e1_d, e0_d}), .out_q({r2_group_anchor, r2_e1, r2_e0}));
+  dp_lib_DFFE #(.WIDTH(2 * (`DP_Q_EXP_W + 1)))
+  ff_s1_s2_exp_q23 (.clock(clock), .in_en(r1_en & r1_is_q), .in_d({e3_d, e2_d}), .out_q({r2_e3, r2_e2}));
 
-  // Product registers (106 FFs total: 2x22b + 2x15b + 4x8b)
-  wire [7:0]               r2_p0_lo8;
-  wire [7:0]               r2_p0_mid8;
-  wire [5:0]               r2_p0_hi6;
-  wire [7:0]               r2_p1_lo8;
-  wire [7:0]               r2_p1_mid8;
-  wire [5:0]               r2_p1_hi6;
-  wire [7:0]               r2_p2_lo8;
-  wire [7:0]               r2_p3_lo8;
-  wire [6:0]               r2_p2_hi7;
-  wire [6:0]               r2_p3_hi7;
-  wire [4*E_PRODUCT_W-1:0] r2_e_hi_raw;
-
-  dp_lib_DFFE #(.WIDTH(8))
-  ff_s1_s2_p0_lo8 (.clock(clock), .in_en(r1_en), .in_d(p0_d[7:0]), .out_q(r2_p0_lo8));
-  dp_lib_DFFE #(.WIDTH(8))
-  ff_s1_s2_p0_mid8 (.clock(clock), .in_en(r1_en & ~r1_is_q & ~r1_is_e), .in_d(p0_d[15:8]), .out_q(r2_p0_mid8));
-  dp_lib_DFFE #(.WIDTH(6))
-  ff_s1_s2_p0_hi6 (.clock(clock), .in_en(r1_en & (r1_is_tf32 | r1_is_fp16)), .in_d(p0_d[21:16]), .out_q(r2_p0_hi6));
-
-  dp_lib_DFFE #(.WIDTH(8))
-  ff_s1_s2_p1_lo8 (.clock(clock), .in_en(r1_en & ~r1_is_tf32), .in_d(p1_d[7:0]), .out_q(r2_p1_lo8));
-  dp_lib_DFFE #(.WIDTH(8))
-  ff_s1_s2_p1_mid8 (.clock(clock), .in_en(r1_en & (r1_is_fp16 | r1_is_bf16 | r1_is_int8)), .in_d(p1_d[15:8]), .out_q(r2_p1_mid8));
-  dp_lib_DFFE #(.WIDTH(6))
-  ff_s1_s2_p1_hi6 (.clock(clock), .in_en(r1_en & r1_is_fp16), .in_d(p1_d[21:16]), .out_q(r2_p1_hi6));
-
-  dp_lib_DFFE #(.WIDTH(16))
-  ff_s1_s2_p23_lo8 (.clock(clock), .in_en(r1_en & ~r1_is_th), .in_d({p3_d[7:0], p2_d[7:0]}), .out_q({r2_p3_lo8, r2_p2_lo8}));
-  dp_lib_DFFE #(.WIDTH(14))
-  ff_s1_s2_p23_hi7 (.clock(clock), .in_en(r1_en & r1_is_int8), .in_d({p3_d[14:8], p2_d[14:8]}), .out_q({r2_p3_hi7, r2_p2_hi7}));
-
-  dp_lib_DFFE #(.WIDTH(4 * E_PRODUCT_W))
-  ff_s1_s2_e_hi (.clock(clock), .in_en(r1_en & r1_is_e), .in_d(p_e_hi_d), .out_q(r2_e_hi_raw));
-
+  // Clean S2 -> S3 logical product/sign views (zero-mask gated upper buckets to prevent stale toggling)
+  wire                         r2_use_mid;
+  wire                         r2_use_hi6;
   wire [`DP_PRODUCT_W-1:0]     r2_p0;
   wire [`DP_PRODUCT_W-1:0]     r2_p1;
   wire [`DP_INT_PRODUCT_W-2:0] r2_p2;
   wire [`DP_INT_PRODUCT_W-2:0] r2_p3;
   wire [4*E_PRODUCT_W-1:0]     r2_e_hi;
-
-  assign r2_p0   = {
-    (r2_is_tf32 | r2_is_fp16) ? r2_p0_hi6  : 6'd0,
-    (~r2_is_q & ~r2_is_e)     ? r2_p0_mid8 : 8'd0,
-    r2_p0_lo8
-  };
-  assign r2_p1   = {
-    r2_is_fp16                               ? r2_p1_hi6  : 6'd0,
-    (r2_is_fp16 | r2_is_bf16 | r2_is_int8)   ? r2_p1_mid8 : 8'd0,
-    ~r2_is_tf32                              ? r2_p1_lo8  : 8'd0
-  };
-  assign r2_p2   = {(r2_is_int8 ? r2_p2_hi7 : 7'd0), (~r2_is_th ? r2_p2_lo8 : 8'd0)};
-  assign r2_p3   = {(r2_is_int8 ? r2_p3_hi7 : 7'd0), (~r2_is_th ? r2_p3_lo8 : 8'd0)};
-  assign r2_e_hi = r2_is_e ? r2_e_hi_raw : {(4 * E_PRODUCT_W){1'b0}};
-
-  // Exponent registers (30 FFs + 2b HiF4)
-  wire [`DP_Q_EXP_W:0]                     r2_e0_lo6;
-  wire [`DP_PRODUCT_EXP_W-`DP_Q_EXP_W-2:0] r2_e0_hi3;
-  wire [`DP_Q_EXP_W:0]                     r2_e1_lo6;
-  wire [`DP_PRODUCT_EXP_W-`DP_Q_EXP_W-2:0] r2_e1_hi3;
-  wire [`DP_Q_EXP_W:0]                     r2_e2_raw;
-  wire [`DP_Q_EXP_W:0]                     r2_e3_raw;
-  wire [`DP_E_GUARD-1:0]                   r2_hif4_exponent;
-
-  dp_lib_DFFE #(.WIDTH(`DP_Q_EXP_W + 1))
-  ff_s1_s2_e0_lo6 (.clock(clock), .in_en(r1_en & ~r1_is_e & ~r1_is_int8), .in_d(e0_d[`DP_Q_EXP_W:0]), .out_q(r2_e0_lo6));
-  dp_lib_DFFE #(.WIDTH(`DP_PRODUCT_EXP_W - `DP_Q_EXP_W - 1))
-  ff_s1_s2_e0_hi3 (.clock(clock), .in_en(r1_en & (r1_is_tf32 | r1_is_bf16)), .in_d(e0_d[`DP_PRODUCT_EXP_W-1:`DP_Q_EXP_W+1]), .out_q(r2_e0_hi3));
-
-  dp_lib_DFFE #(.WIDTH(`DP_Q_EXP_W + 1))
-  ff_s1_s2_e1_lo6 (.clock(clock), .in_en(r1_en & ~r1_is_tf32 & ~r1_is_e & ~r1_is_int8), .in_d(e1_d[`DP_Q_EXP_W:0]), .out_q(r2_e1_lo6));
-  dp_lib_DFFE #(.WIDTH(`DP_PRODUCT_EXP_W - `DP_Q_EXP_W - 1))
-  ff_s1_s2_e1_hi3 (.clock(clock), .in_en(r1_en & r1_is_bf16), .in_d(e1_d[`DP_PRODUCT_EXP_W-1:`DP_Q_EXP_W+1]), .out_q(r2_e1_hi3));
-
-  dp_lib_DFFE #(.WIDTH(2 * (`DP_Q_EXP_W + 1)))
-  ff_s1_s2_e23_q (.clock(clock), .in_en(r1_en & r1_is_q), .in_d({e3_d, e2_d}), .out_q({r2_e3_raw, r2_e2_raw}));
-  dp_lib_DFFE #(.WIDTH(`DP_E_GUARD))
-  ff_s1_s2_hif4_e2 (.clock(clock), .in_en(r1_en & r1_is_hif4), .in_d(hif4_e2_sum_d), .out_q(r2_hif4_exponent));
-
-  wire [`DP_PRODUCT_EXP_W-1:0] r2_e0;
-  wire [`DP_PRODUCT_EXP_W-1:0] r2_e1;
-  wire [`DP_Q_EXP_W:0]         r2_e2;
-  wire [`DP_Q_EXP_W:0]         r2_e3;
-
-  assign r2_e0 = (~r2_is_e & ~r2_is_int8) ?
-                 {((r2_is_tf32 | r2_is_bf16) ? r2_e0_hi3 : 3'd0), r2_e0_lo6} :
-                 {`DP_PRODUCT_EXP_W{1'b0}};
-  assign r2_e1 = (~r2_is_tf32 & ~r2_is_e & ~r2_is_int8) ?
-                 {(r2_is_bf16 ? r2_e1_hi3 : 3'd0), r2_e1_lo6} :
-                 {`DP_PRODUCT_EXP_W{1'b0}};
-  assign r2_e2 = r2_is_q ? r2_e2_raw : {(`DP_Q_EXP_W + 1){1'b0}};
-  assign r2_e3 = r2_is_q ? r2_e3_raw : {(`DP_Q_EXP_W + 1){1'b0}};
-
-  // Bundled and precision-gated S2 sideband registers (30 FFs; drops dead active[7:4])
-  wire [`DP_Q_LANES-1:0]       r2_neg_lo;
-  wire [`DP_Q_LANES-1:0]       r2_neg_hi_raw;
   wire [`DP_E_LANES-1:0]       r2_product_negative;
-  wire [`DP_Q_LANES-1:0]       r2_product_active;
-  wire [`DP_PRODUCT_EXP_W-1:0] r2_group_anchor_raw;
-  wire [`DP_PRODUCT_EXP_W-1:0] r2_group_anchor;
-  wire [`DP_SPECIAL_W-1:0]     r2_special_raw;
-  wire [`DP_SPECIAL_W-1:0]     r2_special_flags;
-  wire                         r2_all_products_negative;
 
-  dp_lib_DFFE #(.WIDTH(`DP_TYPE_W + 1 + 2 * `DP_Q_LANES))
-  ff_s1_s2_ctrl_lo (.clock(clock), .in_en(r1_en), .in_d({r1_datatype, r1_all_products_negative, r1_product_negative[3:0], r1_product_active}), .out_q({r2_datatype, r2_all_products_negative, r2_neg_lo, r2_product_active}));
-  dp_lib_DFFE #(.WIDTH(`DP_Q_LANES))
-  ff_s1_s2_e_neg_hi (.clock(clock), .in_en(r1_en & r1_is_e), .in_d(r1_product_negative[7:4]), .out_q(r2_neg_hi_raw));
-  dp_lib_DFFE #(.WIDTH(`DP_PRODUCT_EXP_W))
-  ff_s1_s2_anchor (.clock(clock), .in_en(r1_en & ~r1_is_e & ~r1_is_int8), .in_d(in_group_max), .out_q(r2_group_anchor_raw));
-  dp_lib_DFFE #(.WIDTH(`DP_SPECIAL_W))
-  ff_s1_s2_special (.clock(clock), .in_en(r1_en & r1_has_special), .in_d(r1_special_flags), .out_q(r2_special_raw));
-
+  assign r2_use_mid          = ~r2_is_q & ~r2_is_e;
+  assign r2_use_hi6          = r2_is_tf32 | r2_is_fp16;
+  assign r2_p0               = {r2_use_hi6 ? r2_p0_hi6 : 6'd0, r2_use_mid ? r2_p0_mid8 : 8'd0, r2_p0_lo8};
+  assign r2_p1               = {r2_use_hi6 ? r2_p1_hi6 : 6'd0, r2_use_mid ? r2_p1_mid8 : 8'd0, r2_p1_lo8};
+  assign r2_p2               = {r2_use_mid ? r2_p2_hi7 : 7'd0, r2_p2_lo8};
+  assign r2_p3               = {r2_use_mid ? r2_p3_hi7 : 7'd0, r2_p3_lo8};
+  assign r2_e_hi             = r2_is_e ? r2_e_hi_raw : {(4 * E_PRODUCT_W){1'b0}};
   assign r2_product_negative = {(r2_is_e ? r2_neg_hi_raw : {`DP_Q_LANES{1'b0}}), r2_neg_lo};
-  assign r2_group_anchor     = (~r2_is_e & ~r2_is_int8) ? r2_group_anchor_raw : {`DP_PRODUCT_EXP_W{1'b0}};
-  assign r2_special_flags    = r2_has_special ? r2_special_raw : {`DP_SPECIAL_W{1'b0}};
 
   // ==== Stage 3: Specialized Local Alignment, Fused FP4 Pair Sum, and Ones-Complement ====
   wire [`DP_Q_LANES*LEAF_W-1:0] aligned_leaves_d;
   wire [2:0]                    cin_sum_d;
   wire [`DP_Q_LANES*LEAF_W-1:0] r3_aligned_leaves;
-  wire [2:0]                    r3_cin_sum_raw;
   wire [2:0]                    r3_cin_sum;
   wire [`DP_E_GUARD-1:0]        r3_hif4_exponent;
-  wire [`DP_SPECIAL_W-1:0]      r3_special_raw;
   wire [`DP_SPECIAL_W-1:0]      r3_special_flags;
   wire                          r3_all_products_negative;
 
@@ -396,27 +323,22 @@ module dp_lane #(
     .out_cin_sum (cin_sum_d)
   );
 
-  // Stage 3 register boundary (per-leaf active gating + 3-segment E/INT8 zero-padding gating)
+  // Stage 3 coarse-grained register boundary (2-segment leaf gating matching dp_lane_qe)
   wire r2_en;
   assign r2_en = rst_n & r2_valid;
 
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s2_s3_valid (.clock(clock), .rst_n(rst_n), .in_d(r2_valid), .out_q(r3_valid));
-  dp_lib_DFFE #(.WIDTH(`DP_E_GUARD))
-  ff_s2_s3_hif4_e2 (.clock(clock), .in_en(r2_en & r2_is_hif4), .in_d(r2_hif4_exponent), .out_q(r3_hif4_exponent));
-  dp_lib_DFFE #(.WIDTH(3))
-  ff_s2_s3_cin_sum (.clock(clock), .in_en(r2_en & ~r2_is_e), .in_d(cin_sum_d), .out_q(r3_cin_sum_raw));
-
-  assign r3_cin_sum = r3_is_e ? 3'd0 : r3_cin_sum_raw;
+  dp_lib_DFFE #(.WIDTH(`DP_TYPE_W + 1 + `DP_E_GUARD + 3 + `DP_SPECIAL_W))
+  ff_s2_s3_ctrl (.clock(clock), .in_en(r2_en), .in_d({r2_datatype, r2_all_products_negative, r2_hif4_exponent, cin_sum_d, r2_special_flags}), .out_q({r3_datatype, r3_all_products_negative, r3_hif4_exponent, r3_cin_sum, r3_special_flags}));
 
   genvar leaf_index;
   generate
     for (leaf_index = 0; leaf_index < `DP_Q_LANES; leaf_index = leaf_index + 1) begin : g_leaf_register
-      wire                    s2_leaf_active;
-      wire                    s3_leaf_active;
-      wire [E_LEAF_W-1:0]     r3_leaf_hi;
-      wire [MID_LEAF_W-1:0]   r3_leaf_mid;
-      wire [INT_LEAF_PAD-1:0] r3_leaf_lo;
+      wire                  s2_leaf_active;
+      wire                  s3_leaf_active;
+      wire [E_LEAF_W-1:0]   r3_leaf_hi; // for low power fp4 high 12 bit and 16 low bit is zero
+      wire [E_LEAF_PAD-1:0] r3_leaf_lo;
 
       assign s2_leaf_active = (leaf_index == 0) ? 1'b1 :
                               (leaf_index == 1) ? ~r2_is_tf32 :
@@ -427,25 +349,15 @@ module dp_lane #(
 
       dp_lib_DFFE #(.WIDTH(E_LEAF_W))
       ff_s2_s3_leaf_hi (.clock(clock), .in_en(r2_en & s2_leaf_active), .in_d(aligned_leaves_d[leaf_index*LEAF_W+E_LEAF_PAD+:E_LEAF_W]), .out_q(r3_leaf_hi));
-      dp_lib_DFFE #(.WIDTH(MID_LEAF_W))
-      ff_s2_s3_leaf_mid (.clock(clock), .in_en(r2_en & s2_leaf_active & ~r2_is_e), .in_d(aligned_leaves_d[leaf_index*LEAF_W+INT_LEAF_PAD+:MID_LEAF_W]), .out_q(r3_leaf_mid));
-      dp_lib_DFFE #(.WIDTH(INT_LEAF_PAD))
-      ff_s2_s3_leaf_lo (.clock(clock), .in_en(r2_en & s2_leaf_active & ~r2_is_e & ~r2_is_int8), .in_d(aligned_leaves_d[leaf_index*LEAF_W+:INT_LEAF_PAD]), .out_q(r3_leaf_lo));
+      dp_lib_DFFE #(.WIDTH(E_LEAF_PAD))
+      ff_s2_s3_leaf_lo (.clock(clock), .in_en(r2_en & s2_leaf_active & ~r2_is_e), .in_d(aligned_leaves_d[leaf_index*LEAF_W+:E_LEAF_PAD]), .out_q(r3_leaf_lo));
 
       assign r3_aligned_leaves[leaf_index*LEAF_W+:LEAF_W] = {
-        s3_leaf_active                            ? r3_leaf_hi  : {E_LEAF_W{1'b0}},
-        (s3_leaf_active & ~r3_is_e)               ? r3_leaf_mid : {MID_LEAF_W{1'b0}},
-        (s3_leaf_active & ~r3_is_e & ~r3_is_int8) ? r3_leaf_lo  : {INT_LEAF_PAD{1'b0}}
+        s3_leaf_active               ? r3_leaf_hi : {E_LEAF_W{1'b0}},
+        (s3_leaf_active & ~r3_is_e)  ? r3_leaf_lo : {E_LEAF_PAD{1'b0}}
       };
     end
   endgenerate
-
-  dp_lib_DFFE #(.WIDTH(`DP_TYPE_W + 1))
-  ff_s2_s3_ctrl (.clock(clock), .in_en(r2_en), .in_d({r2_datatype, r2_all_products_negative}), .out_q({r3_datatype, r3_all_products_negative}));
-  dp_lib_DFFE #(.WIDTH(`DP_SPECIAL_W))
-  ff_s2_s3_special (.clock(clock), .in_en(r2_en & r2_has_special), .in_d(r2_special_flags), .out_q(r3_special_raw));
-
-  assign r3_special_flags = r3_has_special ? r3_special_raw : {`DP_SPECIAL_W{1'b0}};
 
   // ==== Stage 4: Flat 4:2 + 3:2 CSA Compression, Unique 30b CPA, and 2-Bit Shift Normalization ====
   wire [LANE_SOP_W-1:0]        leaf0_ext;
@@ -487,9 +399,9 @@ module dp_lane #(
   );
 
   assign lane_sum_d = $signed(csa32_sum + csa32_carry);
-
+  //
   // Unified left shift (0/1/2 bits): TF32 & MX/NV = 2, FP16/BF16 = 1, HiF4 = e2_sum (0..2), Q/INT8 = 0
-  assign s3_lane_shift = r3_is_hif4               ? r3_hif4_exponent :
+  assign s3_lane_shift = r3_is_hif4                ? r3_hif4_exponent :
                          (r3_is_tf32 | r3_is_e2m1) ? 2'd2 :
                          (r3_is_fp16 | r3_is_bf16) ? 2'd1 :
                                                      2'd0;
@@ -497,37 +409,22 @@ module dp_lane #(
                          (s3_lane_shift == 2'd1) ? {lane_sum_d[LANE_SOP_W-2:0], 1'b0} :
                                                    lane_sum_d;
 
-  // Stage 4 register boundary (gates structural trailing zeros on E [15:0] and INT8 [11:0])
-  wire                    r3_en;
-  wire [SOP_HI_W-1:0]     r4_sop_hi;
-  wire [MID_LEAF_W-1:0]   r4_sop_mid;
-  wire [INT_LEAF_PAD-1:0] r4_sop_lo;
-  wire                    r4_is_e;
-  wire                    r4_is_int8;
-  wire                    r4_has_special;
-  wire [`DP_SPECIAL_W-1:0] r4_special_raw;
+  // Stage 4 coarse-grained output registers (2-segment SOP gating matching dp_lane_qe)
+  wire                  r3_en;
+  wire [SOP_HI_W-1:0]   r4_sop_hi;
+  wire [E_LEAF_PAD-1:0] r4_sop_lo;
+  wire                  r4_is_e;
 
   assign r3_en = rst_n & r3_valid;
 
   dp_lib_DFFRU #(.WIDTH(1))
   ff_s3_s4_valid (.clock(clock), .rst_n(rst_n), .in_d(r3_valid), .out_q(r4_valid));
-  dp_lib_DFFE #(.WIDTH(SOP_HI_W))
-  ff_s3_s4_sop_hi (.clock(clock), .in_en(r3_en), .in_d(lane_sop_d[LANE_SOP_W-1:E_LEAF_PAD]), .out_q(r4_sop_hi));
-  dp_lib_DFFE #(.WIDTH(MID_LEAF_W))
-  ff_s3_s4_sop_mid (.clock(clock), .in_en(r3_en & ~r3_is_e), .in_d(lane_sop_d[E_LEAF_PAD-1:INT_LEAF_PAD]), .out_q(r4_sop_mid));
-  dp_lib_DFFE #(.WIDTH(INT_LEAF_PAD))
-  ff_s3_s4_sop_lo (.clock(clock), .in_en(r3_en & ~r3_is_e & ~r3_is_int8), .in_d(lane_sop_d[INT_LEAF_PAD-1:0]), .out_q(r4_sop_lo));
-  dp_lib_DFFE #(.WIDTH(4))
-  ff_s3_s4_ctrl (.clock(clock), .in_en(r3_en), .in_d({r3_is_e, r3_is_int8, r3_has_special, r3_all_products_negative}), .out_q({r4_is_e, r4_is_int8, r4_has_special, out_all_negative}));
-  dp_lib_DFFE #(.WIDTH(`DP_SPECIAL_W))
-  ff_s3_s4_special (.clock(clock), .in_en(r3_en & r3_has_special), .in_d(r3_special_flags), .out_q(r4_special_raw));
+  dp_lib_DFFE #(.WIDTH(SOP_HI_W + 2 + `DP_SPECIAL_W))
+  ff_s3_s4_sop_hi (.clock(clock), .in_en(r3_en), .in_d({lane_sop_d[LANE_SOP_W-1:E_LEAF_PAD], r3_is_e, r3_all_products_negative, r3_special_flags}), .out_q({r4_sop_hi, r4_is_e, out_all_negative, out_special}));
+  dp_lib_DFFE #(.WIDTH(E_LEAF_PAD))
+  ff_s3_s4_sop_lo (.clock(clock), .in_en(r3_en & ~r3_is_e), .in_d(lane_sop_d[E_LEAF_PAD-1:0]), .out_q(r4_sop_lo));
 
-  assign out_valid   = r4_valid;
-  assign out_sop     = $signed({
-    r4_sop_hi,
-    (~r4_is_e)               ? r4_sop_mid : {MID_LEAF_W{1'b0}},
-    (~r4_is_e & ~r4_is_int8) ? r4_sop_lo  : {INT_LEAF_PAD{1'b0}}
-  });
-  assign out_special = r4_has_special ? r4_special_raw : {`DP_SPECIAL_W{1'b0}};
+  assign out_valid = r4_valid;
+  assign out_sop   = $signed({r4_sop_hi, (~r4_is_e ? r4_sop_lo : {E_LEAF_PAD{1'b0}})});
 
 endmodule

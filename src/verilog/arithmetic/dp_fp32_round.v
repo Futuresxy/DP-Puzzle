@@ -1,11 +1,12 @@
 `include "dp_defs.vh"
 
-// Stage 8 combinational finite SOP-to-FP32 normalizer and RNE rounder.
+// Stage 8 combinational SOP-to-FP32 normalizer, RNE rounder, and 2-bit special-value packer.
 // Architecture:
-//   1. Sign-magnitude + LZD -> single unidirectional SUM_W-bit left normalizer (parallel with exponent).
+//   1. Special-value isolation + sign-magnitude + LZD -> single unidirectional SUM_W-bit left normalizer.
 //   2. Normal path slices {sig24, G, S} directly with zero comparators.
 //   3. Subnormal path uses a compact 26-bit 5-stage sticky-preserving right barrel shifter.
 //   4. Unified 25-bit RNE incrementer handles rounding, subnormal-to-normal promotion, and Inf overflow.
+//   5. Final special-value override resolves 2-bit in_special (qNaN / +Inf / -Inf) directly into out_bits.
 // Precision / signal | S | I                  | F
 // ------------------ | - | ------------------ | --------------
 // Input SOP (TC)     | 1 | SUM_W-GLOBAL_MAG_W | GLOBAL_MAG_W-1
@@ -18,6 +19,7 @@ module dp_fp32_round #(
   input  wire signed [   SUM_W-1:0] in_sum,
   input  wire signed [ANCHOR_W-1:0] in_anchor,
   input  wire                       in_negative_zero,
+  input  wire [  `DP_SPECIAL_W-1:0] in_special,
   output wire [     `DP_FP32_W-1:0] out_bits
 );
 
@@ -34,14 +36,18 @@ module dp_fp32_round #(
   localparam signed [EXP_CALC_W-1:0]    SUB_MAX_SHIFT  = 25;
   localparam integer                    WIN_W          = `DP_FP32_M + 2; // {sig24[23:0], G, S}
 
-  // 1. Extract sign-magnitude and detect leading zeros
+  // 1. Extract sign-magnitude (isolated on special values) and detect leading zeros
+  wire               has_special;
   wire               sign_value;
   wire [  SUM_W-1:0] magnitude;
   wire [COUNT_W-1:0] leading;
   wire               active;
 
-  assign sign_value = in_sum[SUM_W-1] | ((in_sum == 0) & in_negative_zero);
-  assign magnitude  = in_sum[SUM_W-1] ? -in_sum : in_sum;
+  assign has_special = |in_special;
+  assign sign_value  = in_sum[SUM_W-1] | ((in_sum == 0) & in_negative_zero);
+  assign magnitude   = has_special     ? {SUM_W{1'b0}} :
+                       in_sum[SUM_W-1] ? -in_sum :
+                                         in_sum;
 
   dp_lzd #(
     .W (SUM_W)
@@ -79,9 +85,9 @@ module dp_fp32_round #(
   wire [WIN_W-1:0] round_window;
 
   assign norm_window      = {
-    norm_magnitude[SUM_W-1-:`DP_FP32_M],
-    norm_magnitude[SUM_W-`DP_FP32_M-1],
-    (|norm_magnitude[SUM_W-`DP_FP32_M-2:0])
+    norm_magnitude[SUM_W-1-:`DP_FP32_M], //24
+    norm_magnitude[SUM_W-`DP_FP32_M-1], //G
+    (|norm_magnitude[SUM_W-`DP_FP32_M-2:0]) //S
   };
   assign sub_stage1       = subnormal_shift_amt[0] ?
                             {1'b0,  norm_window[WIN_W-1:2],  (|norm_window[1:0])}  : norm_window;
@@ -106,6 +112,7 @@ module dp_fp32_round #(
   wire signed [EXP_CALC_W-1:0] exponent_after_carry;
   wire signed [EXP_CALC_W-1:0] biased_exponent;
   wire [      `DP_FP32_W-1:0] finite_bits;
+  wire [      `DP_FP32_W-1:0] finite_result;
 
   assign significand_pre      = round_window[WIN_W-1:2];
   assign guard_bit            = round_window[1];
@@ -121,7 +128,13 @@ module dp_fp32_round #(
                                  {1'b0, biased_exponent[`DP_FP32_E-1:0],
                                   normal_carry ? {`DP_FP32_F{1'b0}} : significand_rounded[`DP_FP32_F-1:0]}) :
                                 {{(`DP_FP32_W - `DP_FP32_M){1'b0}}, significand_rounded[`DP_FP32_M-1:0]};
-  assign out_bits             = {sign_value, {(`DP_FP32_W - 1){1'b0}}} |
+  assign finite_result        = {sign_value, {(`DP_FP32_W - 1){1'b0}}} |
                                 (active ? finite_bits : {`DP_FP32_W{1'b0}});
+
+  // 5. Final IEEE-754 special-value resolution (2'b11=qNaN, 2'b01=+Inf, 2'b10=-Inf, 2'b00=finite)
+  assign out_bits             = (in_special == `DP_SP_NAN)     ? `DP_FP32_QNAN :
+                                (in_special == `DP_SP_POS_INF) ? `DP_FP32_INF :
+                                (in_special == `DP_SP_NEG_INF) ? (`DP_FP32_INF | {1'b1, {(`DP_FP32_W - 1){1'b0}}}) :
+                                                                 finite_result;
 
 endmodule

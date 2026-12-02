@@ -119,6 +119,7 @@ module dp_lane_align #(
       assign a_inv     = neg_a ? ~a_ext : a_ext;
       assign b_inv     = neg_b ? ~b_ext : b_ext;
       assign pair_sum  = a_inv + b_inv + {{(`DP_E_PAIR_W - 2){1'b0}}, (neg_a & neg_b), (neg_a ^ neg_b)};
+      // for fp4 add 2 sign bits, for int8 add 16 sign bits, for others add 0 sign bits so fp4 has 2sign more bits.
       assign pair_leaf = {
         {`DP_E_GUARD{pair_sum[`DP_E_PAIR_W-1]}},
         pair_sum,

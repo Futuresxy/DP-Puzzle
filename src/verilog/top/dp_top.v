@@ -619,17 +619,18 @@ module dp_top #(
     end
   endgenerate
 
-  // ==== Stage 8: FP32 Normalizer / RNE Rounder & Optional INT32 Output Selection ====
+  // ==== Stage 8: Complete FP32 Normalizer / RNE Rounder / Special Packer & Optional INT32 Output ====
   wire signed [   SUM_W-1:0] float_sum;
   wire signed [ANCHOR_W-1:0] float_anchor;
   wire                       float_neg_zero;
-  wire [     `DP_FP32_W-1:0] finite_result;
+  wire [  `DP_SPECIAL_W-1:0] float_special;
   wire [     `DP_FP32_W-1:0] fp32_result;
   wire [     `DP_FP32_W-1:0] result_s8_d;
 
-  assign float_sum      = (ALLOW_INT8 != 0) ? (r7_is_int8 ? {SUM_W{1'b0}}    : r7_sum)    : r7_sum;
-  assign float_anchor   = (ALLOW_INT8 != 0) ? (r7_is_int8 ? {ANCHOR_W{1'b0}} : r7_common) : r7_common;
-  assign float_neg_zero = (ALLOW_INT8 != 0) ? (~r7_is_int8 & r7_negative_zero)            : r7_negative_zero;
+  assign float_sum      = (ALLOW_INT8 != 0) ? (r7_is_int8 ? {SUM_W{1'b0}}         : r7_sum)     : r7_sum;
+  assign float_anchor   = (ALLOW_INT8 != 0) ? (r7_is_int8 ? {ANCHOR_W{1'b0}}      : r7_common)  : r7_common;
+  assign float_neg_zero = (ALLOW_INT8 != 0) ? (~r7_is_int8 & r7_negative_zero)                  : r7_negative_zero;
+  assign float_special  = (ALLOW_INT8 != 0) ? (r7_is_int8 ? {`DP_SPECIAL_W{1'b0}} : r7_special) : r7_special;
 
   dp_fp32_round #(
     .SUM_W        (SUM_W),
@@ -639,13 +640,10 @@ module dp_top #(
     .in_sum           (float_sum),
     .in_anchor        (float_anchor),
     .in_negative_zero (float_neg_zero),
-    .out_bits         (finite_result)
+    .in_special       (float_special),
+    .out_bits         (fp32_result)
   );
 
-  assign fp32_result = (r7_special == `DP_SP_NAN)     ? `DP_FP32_QNAN :
-                       (r7_special == `DP_SP_POS_INF) ? `DP_FP32_INF :
-                       (r7_special == `DP_SP_NEG_INF) ? (`DP_FP32_INF | {1'b1, {(`DP_FP32_W - 1){1'b0}}}) :
-                                                        finite_result;
   assign result_s8_d = ((ALLOW_INT8 != 0) & r7_is_int8) ?
                        r7_sum[INT_GLOBAL_F+:`DP_FP32_W] :
                        fp32_result;

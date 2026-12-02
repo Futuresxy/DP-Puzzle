@@ -187,7 +187,7 @@ module dp_group #(
     .in_b        (r1_is_scaled_e ? r1_scale_b_mag : {`DP_SCALE_M{1'b0}}),
     .out_product (scale_coeff_d)
   );
-
+  // unbias scale exp add signed
   assign scale_exp_sum_d = {r1_scale_a_exp[`DP_EXP_W-1], r1_scale_a_exp} +
                            {r1_scale_b_exp[`DP_EXP_W-1], r1_scale_b_exp};
 

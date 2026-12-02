@@ -15,11 +15,21 @@ Lane 是点积计算的最小多精度执行单元，每个 Lane 固定接收 **
 | **Q (`dp_lane_q`)** | Q（4 种） | 4 × `4×4` 无符号乘法 | 6-bit Q 指数 `MAX` + 4 路 `IN_W=8` 窄右移 | S4 `30b` TC | 仅保留 4 路 4×4 乘法与 Q 解包，零 FP4/HiF4 开销 | [dp_lane_q.md](dp_lane_q.md) |
 | **E (`dp_lane_e`)** | E（3 种） | 8 × `4×4` 无符号乘法 | **无指数 `MAX`、无宽移位器**（Pair 合并 + 3-way `e2` 拼接） | **S3 `14b` TC** | 极窄数据通路，S3 提前完成 `e2` 融合，面积与功耗最低 | [dp_lane_e.md](dp_lane_e.md) |
 
-## 2. 共同设计原则
+## 2. S1–S4 分级电路设计文档索引（Full 架构 + QE/Q/E 裁剪）
+
+按流水级直接阅读即可掌握全部 Lane 硬件电路，无需逐行翻看 RTL：
+
+| 流水级 / 专题 | 文档入口 | 核心内容 |
+|---|---|---|
+| **S1 解包与预配对** | [unpack/unpack.md](unpack/unpack.md) | 2-Atom 统一解包、3 类解码原语、Pre-S1 预配对、S1 寄存布局与 QE/Q/E 裁剪 |
+| **S1–S8 特殊值归约** | [special/special.md](special/special.md) | `NaN / ±Inf / ±0` 判定与钳位、2-bit 封闭 OR 归约（`0×±Inf`、`+Inf+(-Inf)`） |
+| **S2 乘法、指数与 MAX** | [mul/mul.md](mul/mul.md) | 2×`dp_mul_unit` 8 叶单元复用总表、`dp_exponent_bank`、4-way MAX、粗粒度 S2 寄存器桶与 QE/Q/E 裁剪 |
+| **S3 局部对齐与旁路** | [shift/shift.md](shift/shift.md) | 异构 `IN_W=22/8` 移位器、FP4 8→4 融合 Pair、INT8 旁路、1 级 XOR 反码与 QE/Q/E 裁剪 |
+| **S4 CSA 求和树与移位** | [csa_add/csa_add.md](csa_add/csa_add.md) | 扁平 `4:2+3:2 CSA + 唯一 CPA`、0/1/2b 统一坐标左移（含 HiF4 `e2` 融合）与 QE/Q/E 裁剪 |
+
+## 3. 共同设计原则
 
 1. **数值逐比特等价（Bit-Exact Equivalence）**：在同一格式下，专用 Lane（`QE / Q / E`）经所属 Group 输出的 S5 令牌与全精度 `dp_lane + dp_group` **100% 逐比特等价**。
 2. **S3 反码延迟加一（Delayed Ones'-Complement Negation）**：在 S3 移位后，负数项仅经过 1 级 XOR 按位取反，所有补码 `+1` 汇总为 3-bit `cin_sum` 送入 S4 扁平 CSA 树吸收，彻底移除 S3 的 28-bit 进位链。
 3. **E 类无宽移位旁路（FP4 Shifter Bypass）**：所有含 E 能力的 Lane 均将 8 个 FP4 乘积两两合并为 4 个 10-bit Pair，再直接进入高位窄求和树，彻底绕开跨 Lane 指数 `MAX` 与 `LOCAL_W` 桶形移位器。
-4. **细粒度精度门控（Precision Gating）**：低精度模式下关闭未使用的低位触发器使能并在读侧置零，避免高位/低位无效翻转。
-5. **Pre-S1 特殊值配对归约**：所有 `NaN / ±Inf / ±0` 分类、指数/尾数钳位以及 `0 × ±Inf`、`+Inf + (-Inf)` 2-bit 闭环归约，详见 [special.md](special.md)。
-6. **S2 完整 Lane 乘法器复用**：全精度 2 组 `dp_mul_unit`（8 个物理叶单元）按 11 种精度的复用映射与专用 Lane 裁剪对照，详见 [mul.md](mul.md)。
+4. **粗粒度精度门控（Coarse-Grained Precision Gating）**：按自然精度档位将同使能 FF 打包为 12–38 FF 粗粒度 ICG 桶，兼顾低精度节能、N12 ICG 扇出效率与 RTL 可读性。
