@@ -1,0 +1,175 @@
+{
+  "run_id": "dc_dp_top_12022321",
+  "time": "2026-12-02T23:21:09+08:00",
+  "finished_utc": "20261202T153326427613Z",
+  "top": "dp_top",
+  "profile": "t8h16q32e64",
+  "verify_run": "test/runs/dp_top_eval/n12_timing_parallel_1410",
+  "export_id": "DP_verilog_b7788c9e73000990",
+  "rtl_fingerprint": "b9bb929f3b249930d69c69f7c720f9f44f58dc9f5039d63b266a1f49f0cd3ed6",
+  "parameters": {
+    "NUM_BASE_GROUPS": 4,
+    "NUM_QE_GROUPS": 0,
+    "NUM_Q_GROUPS": 0,
+    "NUM_E_GROUPS": 0,
+    "ENABLE_INT8": 1,
+    "LOCAL_W": 27,
+    "GLOBAL_W": 37
+  },
+  "dc_version": "X-2025.06",
+  "technology": {
+    "schema_version": 1,
+    "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c-limit25",
+    "process": "TSMC CLN12FFCLL",
+    "pvt": {
+      "corner": "TT",
+      "voltage_v": 0.7,
+      "temperature_c": 85
+    },
+    "target_libraries": [
+      "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+      "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c"
+    ],
+    "operating_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+    "operating_condition": "tt0p7v85c",
+    "wire_load_model": "ZeroWireload",
+    "area_unit": "um2",
+    "multi_vt": {
+      "base_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+      "lvt_library": "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c",
+      "max_lvt_percent": 25.0
+    },
+    "library_release": "120a (Liberty revision 120)",
+    "standard_cell_type": "BWP6T16P96CPD, 6-track standard cells",
+    "time_unit": "ns",
+    "capacitance_unit": "pF",
+    "area_unit_evidence": "Liberty area cross-checked against matching 120a LEF cell SIZE product (micrometres squared)",
+    "corner_basis": "Existing project N12 TT setup analysis profile; not worst-corner or multi-corner signoff"
+  },
+  "clock_period_ns": 0.7692307692307692,
+  "frequency_mhz": 1300.0000000000002,
+  "clock_gating": true,
+  "hierarchy": {
+    "keep_modules": [
+      "dp_*"
+    ],
+    "expand_modules": [],
+    "expand_instances": [],
+    "expand_depth": 0
+  },
+  "area": {
+    "total_cell_area_um2": 16656.003148,
+    "combinational_area_um2": 13238.231172,
+    "sequential_area_um2": 3417.771976
+  },
+  "setup": {
+    "status": "PASS",
+    "wns_ns": 0.0,
+    "tns_ns": 0.0,
+    "violating_paths": 0,
+    "worst_reported_slack_ns": 3.3259e-05
+  },
+  "hold": {
+    "status": "FAIL",
+    "wns_ns": -0.063656203,
+    "tns_ns": -0.841862977,
+    "violating_paths": 22,
+    "worst_reported_slack_ns": -0.063656203
+  },
+  "multi_vt": {
+    "max_cell_percent": 25.0,
+    "measured_nonblackbox_cell_percent": 25.37,
+    "measured_all_cell_percent": 25.25,
+    "status": "FAIL"
+  },
+  "electrical_violations": [],
+  "unconstrained_endpoints_status": "checked_clean",
+  "critical_setup_path": {
+    "startpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/ff_s1_s2_ctrl/ff_storage/out_q_reg_14_",
+    "endpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/g_leaf_register_2__ff_s2_s3_leaf_hi/ff_storage/out_q_reg_10_",
+    "path_group": "clock",
+    "arrival_ns": 0.767628968,
+    "required_ns": 0.767662227,
+    "slack_ns": 3.3259e-05
+  },
+  "stage_setup_paths": {
+    "S1": {
+      "startpoint": "in_a_datatype[0]",
+      "endpoint": "g_group_3__g_base_u_group_unit/g_lane_0__u_lane/u_lane_unpack/g_gated_special_ff_s0_s1_special/ff_storage/out_q_reg_0_",
+      "path_group": "clock",
+      "arrival_ns": 0.804822624,
+      "required_ns": 0.805011809,
+      "slack_ns": 0.000189185
+    },
+    "S2": {
+      "startpoint": "g_group_3__g_base_u_group_unit/g_lane_1__u_lane/ff_s0_s1_type_s1/ff_storage/out_q_reg_3_",
+      "endpoint": "g_group_3__g_base_u_group_unit/g_lane_1__u_lane/ff_s1_s2_prod_mid/ff_storage/out_q_reg_14_",
+      "path_group": "clock",
+      "arrival_ns": 0.773219168,
+      "required_ns": 0.773262739,
+      "slack_ns": 4.3571e-05
+    },
+    "S3": {
+      "startpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/ff_s1_s2_ctrl/ff_storage/out_q_reg_14_",
+      "endpoint": "g_group_0__g_base_u_group_unit/g_lane_0__u_lane/g_leaf_register_2__ff_s2_s3_leaf_hi/ff_storage/out_q_reg_10_",
+      "path_group": "clock",
+      "arrival_ns": 0.767628968,
+      "required_ns": 0.767662227,
+      "slack_ns": 3.3259e-05
+    },
+    "S4": {
+      "startpoint": "g_group_3__g_base_u_group_unit/g_lane_1__u_lane/ff_s2_s3_ctrl/ff_storage/out_q_reg_9_",
+      "endpoint": "g_group_3__g_base_u_group_unit/g_lane_1__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_17_",
+      "path_group": "clock",
+      "arrival_ns": 0.771765351,
+      "required_ns": 0.771840692,
+      "slack_ns": 7.534e-05
+    },
+    "S5": {
+      "startpoint": "g_group_2__g_base_u_group_unit/g_lane_0__u_lane/ff_s3_s4_sop_hi/ff_storage/out_q_reg_10_",
+      "endpoint": "g_group_2__g_base_u_group_unit/ff_s4_s5_float_meta/ff_storage/out_q_reg_11_",
+      "path_group": "clock",
+      "arrival_ns": 0.776067674,
+      "required_ns": 0.776118159,
+      "slack_ns": 5.0485e-05
+    },
+    "S6": {
+      "startpoint": "g_group_0__g_base_u_group_unit/ff_s4_s5_float_meta/ff_storage/out_q_reg_15_",
+      "endpoint": "g_s6_leaf_ff_0__ff_s5_s6_leaf/ff_storage/out_q_reg_17_",
+      "path_group": "clock",
+      "arrival_ns": 0.773643911,
+      "required_ns": 0.773706019,
+      "slack_ns": 6.2108e-05
+    },
+    "S7": {
+      "startpoint": "g_s6_leaf_ff_0__ff_s5_s6_leaf/ff_storage/out_q_reg_9_",
+      "endpoint": "g_split_sum_ff_ff_s6_s7_sum_hi/ff_storage/out_q_reg_34_",
+      "path_group": "clock",
+      "arrival_ns": 0.762275279,
+      "required_ns": 0.77315402,
+      "slack_ns": 0.010878742
+    },
+    "S8": {
+      "startpoint": "g_split_sum_ff_ff_s6_s7_sum_hi/ff_storage/out_q_reg_5_",
+      "endpoint": "ff_s7_s8_out_d/ff_storage/out_q_reg_23_",
+      "path_group": "clock",
+      "arrival_ns": 0.771240115,
+      "required_ns": 0.771310747,
+      "slack_ns": 7.0632e-05
+    }
+  },
+  "synthesis_valid": true,
+  "timing_pass": false,
+  "flow_pass": false,
+  "power_ready": false,
+  "constraints_file": "hw/dc_syn/constraints/dp-1300mhz.json",
+  "technology_profile": "hw/dc_syn/configs/technologies/n12-base-lvt25-tt-0p7v-85c.json",
+  "adopted_as_dp_top_standard": false,
+  "latency_cycles": 8,
+  "initiation_interval_cycles": 1,
+  "icg": {
+    "gated_registers": 4682,
+    "total_registers": 4841,
+    "gated_register_percent": 96.72
+  }
+}
