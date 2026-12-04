@@ -1,4 +1,18 @@
-# DP 功能面积饼图
+# DP 功能面积图
+
+## 当前 `dp_top` · N12 TT / 1.20 GHz
+
+通过版 `dc_dp_top_12041740` 的标准单元总面积为 **14,276.65 µm²**。图和数据定位到综合网表的功能边界，包含解包、复用尾数乘法、CSA/CPA、局部与全局对齐、S5 缩放与 LZD、FP32 输出舍入、寄存器和 ICG。 [矢量 PDF](dp_top_1200mhz_area_breakdown.pdf) · [中文分析](../../hw/dc_syn/records/dp_top_area_breakdown_1200mhz_20261204.md) · [功能面积 CSV](../../hw/dc_syn/records/dp_top_area_breakdown_1200mhz_20261204.csv) · [子功能 CSV](../../hw/dc_syn/records/dp_top_area_breakdown_1200mhz_20261204_detail.csv)
+
+在仓库根目录使用带 Pycairo 的 Python 3 重绘。
+
+```bash
+python3 figure/H16Q32E64_area/plot_dp_top_1200mhz.py
+```
+
+14 种配比的整单元绘图数据采用独立的 1.00 GHz 同工况批次。 [1.00 GHz 面积与功耗宽表](../DP_area_power/latest14_area_power_20261204.csv)
+
+## 历史六种 DP · 2026-11-10
 
 ```bash
 python3 figure/H16Q32E64_area/plot_area.py

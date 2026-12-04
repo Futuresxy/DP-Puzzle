@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "dc_run": "dc_dp_top_12041740",
+  "top": "dp_top",
+  "export_id": "DP_verilog_9b5d13ef410fddbf",
+  "period_ns": 0.8333333333333334,
+  "frequency_mhz": 1200.0,
+  "clock_gating": true,
+  "technology": {
+    "schema_version": 1,
+    "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c-limit25",
+    "process": "TSMC CLN12FFCLL",
+    "pvt": {
+      "corner": "TT",
+      "voltage_v": 0.7,
+      "temperature_c": 85
+    },
+    "target_libraries": [
+      "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+      "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c"
+    ],
+    "operating_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+    "operating_condition": "tt0p7v85c",
+    "wire_load_model": "ZeroWireload",
+    "area_unit": "um2",
+    "multi_vt": {
+      "base_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+      "lvt_library": "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c",
+      "max_lvt_percent": 25.0
+    },
+    "library_release": "120a (Liberty revision 120)",
+    "standard_cell_type": "BWP6T16P96CPD, 6-track standard cells",
+    "time_unit": "ns",
+    "capacitance_unit": "pF",
+    "area_unit_evidence": "Liberty area cross-checked against matching 120a LEF cell SIZE product (micrometres squared)",
+    "corner_basis": "Existing project N12 TT setup analysis profile; not worst-corner or multi-corner signoff"
+  },
+  "scope": "Post-synthesis standard cells; before CTS and routing",
+  "measured_total_um2": "14276.65314",
+  "leaf_sum_um2": "14276.653056",
+  "area_delta_um2": "-0.000084",
+  "leaf_combinational_um2": "10925.236224",
+  "leaf_noncombinational_um2": "3351.416832",
+  "leaf_count": 62466,
+  "hierarchy_rows_checked": 647,
+  "max_hierarchy_delta_um2": "0.000052",
+  "analysis_source": "hw/dc_syn/runs/dc_dp_top_12041740/analysis/functional_20261204T102117561144Z",
+  "source_manifest_sha256": "5369656ca42b65ea519dde0f1311c0ed0e3caa12d5bd0609b51b1066a3511621",
+  "source_artifact_sha256": {
+    "dp_top.ddc": "8f97ce1ec23909f36f4a0c7580b01d39873b417b28d289ba99e2212c0e0d6823",
+    "dp_top_mapped.v": "ba739a4fc58fdcd2378c574d0586cbf71c065f897a9a17cdf48e6c06206f8898"
+  },
+  "leaf_report_sha256": "63bfa7c3fd20eb52fc4f73f3ad5d15c969038d186595ad8fe67b50f4a4295ad1",
+  "cell_assignment_sha256": "ce51cffe08bc9ae123e7480e3222863ead9cb807b9ef7fc6bfa8df4779c4c8d8",
+  "script_sha256": "afd8c7fa007bc2332a57f746ab921a8006793ae06c72a224b73c5728630d2473",
+  "mapped_combinational_cut_points": {
+    "S6 shifts, common MAX, sign and C alignment": 197,
+    "S8 normalization, FP32 rounding, specials and INT32 output select": 32,
+    "Group MAX, scale exponent and S3 anchor": 112,
+    "S5 group sum, absolute value, 14×8 scale and format mux": 123,
+    "S5 leading-zero count and normalized anchor": 88,
+    "Lane exponent add, MAX and input selection": 240,
+    "Lane carry-propagate add and SOP bit placement": 240
+  },
+  "categories": [
+    {
+      "category": "unpack",
+      "label": "Input unpacking",
+      "area_um2": "1997.438976",
+      "area_percent": 13.990947094988368,
+      "cell_count": 12643
+    },
+    {
+      "category": "mantissa",
+      "label": "Shared mantissa multiplication",
+      "area_um2": "2973.487104",
+      "area_percent": 20.827620397697785,
+      "cell_count": 13554
+    },
+    {
+      "category": "scale_coeff",
+      "label": "Scale coefficient multiplication",
+      "area_um2": "34.947072",
+      "area_percent": 0.2447847675706661,
+      "cell_count": 164
+    },
+    {
+      "category": "csa_cpa",
+      "label": "CSA and CPA accumulation",
+      "area_um2": "1098.289152",
+      "area_percent": 7.692903565646472,
+      "cell_count": 4371
+    },
+    {
+      "category": "local_align",
+      "label": "Local alignment and E-pair preprocessing",
+      "area_um2": "1816.252416",
+      "area_percent": 12.721836195610916,
+      "cell_count": 10688
+    },
+    {
+      "category": "global_align",
+      "label": "Global alignment and C alignment",
+      "area_um2": "708.599808",
+      "area_percent": 4.963346837809435,
+      "cell_count": 3695
+    },
+    {
+      "category": "front_exponent",
+      "label": "Front-end exponent processing",
+      "area_um2": "393.043968",
+      "area_percent": 2.7530539998295804,
+      "cell_count": 1794
+    },
+    {
+      "category": "group_sum_scale",
+      "label": "Group sum, scaling and shared S5 logic",
+      "area_um2": "918.282240",
+      "area_percent": 6.432055443233431,
+      "cell_count": 4528
+    },
+    {
+      "category": "group_norm",
+      "label": "Group LZD and exponent correction",
+      "area_um2": "123.936768",
+      "area_percent": 0.868108004823396,
+      "cell_count": 695
+    },
+    {
+      "category": "output_round",
+      "label": "FP32 normalization and rounding",
+      "area_um2": "302.469120",
+      "area_percent": 2.1186276560309234,
+      "cell_count": 1697
+    },
+    {
+      "category": "pipeline",
+      "label": "Pipeline registers",
+      "area_um2": "3201.011712",
+      "area_percent": 22.42130350470849,
+      "cell_count": 4789
+    },
+    {
+      "category": "icg",
+      "label": "Integrated clock gating",
+      "area_um2": "150.405120",
+      "area_percent": 1.0535040629623604,
+      "cell_count": 255
+    },
+    {
+      "category": "shared",
+      "label": "Shared and control logic",
+      "area_um2": "558.489600",
+      "area_percent": 3.9119084690881767,
+      "cell_count": 3593
+    }
+  ],
+  "details": [
+    {
+      "category": "csa_cpa",
+      "detail": "Final five-source CSA and CPA",
+      "cell_count": 615,
+      "area_um2": "170.864640",
+      "area_percent": 1.196811600938858
+    },
+    {
+      "category": "csa_cpa",
+      "detail": "Lane 3:2 carry-in compressors",
+      "cell_count": 536,
+      "area_um2": "127.770624",
+      "area_percent": 0.8949620299577308
+    },
+    {
+      "category": "csa_cpa",
+      "detail": "Lane 4:2 compressor trees",
+      "cell_count": 1083,
+      "area_um2": "433.815552",
+      "area_percent": 3.038636228662024
+    },
+    {
+      "category": "csa_cpa",
+      "detail": "Lane carry-propagate add and SOP bit placement",
+      "cell_count": 2137,
+      "area_um2": "365.838336",
+      "area_percent": 2.562493706087859
+    },
+    {
+      "category": "front_exponent",
+      "detail": "Group MAX, scale exponent and S3 anchor",
+      "cell_count": 524,
+      "area_um2": "118.259712",
+      "area_percent": 0.8283433906821697
+    },
+    {
+      "category": "front_exponent",
+      "detail": "Lane exponent add, MAX and input selection",
+      "cell_count": 1270,
+      "area_um2": "274.784256",
+      "area_percent": 1.9247106091474104
+    },
+    {
+      "category": "global_align",
+      "detail": "S6 shifts, common MAX, sign and C alignment",
+      "cell_count": 3695,
+      "area_um2": "708.599808",
+      "area_percent": 4.963346837809435
+    },
+    {
+      "category": "group_norm",
+      "detail": "S5 leading-zero count and normalized anchor",
+      "cell_count": 695,
+      "area_um2": "123.936768",
+      "area_percent": 0.868108004823396
+    },
+    {
+      "category": "group_sum_scale",
+      "detail": "S5 group sum, absolute value, 14×8 scale and format mux",
+      "cell_count": 1287,
+      "area_um2": "237.367296",
+      "area_percent": 1.6626256523075096
+    },
+    {
+      "category": "group_sum_scale",
+      "detail": "Shared S5 magnitude and normalization cone",
+      "cell_count": 3241,
+      "area_um2": "680.914944",
+      "area_percent": 4.769429790925922
+    },
+    {
+      "category": "icg",
+      "detail": "Integrated clock gate leaf cells",
+      "cell_count": 255,
+      "area_um2": "150.405120",
+      "area_percent": 1.0535040629623604
+    },
+    {
+      "category": "local_align",
+      "detail": "Lane shifts, exponent delta and E-pair preprocessing",
+      "cell_count": 10688,
+      "area_um2": "1816.252416",
+      "area_percent": 12.721836195610916
+    },
+    {
+      "category": "mantissa",
+      "detail": "Shared lane mantissa product banks",
+      "cell_count": 13554,
+      "area_um2": "2973.487104",
+      "area_percent": 20.827620397697785
+    },
+    {
+      "category": "output_round",
+      "detail": "S8 normalization, FP32 rounding, specials and INT32 output select",
+      "cell_count": 1697,
+      "area_um2": "302.469120",
+      "area_percent": 2.1186276560309234
+    },
+    {
+      "category": "pipeline",
+      "detail": "S1 registers",
+      "cell_count": 1151,
+      "area_um2": "769.130496",
+      "area_percent": 5.387330580795757
+    },
+    {
+      "category": "pipeline",
+      "detail": "S2 registers",
+      "cell_count": 1503,
+      "area_um2": "1004.802048",
+      "area_percent": 7.038078491216926
+    },
+    {
+      "category": "pipeline",
+      "detail": "S3 registers",
+      "cell_count": 1131,
+      "area_um2": "751.214592",
+      "area_percent": 5.26183965564877
+    },
+    {
+      "category": "pipeline",
+      "detail": "S4 registers",
+      "cell_count": 411,
+      "area_um2": "274.489344",
+      "area_percent": 1.9226449149063078
+    },
+    {
+      "category": "pipeline",
+      "detail": "S5 registers",
+      "cell_count": 298,
+      "area_um2": "202.199040",
+      "area_percent": 1.4162916140560164
+    },
+    {
+      "category": "pipeline",
+      "detail": "S6 registers",
+      "cell_count": 204,
+      "area_um2": "135.548928",
+      "area_percent": 0.9494447155668135
+    },
+    {
+      "category": "pipeline",
+      "detail": "S7 registers",
+      "cell_count": 56,
+      "area_um2": "37.527552",
+      "area_percent": 0.26285959218031446
+    },
+    {
+      "category": "pipeline",
+      "detail": "S8 registers",
+      "cell_count": 35,
+      "area_um2": "26.099712",
+      "area_percent": 0.18281394033758608
+    },
+    {
+      "category": "scale_coeff",
+      "detail": "Four 4×4 scale-coefficient multipliers",
+      "cell_count": 164,
+      "area_um2": "34.947072",
+      "area_percent": 0.2447847675706661
+    },
+    {
+      "category": "shared",
+      "detail": "Control, routing and unresolved combinations",
+      "cell_count": 3593,
+      "area_um2": "558.489600",
+      "area_percent": 3.9119084690881767
+    },
+    {
+      "category": "unpack",
+      "detail": "A/B operand decoders and routing",
+      "cell_count": 12082,
+      "area_um2": "1917.628416",
+      "area_percent": 13.431918590989959
+    },
+    {
+      "category": "unpack",
+      "detail": "A/B scale decoders",
+      "cell_count": 496,
+      "area_um2": "70.189056",
+      "area_percent": 0.49163522938243487
+    },
+    {
+      "category": "unpack",
+      "detail": "C unpack and format decode",
+      "cell_count": 65,
+      "area_um2": "9.621504",
+      "area_percent": 0.06739327461597452
+    }
+  ]
+}

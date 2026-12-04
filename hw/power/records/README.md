@@ -2,6 +2,8 @@
 
 **最新 1.00 GHz 基线**包含 14 种现行配比与 37 个非零 C 功耗点。各行使用同工况实测面积，功耗按原生 K 记录。 [面积与总功耗汇总](latest_14_dp_n12_1000mhz_20261204.md) · [逐点 CSV](latest_14_dp_n12_1000mhz_20261204.csv) · [完整 JSON](latest_14_dp_n12_1000mhz_20261204.json)
 
+每种配比一行的宽表同时提供三种精度的动态、静态、总功耗与 pJ/MAC。 [绘图宽表](../../../figure/DP_area_power/latest14_area_power_20261204.csv)
+
 当前 37 个功耗点的原始产物均已保留并复核。历史功耗只保留数值记录及索引。 [清理与保留明细](../../dc_syn/maintenance/current_14_artifacts_cleanup_20261204.json)
 
 ## 2026-12-04 · 独立 Q32 · 1.00 GHz 非零 C 功耗

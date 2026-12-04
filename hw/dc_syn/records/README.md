@@ -8,6 +8,8 @@
 
 现用乘法器复用 RTL 的 `dp_top` 通过 1.20 GHz，Q32E64 通过 1.30 GHz。报告给出各次修复、1.41 GHz 试验和原始网表。 [高频实测](dp_top_q32e64_n12_frequency_20261204.md) · [JSON](dp_top_q32e64_n12_frequency_20261204.json) · [CSV](dp_top_q32e64_n12_frequency_20261204.csv)
 
+`dp_top` 的 1.20 GHz 通过网表已按功能和流水寄存器拆分标准单元面积。 [面积拆解](dp_top_area_breakdown_1200mhz_20261204.md) · [矢量 PDF](../../../figure/H16Q32E64_area/dp_top_1200mhz_area_breakdown.pdf)
+
 ## 2026-12-04 · 独立 Q32 · N12 TT / 1.00 GHz
 
 综合面积 **6,761.263103 µm²**，setup、hold、电气和 LVT 门禁通过。保留映射 Verilog、DDC 和 SDC。 [面积与时序](q32_n12_1000mhz_20261204.md) · [JSON](q32_n12_1000mhz_20261204.json) · [CSV](q32_n12_1000mhz_20261204.csv) · [MXFP8 E4M3 功耗](../../power/records/q32_n12_1000mhz_nonzero_c_20261204.md)

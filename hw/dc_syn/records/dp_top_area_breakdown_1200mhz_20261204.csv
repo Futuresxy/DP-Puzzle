@@ -1,0 +1,14 @@
+category,label,area_um2,area_percent,cell_count
+unpack,Input unpacking,1997.438976,13.990947094988368,12643
+mantissa,Shared mantissa multiplication,2973.487104,20.827620397697785,13554
+scale_coeff,Scale coefficient multiplication,34.947072,0.2447847675706661,164
+csa_cpa,CSA and CPA accumulation,1098.289152,7.692903565646472,4371
+local_align,Local alignment and E-pair preprocessing,1816.252416,12.721836195610916,10688
+global_align,Global alignment and C alignment,708.599808,4.963346837809435,3695
+front_exponent,Front-end exponent processing,393.043968,2.7530539998295804,1794
+group_sum_scale,"Group sum, scaling and shared S5 logic",918.282240,6.432055443233431,4528
+group_norm,Group LZD and exponent correction,123.936768,0.868108004823396,695
+output_round,FP32 normalization and rounding,302.469120,2.1186276560309234,1697
+pipeline,Pipeline registers,3201.011712,22.42130350470849,4789
+icg,Integrated clock gating,150.405120,1.0535040629623604,255
+shared,Shared and control logic,558.489600,3.9119084690881767,3593

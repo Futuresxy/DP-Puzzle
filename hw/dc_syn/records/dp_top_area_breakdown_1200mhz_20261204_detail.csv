@@ -1,0 +1,28 @@
+category,detail,cell_count,area_um2,area_percent
+csa_cpa,Final five-source CSA and CPA,615,170.864640,1.196811600938858
+csa_cpa,Lane 3:2 carry-in compressors,536,127.770624,0.8949620299577308
+csa_cpa,Lane 4:2 compressor trees,1083,433.815552,3.038636228662024
+csa_cpa,Lane carry-propagate add and SOP bit placement,2137,365.838336,2.562493706087859
+front_exponent,"Group MAX, scale exponent and S3 anchor",524,118.259712,0.8283433906821697
+front_exponent,"Lane exponent add, MAX and input selection",1270,274.784256,1.9247106091474104
+global_align,"S6 shifts, common MAX, sign and C alignment",3695,708.599808,4.963346837809435
+group_norm,S5 leading-zero count and normalized anchor,695,123.936768,0.868108004823396
+group_sum_scale,"S5 group sum, absolute value, 14×8 scale and format mux",1287,237.367296,1.6626256523075096
+group_sum_scale,Shared S5 magnitude and normalization cone,3241,680.914944,4.769429790925922
+icg,Integrated clock gate leaf cells,255,150.405120,1.0535040629623604
+local_align,"Lane shifts, exponent delta and E-pair preprocessing",10688,1816.252416,12.721836195610916
+mantissa,Shared lane mantissa product banks,13554,2973.487104,20.827620397697785
+output_round,"S8 normalization, FP32 rounding, specials and INT32 output select",1697,302.469120,2.1186276560309234
+pipeline,S1 registers,1151,769.130496,5.387330580795757
+pipeline,S2 registers,1503,1004.802048,7.038078491216926
+pipeline,S3 registers,1131,751.214592,5.26183965564877
+pipeline,S4 registers,411,274.489344,1.9226449149063078
+pipeline,S5 registers,298,202.199040,1.4162916140560164
+pipeline,S6 registers,204,135.548928,0.9494447155668135
+pipeline,S7 registers,56,37.527552,0.26285959218031446
+pipeline,S8 registers,35,26.099712,0.18281394033758608
+scale_coeff,Four 4×4 scale-coefficient multipliers,164,34.947072,0.2447847675706661
+shared,"Control, routing and unresolved combinations",3593,558.489600,3.9119084690881767
+unpack,A/B operand decoders and routing,12082,1917.628416,13.431918590989959
+unpack,A/B scale decoders,496,70.189056,0.49163522938243487
+unpack,C unpack and format decode,65,9.621504,0.06739327461597452
