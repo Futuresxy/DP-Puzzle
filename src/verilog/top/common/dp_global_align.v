@@ -20,7 +20,6 @@ module dp_global_align #(
   input  wire                        in_integer,
   input  wire                        in_enable,
   input  wire [               N-1:0] in_source_active,
-  input  wire [               N-1:0] in_finite_nonzero,
   input  wire [         N*MAG_W-1:0] in_magnitude,
   input  wire [      N*ANCHOR_W-1:0] in_anchor,
   input  wire [      N*ANCHOR_W-1:0] in_compare_exp,
@@ -30,6 +29,7 @@ module dp_global_align #(
   output wire [     N*(MAG_W+1)-1:0] out_leaves,
   output wire [           CIN_W-1:0] out_cin_sum,
   output wire signed [ ANCHOR_W-1:0] out_anchor,
+  output wire                        out_negative_zero,
   output wire [   `DP_SPECIAL_W-1:0] out_special
 );
 
@@ -56,35 +56,19 @@ module dp_global_align #(
 
   // 2. Select common E_max across all participating finite non-zero floating-point sources
   wire [N-1:0] source_active;
+  wire [N-1:0] negative_zero;
   wire [N-1:0] negate_cin;
-  wire [N-1:0] anchor_select;
+  wire         any_active;
 
-  generate
-    if (N <= 5) begin : g_parallel_max
-      dp_max_select #(.N(N), .W(ANCHOR_W)) u_global_anchor_max (
-        .in_values  (in_compare_exp),
-        .in_active  (source_active),
-        .out_select (anchor_select)
-      );
-
-      dp_lib_onehot_mux #(.N(N), .W(ANCHOR_W)) u_global_anchor_value (
-        .in_select (anchor_select),
-        .in_data   (in_compare_exp),
-        .out_data  (out_anchor)
-      );
-    end else begin : g_tree_max
-      wire any_active;
-
-      assign anchor_select = {N{1'b0}};
-
-      dp_max_tree #(.N(N), .W(ANCHOR_W)) u_global_anchor_max (
-        .in_values  (in_compare_exp),
-        .in_active  (source_active),
-        .out_max    (out_anchor),
-        .out_active (any_active)
-      );
-    end
-  endgenerate
+  dp_max_tree #(
+    .N (N),
+    .W (ANCHOR_W)
+  ) u_global_anchor_max (
+    .in_values  (in_compare_exp),
+    .in_active  (source_active),
+    .out_max    (out_anchor),
+    .out_active (any_active)
+  );
 
   // 3. Per-source shift delta, alignment shifter, and delayed ones'-complement sign restoration
   generate
@@ -100,69 +84,14 @@ module dp_global_align #(
 
       assign raw_anchor                  = in_anchor[source_index*ANCHOR_W+:ANCHOR_W];
       assign magnitude                   = in_magnitude[source_index*MAG_W+:MAG_W];
-      assign source_active[source_index] = in_enable & in_source_active[source_index] &
-                                           ~in_integer & in_finite_nonzero[source_index];
+      assign source_active[source_index] = in_enable & in_source_active[source_index] & ~in_integer &
+                                           (magnitude != 0) &
+                                           (in_special[source_index*`DP_SPECIAL_W+:`DP_SPECIAL_W] == 0);
       assign isolated_magnitude          = source_active[source_index] ? magnitude : {MAG_W{1'b0}};
 
       // Source N-1 (C) is already MSB-aligned (leading zeros = 0), so E_max >= raw_anchor always holds
       // and C only ever needs a one-way right shift over its 24 significant MSB bits.
-      if (N <= 5) begin : g_parallel_delta
-        localparam integer CONTROL_W = NET_W + 1;
-        wire [N*CONTROL_W-1:0] candidate_controls;
-        wire [NET_W-1:0]      shift_amount;
-        wire                  shift_left;
-
-        // Compute candidate deltas in parallel with the exponent comparisons.
-        genvar candidate_index;
-        for (candidate_index = 0; candidate_index < N; candidate_index = candidate_index + 1) begin : g_candidate
-          wire signed [ANCHOR_W-1:0] candidate_anchor;
-          wire signed [NET_W-1:0]    right_delta;
-
-          assign candidate_anchor = in_compare_exp[candidate_index*ANCHOR_W+:ANCHOR_W];
-          assign right_delta      = candidate_anchor - raw_anchor;
-
-          if (source_index == N - 1) begin : g_c_delta
-            assign candidate_controls[candidate_index*CONTROL_W+:CONTROL_W] = {1'b0, right_delta};
-          end else begin : g_group_delta
-            wire signed [NET_W-1:0] left_delta;
-            wire                    candidate_left;
-
-            assign left_delta     = raw_anchor - candidate_anchor;
-            assign candidate_left = right_delta[NET_W-1];
-            assign candidate_controls[candidate_index*CONTROL_W+:CONTROL_W] =
-              {candidate_left, candidate_left ? left_delta : right_delta};
-          end
-        end
-
-        dp_lib_onehot_mux #(.N(N), .W(CONTROL_W)) u_shift_control (
-          .in_select (anchor_select),
-          .in_data   (candidate_controls),
-          .out_data  ({shift_left, shift_amount})
-        );
-
-        if (source_index == N - 1) begin : g_c_shift
-          dp_rtz_shift #(.W(MAG_W), .SHIFT_W(NET_W), .IN_W(C_IN_W)) u_right_shift (
-            .in_magnitude  (isolated_magnitude[MAG_W-1-:C_IN_W]),
-            .in_shift      (shift_amount),
-            .out_magnitude (shifted_magnitude)
-          );
-        end else begin : g_group_shift
-          wire [MAG_W-1:0] shift_input;
-          wire [MAG_W-1:0] shift_output;
-
-          genvar bit_index;
-          for (bit_index = 0; bit_index < MAG_W; bit_index = bit_index + 1) begin : g_reverse
-            assign shift_input[bit_index]       = shift_left ? isolated_magnitude[MAG_W-1-bit_index] : isolated_magnitude[bit_index];
-            assign shifted_magnitude[bit_index] = shift_left ? shift_output[MAG_W-1-bit_index] : shift_output[bit_index];
-          end
-
-          dp_rtz_shift #(.W(MAG_W), .SHIFT_W(NET_W)) u_right_shift (
-            .in_magnitude  (shift_input),
-            .in_shift      (shift_amount),
-            .out_magnitude (shift_output)
-          );
-        end
-      end else if (source_index == (N - 1)) begin : g_c_oneway_shift
+      if (source_index == (N - 1)) begin : g_c_oneway_shift
         wire [NET_W-1:0] c_right_shift;
 
         assign c_right_shift = $signed({out_anchor[ANCHOR_W-1], out_anchor}) -
@@ -227,6 +156,9 @@ module dp_global_align #(
         assign negate_cin[source_index]                = eff_negative;
       end
 
+      // Inactive sources contribute neutral identity (1'b1) to the all-negative-zero AND reduction
+      assign negative_zero[source_index] = ~in_source_active[source_index] |
+                                           (in_negative[source_index] & (result_magnitude == 0));
     end
   endgenerate
 
@@ -240,6 +172,7 @@ module dp_global_align #(
     end
   endgenerate
 
-  assign out_cin_sum = cin_partial[N];
+  assign out_cin_sum       = cin_partial[N];
+  assign out_negative_zero = &negative_zero;
 
 endmodule

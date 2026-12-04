@@ -1,7 +1,9 @@
 `include "dp_defs.vh"
 
-// S2 mantissa products. Full-width and nibble paths run in parallel so TH
-// products require a single carry-propagate addition and INT8 odd has no recombine.
+// Reusable quad-multiplier unit (HH 8x8, HL 8x4, LH 4x8, LL 4x4) for one 16-bit M16 atom pair.
+// Minimizes operand-reuse muxes via flat one-hot slicing and isolates unused multipliers to zero.
+// Uses zero-overlap bit concatenation and shares one 12-bit adder between TF32/FP16 cross-terms
+// and INT8 odd products (plus one 18-bit adder for TF32/FP16 recombination).
 module dp_mul_unit (
   // Pre-decoded mutually exclusive format enables (in_en_th already masks TF32 on bank 1)
   input  wire                  in_en_th,
@@ -21,49 +23,92 @@ module dp_mul_unit (
   output wire [2*`DP_MUL_LO-1:0]        out_p3
 );
 
-  localparam integer NIBBLE_PRODUCT_W = 2 * `DP_MUL_LO;
-  localparam integer ODD_PRODUCT_W    = 2 * `DP_QUARTER_W;
+  // 1. Flat operand isolation for HH (8x8), HL (8x4), LH (4x8), and LL (4x4)
+  wire                  hh_use_hi4;
+  wire                  hh_use_lo4;
+  wire                  ll_active;
+  wire [`DP_MUL_HI-1:0] hh_a;
+  wire [`DP_MUL_HI-1:0] hh_b;
+  wire [`DP_MUL_HI-1:0] hl_a;
+  wire [`DP_MUL_LO-1:0] hl_b;
+  wire [`DP_MUL_LO-1:0] lh_a;
+  wire [`DP_MUL_HI-1:0] lh_b;
+  wire [`DP_MUL_LO-1:0] ll_a;
+  wire [`DP_MUL_LO-1:0] ll_b;
 
-  wire                          full_active;
-  wire [`DP_MANT_W-1:0]         full_a;
-  wire [`DP_MANT_W-1:0]         full_b;
-  wire [`DP_PRODUCT_W-1:0]      full_product;
-  wire [ODD_PRODUCT_W-1:0]       int8_odd_product;
-  wire [NIBBLE_PRODUCT_W-1:0]    nibble_product [0:3];
+  assign hh_use_hi4 = in_en_bf16 | in_en_int8;
+  assign hh_use_lo4 = hh_use_hi4 | in_en_e;
+  assign ll_active  = in_en_th | in_en_q;
 
-  assign full_active = in_en_th | in_en_bf16 | in_en_int8;
-  assign full_a = {({(`DP_MANT_W-`DP_MUL_HI){in_en_th}} & in_a_atom[`DP_MANT_W-1:`DP_MUL_HI]),
-                   ({`DP_MUL_HI{full_active}} & in_a_atom[`DP_MUL_HI-1:0])};
-  assign full_b = {({(`DP_MANT_W-`DP_MUL_HI){in_en_th}} & in_b_atom[`DP_MANT_W-1:`DP_MUL_HI]),
-                   ({`DP_MUL_HI{full_active}} & in_b_atom[`DP_MUL_HI-1:0])};
+  // HH: BF16/INT8 share [7:0], E uses [3:0], TF32/FP16 uses [10:4] (Q isolates HH to 0)
+  assign hh_a = in_en_th ? {1'b0, in_a_atom[10:4]} :
+                           {(hh_use_hi4 ? in_a_atom[7:4] : 4'd0), (hh_use_lo4 ? in_a_atom[3:0] : 4'd0)};
+  assign hh_b = in_en_th ? {1'b0, in_b_atom[10:4]} :
+                           {(hh_use_hi4 ? in_b_atom[7:4] : 4'd0), (hh_use_lo4 ? in_b_atom[3:0] : 4'd0)};
 
-  dp_mul_unsigned #(.A_W(`DP_MANT_W), .B_W(`DP_MANT_W), .FAST(1)) u_full_product (
-    .in_a        (full_a),
-    .in_b        (full_b),
-    .out_product (full_product)
-  );
+  // HL: TF32/FP16 cross-term, INT8 odd low nibble, or E1 (BF16/Q isolate HL to 0)
+  assign hl_a = in_en_th   ? {1'b0, in_a_atom[10:4]} :
+                in_en_int8 ? in_a_atom[15:8] :
+                in_en_e    ? {4'd0, in_a_atom[7:4]} :
+                             8'd0;
+  assign hl_b = in_en_th   ? in_b_atom[3:0] :
+                in_en_int8 ? in_b_atom[11:8] :
+                in_en_e    ? in_b_atom[7:4] :
+                             4'd0;
 
-  dp_mul_unsigned #(.A_W(`DP_QUARTER_W), .B_W(`DP_QUARTER_W), .FAST(1)) u_int8_odd_product (
-    .in_a        ({`DP_QUARTER_W{in_en_int8}} & in_a_atom[`DP_QUARTER_W+:`DP_QUARTER_W]),
-    .in_b        ({`DP_QUARTER_W{in_en_int8}} & in_b_atom[`DP_QUARTER_W+:`DP_QUARTER_W]),
-    .out_product (int8_odd_product)
-  );
+  // LH: TF32/FP16 cross-term, INT8 odd high nibble, E2, or Q odd (BF16 isolates LH to 0)
+  assign lh_a = in_en_th   ? in_a_atom[3:0] :
+                in_en_int8 ? in_b_atom[15:12] :
+                in_en_e    ? in_a_atom[11:8] :
+                in_en_q    ? in_a_atom[7:4] :
+                             4'd0;
+  assign lh_b = in_en_th   ? {1'b0, in_b_atom[10:4]} :
+                in_en_int8 ? in_a_atom[15:8] :
+                in_en_e    ? {4'd0, in_b_atom[11:8]} :
+                in_en_q    ? {4'd0, in_b_atom[7:4]} :
+                             8'd0;
 
-  genvar element_index;
-  for (element_index = 0; element_index < 4; element_index = element_index + 1) begin : g_nibble
-    wire nibble_active;
+  // LL: TF32/FP16 and Q even share [3:0], E3 uses [15:12] (single 2-to-1 mux; BF16/INT8 isolate to 0)
+  assign ll_a = in_en_e ? in_a_atom[15:12] : (ll_active ? in_a_atom[3:0] : 4'd0);
+  assign ll_b = in_en_e ? in_b_atom[15:12] : (ll_active ? in_b_atom[3:0] : 4'd0);
 
-    assign nibble_active = in_en_e | ((element_index < 2) & in_en_q);
-    dp_mul_unsigned #(.A_W(`DP_MUL_LO), .B_W(`DP_MUL_LO)) u_nibble_product (
-      .in_a        ({`DP_MUL_LO{nibble_active}} & in_a_atom[element_index*`DP_MUL_LO+:`DP_MUL_LO]),
-      .in_b        ({`DP_MUL_LO{nibble_active}} & in_b_atom[element_index*`DP_MUL_LO+:`DP_MUL_LO]),
-      .out_product (nibble_product[element_index])
-    );
-  end
+  // 2. Physical unsigned multiplier leaves
+  wire [         2*`DP_MUL_HI-1:0] hh;
+  wire [`DP_MUL_HI+`DP_MUL_LO-1:0] hl;
+  wire [`DP_MUL_HI+`DP_MUL_LO-1:0] lh;
+  wire [         2*`DP_MUL_LO-1:0] ll;
 
-  assign out_p0 = full_product | {{(`DP_PRODUCT_W-NIBBLE_PRODUCT_W){1'b0}}, nibble_product[0]};
-  assign out_p1 = int8_odd_product[`DP_INT_PRODUCT_W-2:0] |
-                  {{(`DP_INT_PRODUCT_W-1-NIBBLE_PRODUCT_W){1'b0}}, nibble_product[1]};
-  assign out_p2 = nibble_product[2];
-  assign out_p3 = nibble_product[3];
+  dp_mul_unsigned #(.A_W(`DP_MUL_HI), .B_W(`DP_MUL_HI)) u_hh_mul (.in_a(hh_a), .in_b(hh_b), .out_product(hh));
+  dp_mul_unsigned #(.A_W(`DP_MUL_HI), .B_W(`DP_MUL_LO)) u_hl_mul (.in_a(hl_a), .in_b(hl_b), .out_product(hl));
+  dp_mul_unsigned #(.A_W(`DP_MUL_LO), .B_W(`DP_MUL_HI)) u_lh_mul (.in_a(lh_a), .in_b(lh_b), .out_product(lh));
+  dp_mul_unsigned #(.A_W(`DP_MUL_LO), .B_W(`DP_MUL_LO)) u_ll_mul (.in_a(ll_a), .in_b(ll_b), .out_product(ll));
+
+  // 3. Concatenation-based recombination: one shared 12b adder + one 18b TF32/FP16 adder
+  // TF32/FP16: hh<<8 and ll do not overlap -> ({hh[13:0], ll[7:4]} + (hl[10:0] + lh[10:0])) concat ll[3:0].
+  // INT8 odd:  max 128*128=16384 -> ({4'd0, hl[11:4]} + lh[11:0]) fits in 12b, concat hl[3:0].
+  wire [11:0]                 mid_add_a;
+  wire [11:0]                 mid_sum;
+  wire [17:0]                 th_upper;
+  wire [`DP_PRODUCT_W-1:0]    th_prod;
+  wire [`DP_INT_PRODUCT_W-2:0] int8_odd_prod;
+
+  assign mid_add_a     = in_en_int8 ? {4'd0, hl[11:4]} : {1'b0, hl[10:0]};
+  assign mid_sum       = mid_add_a + lh;
+  assign int8_odd_prod = {mid_sum[10:0], hl[3:0]};
+  assign th_upper      = {hh[13:0], ll[7:4]} + {6'd0, mid_sum};
+  assign th_prod       = {th_upper, ll[3:0]};
+
+  // 4. Compact outputs with minimal slice-level muxing
+  assign out_p0 = {
+    in_en_th ? th_prod[21:16] : 6'd0,
+    in_en_th ? th_prod[15:8]  : hh[15:8],
+    in_en_th ? th_prod[7:0]   : (in_en_q ? ll : hh[7:0])
+  };
+  assign out_p1 = {
+    in_en_int8 ? int8_odd_prod[14:8] : 7'd0,
+    in_en_int8 ? int8_odd_prod[7:0]  : (in_en_q ? lh[7:0] : hl[7:0])
+  };
+  assign out_p2 = lh[7:0];
+  assign out_p3 = ll[7:0];
+
 endmodule

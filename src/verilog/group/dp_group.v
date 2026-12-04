@@ -40,7 +40,6 @@ module dp_group #(
   // Stage 5 group token outputs: out_anchor is container MSB exponent, out_compare_exp is LZD-normalized
   output wire                             out_valid,
   output wire                             out_negative,
-  output wire                             out_finite_nonzero,
   output wire [MAG_W-1:0]                 out_magnitude,
   output wire signed [ANCHOR_W-1:0]       out_anchor,
   output wire signed [ANCHOR_W-1:0]       out_compare_exp,
@@ -68,20 +67,18 @@ module dp_group #(
 
   // ==== Lanes & Stage 2 Common Group Product-Exponent MAX ====
   wire [`DP_LANES*LANE_SOP_W-1:0]            lane_group_sum;
-  localparam integer CANDIDATES = `DP_LANES * `DP_Q_LANES;
-  localparam integer CANDIDATE_W = `DP_PRODUCT_EXP_W + 1;
-
-  wire [CANDIDATES*CANDIDATE_W-1:0]           lane_exponent_max_candidates;
-  wire [CANDIDATES-1:0]                       lane_exponent_max_active;
-  wire [CANDIDATES-1:0]                       exponent_max_select;
+  wire [`DP_LANES*(`DP_PRODUCT_EXP_W+1)-1:0] lane_exponent_max_candidates;
+  wire [`DP_LANES-1:0]                       lane_exponent_max_active;
   wire [`DP_LANES-1:0]                       lane_group_all_negative;
   wire [`DP_LANES-1:0]                       lane_group_valid;
   wire [`DP_LANES*`DP_SPECIAL_W-1:0]         lane_group_special;
   wire signed [`DP_PRODUCT_EXP_W:0]          group_prod_exp_max;
+  wire                                       group_exp_max_active;
 
   genvar lane_index;
   generate
     for (lane_index = 0; lane_index < `DP_LANES; lane_index = lane_index + 1) begin : g_lane
+      wire [`DP_PRODUCT_EXP_W-1:0] candidate;
       wire [`DP_SPECIAL_W-1:0]     special_value;
 
       dp_lane #(
@@ -97,8 +94,8 @@ module dp_group #(
         .in_e1_b              (in_e1_b[lane_index*2+:2]),
         .in_e2_a              (in_e2_a[lane_index]),
         .in_e2_b              (in_e2_b[lane_index]),
-        .out_candidates       (lane_exponent_max_candidates[lane_index*`DP_Q_LANES*CANDIDATE_W+:`DP_Q_LANES*CANDIDATE_W]),
-        .out_candidate_active (lane_exponent_max_active[lane_index*`DP_Q_LANES+:`DP_Q_LANES]),
+        .out_candidate        (candidate),
+        .out_candidate_active (lane_exponent_max_active[lane_index]),
         .in_group_max         (group_prod_exp_max[`DP_PRODUCT_EXP_W-1:0]),
         .out_valid            (lane_group_valid[lane_index]),
         .out_sop              (lane_group_sum[lane_index*LANE_SOP_W+:LANE_SOP_W]),
@@ -106,23 +103,19 @@ module dp_group #(
         .out_all_negative     (lane_group_all_negative[lane_index])
       );
 
+      assign lane_exponent_max_candidates[lane_index*(`DP_PRODUCT_EXP_W+1)+:`DP_PRODUCT_EXP_W+1] = {1'b0, candidate};
       assign lane_group_special[lane_index*`DP_SPECIAL_W+:`DP_SPECIAL_W]                         = special_value;
     end
   endgenerate
 
-  dp_max_select #(
-    .N (CANDIDATES),
-    .W (CANDIDATE_W)
+  dp_max_tree #(
+    .N (`DP_LANES),
+    .W (`DP_PRODUCT_EXP_W + 1)
   ) u_group_exponent_max (
     .in_values  (lane_exponent_max_candidates),
     .in_active  (lane_exponent_max_active),
-    .out_select (exponent_max_select)
-  );
-
-  dp_lib_onehot_mux #(.N(CANDIDATES), .W(CANDIDATE_W)) u_exponent_max_value (
-    .in_select (exponent_max_select),
-    .in_data   (lane_exponent_max_candidates),
-    .out_data  (group_prod_exp_max)
+    .out_max    (group_prod_exp_max),
+    .out_active (group_exp_max_active)
   );
 
   // ==== Stage 1: Block-Scale Unpack and Precision-Gated Capture ====
@@ -317,77 +310,36 @@ module dp_group #(
   assign r4_is_e        = r4_is_mxfp4 | r4_is_scaled_e;
   assign r4_is_int8     = (r4_datatype == `DP_DT_INT8);
 
-  wire [GROUP_W-1:0]         lane0_extended;
-  wire [GROUP_W-1:0]         lane1_extended;
-  wire [`DP_SCALE_SOP_W-1:0] scaled_sum;
-  wire [SCALE_MAG_W-1:0]     abs_scaled_sum;
-  wire [MAG_W-1:0]           scaled_magnitude;
-  wire [$clog2(MAG_W+1)-1:0] unscaled_leading_zeros;
-  wire [$clog2(MAG_W+1)-1:0] scaled_leading_zeros;
-  wire                       unscaled_active;
-  wire                       scaled_active;
-
-  assign lane0_extended = {lane_group_sum[LANE_SOP_W-1], lane_group_sum[0+:LANE_SOP_W]};
-  assign lane1_extended = {lane_group_sum[2*LANE_SOP_W-1], lane_group_sum[LANE_SOP_W+:LANE_SOP_W]};
-
-  dp_fast_add #(.W(GROUP_W)) u_group_sop_add (
-    .in_a     (lane0_extended),
-    .in_b     (lane1_extended),
-    .in_carry (1'b0),
-    .out_sum  (group_sum)
+  dp_sum_tree #(
+    .N (`DP_LANES),
+    .W (LANE_SOP_W)
+  ) u_group_sop_add (
+    .in_values (lane_group_sum),
+    .out_sum   (group_sum)
   );
 
-  // Scaled E lane sums have STRUCTURAL_DROP constant-zero low bits. Sum just the
-  // significant signed slice so the scale multiplier sees a short carry path.
-  dp_fast_add #(.W(`DP_SCALE_SOP_W)) u_group_scaled_sop_add (
-    .in_a     (lane0_extended[STRUCTURAL_DROP+:`DP_SCALE_SOP_W]),
-    .in_b     (lane1_extended[STRUCTURAL_DROP+:`DP_SCALE_SOP_W]),
-    .in_carry (1'b0),
-    .out_sum  (scaled_sum)
-  );
+  assign use_scale_mul   = r4_is_scaled_e & r4_valid;
+  assign group_negative  = group_sum[GROUP_W-1];
+  assign abs_group_sum   = group_negative ? -group_sum : group_sum;
+  assign scale_mul_mag   = use_scale_mul ? abs_group_sum[STRUCTURAL_DROP+:SCALE_MAG_W] : {SCALE_MAG_W{1'b0}};
+  assign scale_mul_coeff = use_scale_mul ? r4_scale_coeff : {COEFF_W{1'b0}};
 
-  assign group_negative    = group_sum[GROUP_W-1];
-  assign abs_group_sum[0]  = group_sum[0];
-  assign abs_scaled_sum[0] = scaled_sum[0];
-
-  genvar magnitude_index;
-  for (magnitude_index = 1; magnitude_index < GROUP_W; magnitude_index = magnitude_index + 1) begin : g_abs
-    assign abs_group_sum[magnitude_index] = group_sum[magnitude_index] ^
-      (group_negative & (|group_sum[magnitude_index-1:0]));
-    if (magnitude_index < SCALE_MAG_W) begin : g_scaled_abs
-      assign abs_scaled_sum[magnitude_index] = scaled_sum[magnitude_index] ^
-        (scaled_sum[`DP_SCALE_SOP_W-1] & (|scaled_sum[magnitude_index-1:0]));
-    end
-  end
-
-  assign use_scale_mul    = r4_is_scaled_e & r4_valid;
-  assign scale_mul_mag    = {SCALE_MAG_W{use_scale_mul}} & abs_scaled_sum;
-  assign scale_mul_coeff  = {COEFF_W{use_scale_mul}} & r4_scale_coeff;
-
-  dp_scale_multiply #(.FAST(1)) u_group_scale_mul (
+  dp_scale_multiply u_group_scale_mul (
     .in_magnitude   (scale_mul_mag),
     .in_coefficient (scale_mul_coeff),
     .out_product    (scale_product)
   );
 
-  assign scaled_magnitude = {scale_product, {SCALE_LOW_PAD{1'b0}}};
-  assign magnitude_d      = use_scale_mul ? scaled_magnitude : abs_group_sum[MAG_W-1:0];
-  assign negative_d       = group_negative | ((group_sum == 0) & (&lane_group_all_negative));
+  assign magnitude_d = use_scale_mul ? {scale_product, {SCALE_LOW_PAD{1'b0}}} : abs_group_sum[MAG_W-1:0];
+  assign negative_d  = group_negative | ((group_sum == 0) & (&lane_group_all_negative));
 
-  dp_lzd #(.W(MAG_W)) u_unscaled_leading_detect (
-    .in_magnitude (abs_group_sum[MAG_W-1:0]),
-    .out_count    (unscaled_leading_zeros),
-    .out_active   (unscaled_active)
+  dp_lzd #(
+    .W (MAG_W)
+  ) u_group_leading_detect (
+    .in_magnitude (magnitude_d),
+    .out_count    (leading_zeros_d),
+    .out_active   (magnitude_active)
   );
-
-  dp_lzd #(.W(SCALE_PRODUCT_W), .COUNT_W($clog2(MAG_W+1))) u_scaled_leading_detect (
-    .in_magnitude (scale_product),
-    .out_count    (scaled_leading_zeros),
-    .out_active   (scaled_active)
-  );
-
-  assign leading_zeros_d  = use_scale_mul ? scaled_leading_zeros : unscaled_leading_zeros;
-  assign magnitude_active = use_scale_mul ? scaled_active : unscaled_active;
 
   // Merge 2-bit lane specials via bitwise OR and absorb scale NaN as 2'b11
   wire [`DP_SPECIAL_W-1:0]  lane0_special;
@@ -396,7 +348,6 @@ module dp_group #(
   wire                      group_exp_valid;
   wire signed [ANCHOR_W-1:0] out_msb_exp_d;
   wire signed [ANCHOR_W-1:0] norm_exp_d;
-  wire signed [ANCHOR_W-1:0] unmasked_norm_exp;
 
   assign lane0_special = lane_group_special[0+:`DP_SPECIAL_W];
   assign lane1_special = lane_group_special[`DP_SPECIAL_W+:`DP_SPECIAL_W];
@@ -405,14 +356,9 @@ module dp_group #(
   // Container MSB exponent drives S6 bidirectional shift (A_raw - E_max); norm_exp drives S6 E_max selection
   assign group_exp_valid = magnitude_active & (special_d == 0) & ~r4_is_int8;
   assign out_msb_exp_d   = group_exp_valid ? r4_msb_exp : {ANCHOR_W{1'b0}};
-  assign norm_exp_d      = group_exp_valid ? unmasked_norm_exp : {ANCHOR_W{1'b0}};
-
-  dp_fast_add #(.W(ANCHOR_W)) u_normalized_exponent (
-    .in_a     (r4_msb_exp),
-    .in_b     (~{{(ANCHOR_W-$clog2(MAG_W+1)){1'b0}}, leading_zeros_d}),
-    .in_carry (1'b1),
-    .out_sum  (unmasked_norm_exp)
-  );
+  assign norm_exp_d      = group_exp_valid ?
+                           (r4_msb_exp - $signed({{(ANCHOR_W - $clog2(MAG_W + 1)){1'b0}}, leading_zeros_d})) :
+                           {ANCHOR_W{1'b0}};
 
   // Stage 5 precision-gated output token registers
   wire                       r4_en;
@@ -436,8 +382,8 @@ module dp_group #(
   ff_s4_s5_mag_mid (.clock(clock), .in_en(r4_en & ~r4_is_mxfp4), .in_d(magnitude_d[E_LOW_PAD-1:SCALE_LOW_PAD]), .out_q(r5_mag_mid));
   dp_lib_DFFE #(.WIDTH(SCALE_LOW_PAD))
   ff_s4_s5_mag_lo (.clock(clock), .in_en(r4_en & ~r4_is_e & ~r4_is_int8), .in_d(magnitude_d[SCALE_LOW_PAD-1:0]), .out_q(r5_mag_lo));
-  dp_lib_DFFE #(.WIDTH(1 + 2 * ANCHOR_W + `DP_SPECIAL_W))
-  ff_s4_s5_float_meta (.clock(clock), .in_en(r4_en & ~r4_is_int8), .in_d({group_exp_valid, out_msb_exp_d, norm_exp_d, special_d}), .out_q({out_finite_nonzero, r5_msb_exp_raw, r5_norm_exp_raw, r5_special_raw}));
+  dp_lib_DFFE #(.WIDTH(2 * ANCHOR_W + `DP_SPECIAL_W))
+  ff_s4_s5_float_meta (.clock(clock), .in_en(r4_en & ~r4_is_int8), .in_d({out_msb_exp_d, norm_exp_d, special_d}), .out_q({r5_msb_exp_raw, r5_norm_exp_raw, r5_special_raw}));
   dp_lib_DFFE #(.WIDTH(4))
   ff_s4_s5_flags (.clock(clock), .in_en(r4_en), .in_d({negative_d, r4_is_mxfp4, (r4_is_e | r4_is_int8), r4_is_int8}), .out_q({out_negative, r5_is_mxfp4, r5_is_e_or_int8, r5_is_int8}));
 

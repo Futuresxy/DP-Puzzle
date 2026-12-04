@@ -1,4 +1,4 @@
-> 功能：定义 DP-Top 后端（S5 C 解包、S6 全局对齐、S7 可扩展 CSA/CPA、S8 FP32 规格化与舍入）的微架构设计；范围：S5–S8 共享后端数据通路；版本：v2.0.1；修改时间：2026-12-02 22:41:56 +08:00；对应代码：[dp_top.v](../../../verilog/top/dp_top.v)、[dp_c_unpack.v](../../../verilog/unpack/dp_c_unpack.v)、[dp_global_align.v](../../../verilog/top/common/dp_global_align.v)、[dp_bidir_shift.v](../../../verilog/arithmetic/dp_bidir_shift.v)、[dp_rtz_shift.v](../../../verilog/arithmetic/dp_rtz_shift.v)、[dp_final_csa_sum.v](../../../verilog/arithmetic/dp_final_csa_sum.v)、[dp_fp32_round.v](../../../verilog/arithmetic/dp_fp32_round.v)。
+> 功能：定义 DP-Top 后端（S5 C 解包、S6 全局对齐、S7 可扩展 CSA/CPA、S8 FP32 规格化与舍入）的微架构设计；范围：S5–S8 共享后端数据通路；版本：v2.0；修改时间：2026-12-02 10:12:00 +08:00；对应代码：[dp_top.v](../../../verilog/top/dp_top.v)、[dp_c_unpack.v](../../../verilog/unpack/dp_c_unpack.v)、[dp_global_align.v](../../../verilog/top/common/dp_global_align.v)、[dp_bidir_shift.v](../../../verilog/arithmetic/dp_bidir_shift.v)、[dp_rtz_shift.v](../../../verilog/arithmetic/dp_rtz_shift.v)、[dp_final_csa_sum.v](../../../verilog/arithmetic/dp_final_csa_sum.v)、[dp_fp32_round.v](../../../verilog/arithmetic/dp_fp32_round.v)。
 
 # S5–S8 共享后端微架构（Shared Backend Pipeline）
 
@@ -22,9 +22,15 @@
 ### 2.1 四步核心电路
 
 1. **参与屏蔽 2-bit 特殊值按位 OR 归约**：所有源的 2-bit `in_special` 先与 `in_source_active[i]` 相与后再按位 OR 归约（`01 | 10 = 11` 自动将 `+Inf + (-Inf)` 归约为 `NaN`）。
-2. **全局 `E_max` 选择**：S5 已寄存 Base Group 和 C 的有限非零标志。S6 结合参与掩码排除特殊值、零和整数。源数不超过五时，由 [dp_max_select.v](../../../verilog/arithmetic/dp_max_select.v) 并行比较所有 `in_compare_exp` 并单热选择公共指数。较大配比继续使用分层 MAX 树。
-3. **Group 双向移位与 C 单向移位**：小配比为每个候选指数并行预计算移位方向和距离。在 MAX 选定后用同一个单热信号选择位移控制。较大配比从公共指数和各源容器指数计算差值。C 的 24 位尾数已左对齐，有限非零 C 始终只需右移。
-4. **反码及延迟加一**：参与的负数叶子以反码寄存，延迟 `+1` 通过 `out_cin_sum` 进入 S7 的 CSA 树。S7 从已寄存的反码叶子全 1 检出负零，非参与源在此归约中视为真。
+2. **参与屏蔽全局 `E_max` 选择**：仅当 `in_enable & in_source_active[i] & ~in_integer & (magnitude != 0) & (special == 0)` 时该源参与 [dp_max_tree.v](../../../verilog/arithmetic/dp_max_tree.v)，直接比较 S5 预计算好的 `in_compare_exp`，输出全局最大指数 `out_anchor`（即 $E_{\max}$）。
+3. **非对称对齐移位器（Group 双向 + C 单向）**：
+   - **Group 源（`0 .. N-2`）**：计算 11-bit 有符号净移位量 `net_shift = raw_anchor - out_anchor`，驱动 [dp_bidir_shift.v](../../../verilog/arithmetic/dp_bidir_shift.v)（`W = GLOBAL_MAG_W = 36`）一次完成消前导零左移或对齐右移；
+   - **C 源（`N-1`）**：因 S5 已将 `sig24` 左对齐至 MSB，恒有 `out_anchor >= raw_anchor`，仅实例化轻量单向 **24-bit 输入右移器** [dp_rtz_shift.v](../../../verilog/arithmetic/dp_rtz_shift.v)（`IN_W = 24, W = 36`），消除双向移位开销。
+4. **反码延迟加一（Delayed Ones'-Complement）与负零归约**：
+   - 非参与源强制 `result_magnitude = 0`、`eff_negative = 0`；
+   - 有效负源仅经过 **1 级 XOR 取反**生成 37-bit `signed_leaf`，彻底把 37-bit 补码进位链移出 S6 关键路径；
+   - 所有有效负源的延迟 `+1`（INT8 下 `C` 不产生 `+1`）经轻量 popcount 累加为 `out_cin_sum[CIN_W-1:0]` 送入 S7 CSA；
+   - 负零归约：`negative_zero[i] = ~in_source_active[i] | (in_negative[i] & (result_magnitude == 0))`，全源相与得 `out_negative_zero`。
 
 ### 2.2 S6 叶子寄存器按源时钟门控
 
@@ -44,7 +50,6 @@
 | 12（如 `E192 / Q96E192`） | 13 | **14** | 41 | `3×4:2 → 2×4:2 → 4:2` → 唯一 CPA |
 | 16（如 `E256 / Q128E256`） | 17 | **18** | 42 | **对称 10-XOR 深度**：`6×3:2 → 3×4:2 → 2×3:2 → 4:2` → 唯一 CPA |
 
-- **最终 CPA**：[dp_fast_add.v](../../../verilog/arithmetic/dp_fast_add.v) 用分组超前进位对两条压缩行求和。
 - **INT32 复用**：整数模式下 `in_c_int` 经对齐后通过同一套 CSA+CPA 与 Group 整数和相加，S7 输出截断低位 `[INT_GLOBAL_F +: 32]` 寄存为 `r7_int_result`，S8 直接 mux 输出，无需额外 32-bit 整数加法器。
 
 ---
@@ -53,6 +58,10 @@
 
 实现位于 [dp_fp32_round.v](../../../verilog/arithmetic/dp_fp32_round.v)，将 S7 的 40~42 bit 有符号和转换为 IEEE-754 FP32：
 
-1. 用低位并行归约生成二补码绝对值的各位翻转条件。正规数路径用 LZD 选择左移量，同时计算带偏指数 `anchor + SUM_W - GLOBAL_MAG_W + 127 - leading`。
-2. 次正规路径用原始幅值和 `-126 - (anchor + SUM_W - GLOBAL_MAG_W)` 直接计算对齐位置。次正规移位、粘滞位累积与正规数的 LZD 并行。
-3. 选择 26 位 `{sig24, guard, sticky}` 窗口，用 `guard & (sticky | LSB)` 决定 RNE 增量。各尾数位通过低位归约生成进位，指数增量与尾数舍入并行准备。保留次正规升格、溢出、正负零和特殊值打包语义。S8 输出级按请求类型选择 FP32 或 INT32。
+1. **原码提取与单向左移规格化**：提取符号（含 `in_sum == 0 & in_negative_zero` 处理）与无符号幅值，经 [dp_lzd.v](../../../verilog/arithmetic/dp_lzd.v) 检出前导零 `leading`，**单向 `SUM_W`-bit 左移器**将最高有效 1 对齐至 MSB，同时并行计算 11-bit 有符号无偏指数 `exponent_value = in_anchor + (SUM_W - GLOBAL_MAG_W) - leading`。
+2. **零比较器 26-bit 窗口提取**：
+   - 正规数路径直接切片 `{sig24, Guard, Sticky}`（26-bit），无任何比较器；
+   - 次正规数路径（`exponent_value < -126`）通过 **5 级（移位 1/2/4/8/16）26-bit 粘滞位保持右移器（Sticky-Preserving Right Barrel Shifter）** 将有效位右移至次正规对齐位置，下溢超 25 位直接归零但保留粘滞位。
+3. **统一 25-bit RNE 进位器与特殊值打包**：
+   - 根据 `{LSB, Guard, Sticky}` 计算 `round_up = G & (S | LSB)`，用单个 25-bit 加法器统一处理尾数进位、次正规数进位升格为最小正规数（`exp = 1`）、以及指数 `>= 128` 溢出至 `±Inf`；
+   - 顶层 S8 组合直接按 2-bit `r7_special`（`11=qNaN / 01=+Inf / 10=-Inf / 00=Finite`）与 `r7_is_int8` 打包最终 `out_d[31:0]` 并经输出寄存器锁存，精确满足固定 `L = 8`。

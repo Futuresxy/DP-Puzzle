@@ -284,12 +284,7 @@ module dp_final_csa_sum #(
   endgenerate
 
   // 3. Single final carry-propagating adder (CPA)
-  dp_fast_add #(.W(SUM_W)) u_final_cpa (
-    .in_a     (total_sum),
-    .in_b     (total_carry),
-    .in_carry (1'b0),
-    .out_sum  (out_sum)
-  );
+  assign out_sum = $signed(total_sum) + $signed(total_carry);
 
   // synthesis translate_off
   initial begin
