@@ -1,0 +1,2 @@
+profile,top,format,native_k,area_um2,frequency_mhz,duration_ns,internal_mw,switching_mw,dynamic_mw,static_mw,total_mw,pj_per_mac,dc_run_id,export_id,power_campaign,annotation_pins,status
+q32,dp_top_q32,mxfp8_e4m3,32,6761.263103,1000,512,8.5833005905151,2.4124083518982005,10.9957089424133,0.0252672421875,11.0209732055664,0.34440541267395,dc_dp_top_q32_12041656,DP_verilog_q32_4a2affcf6b5589c1,power_q32_n12_1000mhz_nonzero_c_20261204,87623,PASS

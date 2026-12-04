@@ -1,0 +1,2 @@
+profile,top,run_id,export_id,frequency_mhz,area_um2,setup_worst_ps,hold_worst_ps,lvt_pct,electrical_status,flow_pass,icg_instances,gated_registers,total_registers,mapped_verilog,ddc,sdc
+q32,dp_top_q32,dc_dp_top_q32_12041656,DP_verilog_q32_4a2affcf6b5589c1,1000,6761.263103,0.016689,0.024334,4.19,PASS,True,60,3337,3405,hw/dc_syn/runs/dc_dp_top_q32_12041656/netlist/dp_top_q32_mapped.v,hw/dc_syn/runs/dc_dp_top_q32_12041656/netlist/dp_top_q32.ddc,hw/dc_syn/runs/dc_dp_top_q32_12041656/netlist/dp_top_q32.sdc

@@ -16,15 +16,15 @@ module dp_top_q32 #(
   output wire                                   out_b_ready,
   output wire                                   out_c_ready,
 
-  // Packed A/B operands, datatypes, and block scales
-  input  wire [GROUPS*`DP_LANES*`DP_LANE_W-1:0] in_a,
-  input  wire [GROUPS*`DP_LANES*`DP_LANE_W-1:0] in_b,
-  input  wire [                 `DP_TYPE_W-1:0] in_a_datatype,
-  input  wire [                 `DP_TYPE_W-1:0] in_b_datatype,
-  input  wire [        GROUPS*`DP_SCALE_W-1:0]  in_scale_a,
-  input  wire [        GROUPS*`DP_SCALE_W-1:0]  in_scale_b,
-  input  wire [           `DP_SCALE_TYPE_W-1:0] in_scale_a_datatype,
-  input  wire [           `DP_SCALE_TYPE_W-1:0] in_scale_b_datatype,
+  // Operands and block scales span the four fixed Q groups.
+  input  wire [4*`DP_LANES*`DP_LANE_W-1:0] in_a,
+  input  wire [4*`DP_LANES*`DP_LANE_W-1:0] in_b,
+  input  wire [            `DP_TYPE_W-1:0] in_a_datatype,
+  input  wire [            `DP_TYPE_W-1:0] in_b_datatype,
+  input  wire [         4*`DP_SCALE_W-1:0] in_scale_a,
+  input  wire [         4*`DP_SCALE_W-1:0] in_scale_b,
+  input  wire [      `DP_SCALE_TYPE_W-1:0] in_scale_a_datatype,
+  input  wire [      `DP_SCALE_TYPE_W-1:0] in_scale_b_datatype,
 
   // Accumulator C input and transaction framing
   input  wire [                 `DP_FP32_W-1:0] in_c,
@@ -37,8 +37,6 @@ module dp_top_q32 #(
   output wire                                   out_d_datatype,
   output wire                                   out_last
 );
-
-  localparam integer GROUPS = 4;
 
   dp_top #(
     .NUM_BASE_GROUPS (0),
