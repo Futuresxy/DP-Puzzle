@@ -15,16 +15,22 @@ from plot_area import CATEGORY_STYLE, SERIF_FONTS, figure_metadata, font_manager
 
 SOURCE = ROOT / 'hw/dc_syn/records/dp_top_dimk_n12_1000mhz_20261204.csv'
 OUTPUT = HERE / 'dp_top_dimk_n12_1000mhz_20261204.pdf'
+EFFICIENCY_OUTPUT = HERE / 'dp_top_dimk_area_efficiency_20261204.pdf'
 BASE_COLOR = CATEGORY_STYLE['Mantissa & scale multiplication'][1]
 TOP_COLOR = CATEGORY_STYLE['Alignment & shift delta'][1]
 
 
-def draw(source, output):
+def read_measurements(source):
     with source.open(newline='', encoding='utf-8') as stream:
         rows = list(csv.DictReader(stream))
     widths = [int(row['bf16_k']) for row in rows]
     if widths != [4, 8, 16, 32, 64]:
         raise ValueError('Expected five ordered BF16 DIMK points')
+    return widths, rows
+
+
+def draw(source, output):
+    widths, rows = read_measurements(source)
     positions = range(len(rows))
     totals = [float(row['area_um2']) for row in rows]
     group_area = [float(row['base_group_um2']) for row in rows]
@@ -70,9 +76,55 @@ def draw(source, output):
     save_figure(fig, output, 600, metadata)
 
 
+def draw_efficiency(source, output):
+    widths, rows = read_measurements(source)
+    efficiency = [1e6 * k / float(row['area_um2']) for k, row in zip(widths, rows)]
+    passed = [row['flow_pass'] == 'True' for row in rows]
+    selected = max((index for index, valid in enumerate(passed) if valid), key=efficiency.__getitem__)
+    fail_color = '#767676'
+
+    plt.rcParams.update({'font.family': 'serif', 'font.serif': SERIF_FONTS, 'font.size': 11})
+    fig, ax = plt.subplots(figsize=(4.25, 2.75))
+    for index, (start, end) in enumerate(zip(passed, passed[1:])):
+        valid = start and end
+        ax.plot(widths[index:index + 2], efficiency[index:index + 2],
+                color=BASE_COLOR if valid else fail_color, linestyle='-' if valid else '--', linewidth=1.3)
+
+    for index, (k, value, valid) in enumerate(zip(widths, efficiency, passed)):
+        chosen = index == selected
+        color = TOP_COLOR if chosen else BASE_COLOR if valid else fail_color
+        ax.plot(k, value, marker='D' if chosen else 'o', linestyle='none', color=color,
+                markerfacecolor=color if valid else 'white', markersize=6 if chosen else 5, zorder=3)
+        label = f'{value:,.1f}'
+        if chosen:
+            label += '\nBest at 1 GHz'
+        elif not valid:
+            label += '\n1 GHz fail'
+        ax.annotate(label, (k, value), xytext=(0, -7 if index == 0 else 6), textcoords='offset points',
+                    ha='center', va='top' if index == 0 else 'bottom', fontsize=9,
+                    fontweight='bold' if chosen else 'normal')
+
+    ax.set_xscale('log', base=2)
+    ax.set_xticks(widths, [str(k) for k in widths])
+    ax.set_xlabel('Native BF16 K')
+    ax.set_ylabel('Area efficiency (MAC/cycle/mm²)')
+    ax.margins(x=.13, y=.23)
+    ax.spines[['top', 'right']].set_visible(False)
+    ax.set_axisbelow(True)
+    ax.grid(axis='y', color='#E6E6E6', linewidth=.8)
+    fig.tight_layout(pad=.55)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    save_figure(fig, output, 600, {'Title': 'BF16 DIMK area efficiency',
+                                   'Subject': f'Native BF16 K per mapped standard-cell area. Data: {source.name}.'})
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, default=SOURCE)
-    parser.add_argument('--output', type=Path, default=OUTPUT)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--efficiency-only', action='store_true', help='Plot native BF16 K per unit cell area')
     args = parser.parse_args()
-    draw(args.data, args.output)
+    if args.efficiency_only:
+        draw_efficiency(args.data, args.output or EFFICIENCY_OUTPUT)
+    else:
+        draw(args.data, args.output or OUTPUT)
