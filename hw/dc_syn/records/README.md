@@ -1,5 +1,7 @@
 # DC 实验记录与最新结果
 
+**最新 1.00 GHz 基线**汇总 14 种现行配比，含独立 Q32。各配比关联同工况的面积、时序和综合网表，并且覆盖 37 个实测功耗点。 [完整汇总](../../power/records/latest_14_dp_n12_1000mhz_20261204.md) · [JSON](../../power/records/latest_14_dp_n12_1000mhz_20261204.json)
+
 ## 2026-12-04 · 独立 Q32 · N12 TT / 1.00 GHz
 
 综合面积 **6,761.263103 µm²**，setup、hold、电气和 LVT 门禁通过。保留映射 Verilog、DDC 和 SDC。 [面积与时序](q32_n12_1000mhz_20261204.md) · [JSON](q32_n12_1000mhz_20261204.json) · [CSV](q32_n12_1000mhz_20261204.csv) · [MXFP8 E4M3 功耗](../../power/records/q32_n12_1000mhz_nonzero_c_20261204.md)
