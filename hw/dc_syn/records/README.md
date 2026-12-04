@@ -4,6 +4,10 @@
 
 2026-12-04 清理后，`runs/` 保存 14 种基线及其修复链，以及同源 `dp_top`、Q32E64 高频运行。其余历史数值保留在本页各批次记录。 [原始产物可用状态](../maintenance/current_14_artifacts_cleanup_20261204.json)
 
+## 2026-12-04 · 基础 `dp_top` · BF16 DIMK
+
+同源全精度基础 Group 按 1、2、4、8、16 组展开，比较 BF16 K=4、8、16、32、64 在 N12 TT 1.00 GHz 目标下的综合面积和时序。 [实验结果](dp_top_dimk_n12_1000mhz_20261204.md) · [JSON](dp_top_dimk_n12_1000mhz_20261204.json) · [CSV](dp_top_dimk_n12_1000mhz_20261204.csv)
+
 ## 2026-12-04 · `dp_top` 与 Q32E64 · N12 高频验证
 
 现用乘法器复用 RTL 的 `dp_top` 通过 1.20 GHz，Q32E64 通过 1.30 GHz。报告给出各次修复、1.41 GHz 试验和原始网表。 [高频实测](dp_top_q32e64_n12_frequency_20261204.md) · [JSON](dp_top_q32e64_n12_frequency_20261204.json) · [CSV](dp_top_q32e64_n12_frequency_20261204.csv)

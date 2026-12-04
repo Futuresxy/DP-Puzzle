@@ -1,5 +1,13 @@
 # DP 面积与功耗合图
 
+## 基础 `dp_top` 的 BF16 DIMK 扫描
+
+使用同一版多精度 `dp_top` 比较 BF16 原生 K=4、8、16、32、64。图中分别列出基础组面积、顶层与 C 路径面积、每单位并行度成本，标记 1.00 GHz 的综合验收状态。 [矢量 PDF](dp_top_dimk_n12_1000mhz_20261204.pdf) · [实验与建议](../../hw/dc_syn/records/dp_top_dimk_n12_1000mhz_20261204.md) · [绘图数据 CSV](../../hw/dc_syn/records/dp_top_dimk_n12_1000mhz_20261204.csv)
+
+```bash
+python3.11 figure/DP_area_power/plot_dp_dimk.py
+```
+
 ## 当前 14 种配比 · N12 TT / 1.00 GHz
 
 [最新绘图宽表](latest14_area_power_20261204.csv) 每种配比一行，记录原生 H/Q/E 容量、物理组数、标准单元面积，以及 BF16、MXFP8 E4M3、MXFP4 E2M1 的原生 K、动态/静态/总功耗和 pJ/MAC。功耗列的空单元格表示该配比不支持相应精度。`ratio` 是原生 H/Q/E 容量各除以 16，`dc_run_id` 和 `export_id` 对应实际测量。
