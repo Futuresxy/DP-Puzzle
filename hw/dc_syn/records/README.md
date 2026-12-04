@@ -4,6 +4,10 @@
 
 2026-12-04 清理后，`runs/` 保存 14 种基线及其修复链，以及同源 `dp_top`、Q32E64 高频运行。其余历史数值保留在本页各批次记录。 [原始产物可用状态](../maintenance/current_14_artifacts_cleanup_20261204.json)
 
+## 2026-12-04 · `dp_top` 与 Q32E64 · N12 高频验证
+
+现用乘法器复用 RTL 的 `dp_top` 通过 1.20 GHz，Q32E64 通过 1.30 GHz。报告给出各次修复、1.41 GHz 试验和原始网表。 [高频实测](dp_top_q32e64_n12_frequency_20261204.md) · [JSON](dp_top_q32e64_n12_frequency_20261204.json) · [CSV](dp_top_q32e64_n12_frequency_20261204.csv)
+
 ## 2026-12-04 · 独立 Q32 · N12 TT / 1.00 GHz
 
 综合面积 **6,761.263103 µm²**，setup、hold、电气和 LVT 门禁通过。保留映射 Verilog、DDC 和 SDC。 [面积与时序](q32_n12_1000mhz_20261204.md) · [JSON](q32_n12_1000mhz_20261204.json) · [CSV](q32_n12_1000mhz_20261204.csv) · [MXFP8 E4M3 功耗](../../power/records/q32_n12_1000mhz_nonzero_c_20261204.md)
