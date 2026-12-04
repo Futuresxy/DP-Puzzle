@@ -78,7 +78,8 @@ def draw(source, output):
 
 def draw_efficiency(source, output):
     widths, rows = read_measurements(source)
-    efficiency = [2 * k * (float(row['frequency_mhz']) / 1e3) / (float(row['area_um2']) / 1e6)
+    # MHz per µm² is numerically equivalent to THz per mm².
+    efficiency = [2 * k * float(row['frequency_mhz']) / float(row['area_um2'])
                   for k, row in zip(widths, rows)]
     passed = [row['flow_pass'] == 'True' for row in rows]
     selected = max((index for index, valid in enumerate(passed) if valid), key=efficiency.__getitem__)
@@ -96,7 +97,7 @@ def draw_efficiency(source, output):
         color = TOP_COLOR if chosen else BASE_COLOR if valid else fail_color
         ax.plot(k, value, marker='D' if chosen else 'o', linestyle='none', color=color,
                 markerfacecolor=color if valid else 'white', markersize=6 if chosen else 5, zorder=3)
-        label = f'{value:,.1f}'
+        label = f'{value:.3f}'
         if chosen:
             label += '\nSelected'
         elif not valid:
@@ -108,7 +109,7 @@ def draw_efficiency(source, output):
     ax.set_xscale('log', base=2)
     ax.set_xticks(widths, [str(k) for k in widths])
     ax.set_xlabel('BF16 parallelism (K)')
-    ax.set_ylabel('Area efficiency (GFLOPS/mm²)')
+    ax.set_ylabel('Area efficiency (TFLOPS/mm²)')
     ax.margins(x=.13, y=.23)
     ax.spines[['top', 'right']].set_visible(False)
     ax.set_axisbelow(True)
@@ -116,7 +117,7 @@ def draw_efficiency(source, output):
     fig.tight_layout(pad=.55)
     output.parent.mkdir(parents=True, exist_ok=True)
     save_figure(fig, output, 600, {'Title': 'BF16 DIMK area efficiency',
-                                   'Subject': f'Peak GFLOPS per mapped mm² at the target clock, with 2 FLOPs per MAC. '
+                                   'Subject': f'Peak TFLOPS per mapped mm² at the target clock, with 2 FLOPs per MAC. '
                                               f'Timing failures show target estimates. Data: {source.name}.'})
 
 
@@ -124,7 +125,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, default=SOURCE)
     parser.add_argument('--output', type=Path)
-    parser.add_argument('--efficiency-only', action='store_true', help='Plot peak BF16 GFLOPS per unit cell area')
+    parser.add_argument('--efficiency-only', action='store_true', help='Plot peak BF16 TFLOPS per unit cell area')
     args = parser.parse_args()
     if args.efficiency_only:
         draw_efficiency(args.data, args.output or EFFICIENCY_OUTPUT)
