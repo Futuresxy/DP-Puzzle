@@ -8,7 +8,7 @@
 # 1. 日常原生多 K 功能验收（全部 9 种主配比，自动灌毒 + MPFR Golden 评分，~3 秒）
 python3 test/run_dp_top_eval.py run --profile all-profiles --power-multik
 
-# 2. 单配比快速验证（如 t8h16q128e256 / t8h16q32e256 / q64 / e64）
+# 2. 单配比快速验证（如 t8h16q128e256 / t8h16q32e256 / q32 / e64）
 python3 test/run_dp_top_eval.py run --profile t8h16q128e256 --power-multik
 
 # 3. 4-group 全量 B200 精度对标（308,500 笔，仅在调整数值位宽/舍入算法时运行）
@@ -21,7 +21,8 @@ python3 test/run_dp_top_eval.py list
 ## 详细文档
 
 - **[测试框架与 Verilator 流程说明](doc/framework.md)**：RTL 快照冻结、Verilator C++ 驱动、协议/灌毒检查、新增配比方法。
-- **[标准数据集与 DC / GLS / SAIF 功耗对接说明](doc/datasets-and-power-gls.md)**：`dataset_v1`（B200 定标）与 `dataset_power_multik_v1/<fmt>/K<xx>/`（前 1,024 笔 Qwen3-8B 统一功耗激励 + 后 1,024 笔原生大 K 结构/特殊值测试）的二进制规范及门级仿真 SAIF 对接约定。
+- **[标准数据集与 DC / GLS / SAIF 功耗对接说明](doc/datasets-and-power-gls.md)**：`dataset_v1` B200 定标、`dataset_power_multik_v1/<fmt>/K<xx>/` 二进制规范及门级 SAIF 约定。现用功耗数据为 1,024 笔 Qwen3-8B 非零 C 负载。
+- **[独立 Q32 验收](results/dp-top-q32-20261204.md)** 记录四种原生 K32 格式的数值与接口检查。
 
 ## 目录结构
 

@@ -46,4 +46,4 @@ src/verilog/group/dp_group_q.v
 src/verilog/group/dp_group_qe.v
 src/verilog/top/common/dp_global_align.v
 src/verilog/top/dp_top.v
-src/verilog/top/dp_top_q64.v
+src/verilog/top/dp_top_q32.v

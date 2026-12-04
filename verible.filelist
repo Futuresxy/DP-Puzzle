@@ -41,7 +41,7 @@ src/verilog/top/dp_top.v
 src/verilog/top/dp_top_e.v
 src/verilog/top/dp_top_e64.v
 src/verilog/top/dp_top_q32e64.v
-src/verilog/top/dp_top_q64.v
+src/verilog/top/dp_top_q32.v
 src/verilog/top/dp_top_t8h16q128e256.v
 src/verilog/top/dp_top_t8h16q32e128.v
 src/verilog/top/dp_top_t8h16q32e192.v

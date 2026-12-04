@@ -1,10 +1,10 @@
 `include "dp_defs.vh"
 
-// Fixed Q64 (0,0,8,0) DP wrapper around unified dp_top (L=8, II=1).
-module dp_top_q64 #(
+// Four Q groups, native K=32 for MXFP8 and MXFP6, with FP32 accumulation.
+// L=8, II=1, and synchronous active-low reset forwarded to dp_top.
+module dp_top_q32 #(
   parameter integer LOCAL_W  = `DP_DEFAULT_LOCAL_W,
-  parameter integer GLOBAL_W = `DP_DEFAULT_GLOBAL_W,
-  parameter integer GROUPS   = 8
+  parameter integer GLOBAL_W = `DP_DEFAULT_GLOBAL_W
 ) (
   // Clock, reset, and atomic 3-source input handshake
   input  wire                                   clock,
@@ -38,10 +38,12 @@ module dp_top_q64 #(
   output wire                                   out_last
 );
 
+  localparam integer GROUPS = 4;
+
   dp_top #(
     .NUM_BASE_GROUPS (0),
     .NUM_QE_GROUPS   (0),
-    .NUM_Q_GROUPS    (8),
+    .NUM_Q_GROUPS    (4),
     .NUM_E_GROUPS    (0),
     .LOCAL_W         (LOCAL_W),
     .GLOBAL_W        (GLOBAL_W)

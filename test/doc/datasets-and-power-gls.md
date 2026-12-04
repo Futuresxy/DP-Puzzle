@@ -79,7 +79,7 @@ test/testdata_arch/golden/dataset_power_multik_v1/
 为了保证后续 **N12 DC 综合 + VCS 门级仿真 SAIF + Power Compiler 功耗分析** 流程极简且跨配比绝对公平，明确如下统一接口约定：
 
 1. **RTL 单一来源（DC 与仿真共用）**：
-   - DC 综合直接消费 `test/dp_top_eval/snapshot.py` 冻结的 `hw/rtl/DP_verilog_<16位hash>/` 快照，通过对应薄壳 wrapper（如 `dp_top_t8h16q32e256`、`dp_top_q64` 等）或参数特化综合出综合后网表（`.v` + `.ddc` + `.sdc`）。
+   - DC 综合直接消费 `test/dp_top_eval/snapshot.py` 冻结的 `hw/rtl/DP_verilog_<16位hash>/` 快照，通过对应薄壳 wrapper（如 `dp_top_t8h16q32e256`、`dp_top_q32` 等）或参数特化综合出综合后网表（`.v` + `.ddc` + `.sdc`）。
    - 门禁前置：综合前须已通过 `python3 test/run_dp_top_eval.py run --profile <profile> --power-multik`（同时保存了 `outputs/<fmt>/dut_out.bin` 作为精确 RTL 参考）。
 
 2. **门级仿真（VCS GLS）激励与 SAIF 采样窗口**：

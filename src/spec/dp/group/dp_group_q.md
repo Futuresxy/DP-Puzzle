@@ -1,8 +1,8 @@
-> 功能：定义纯 Q 专用 Group（Q8：MXFP8/MXFP6）的 S1–S5 微架构设计；范围：零 Scale 乘法器、无 HiF4 端口的纯 UE8M0 架构；版本：v2.0；修改时间：2026-12-02 10:10:00 +08:00；对应代码：[dp_group_q.v](../../../verilog/group/dp_group_q.v)、[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lzd.v](../../../verilog/arithmetic/dp_lzd.v)。
+> 功能：定义纯 Q 专用 Group（Q8：MXFP8/MXFP6）的 S1–S5 微架构设计；范围：零 Scale 乘法器、无 HiF4 端口的纯 UE8M0 架构；版本：v2.0.1；修改时间：2026-12-04 13:42:00 +08:00；对应代码：[dp_group_q.v](../../../verilog/group/dp_group_q.v)、[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lzd.v](../../../verilog/arithmetic/dp_lzd.v)。
 
 # Q 专用 Group：`dp_group_q`（Q8：MXFP8 / MXFP6）
 
-`dp_group_q` 封装 2 个 [dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)，面向纯 Q 独立配置 `Q64 (0,0,8,0)` 与纯 Q 扩展配置 `T8H16Q64E64 (4,0,4,0)`。
+`dp_group_q` 封装 2 个 [dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)，面向纯 Q 独立配置 `Q32 (0,0,4,0)` 与纯 Q 扩展配置 `T8H16Q64E64 (4,0,4,0)`。
 
 ## 1. 核心架构简化（相比 `dp_group_qe`）
 

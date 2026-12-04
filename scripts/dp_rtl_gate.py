@@ -16,9 +16,9 @@ DP_INTERFACE = {'clock_port': 'clock', 'reset_port': 'rst_n',
                 'reset_kind': 'synchronous', 'reset_active': 'low'}
 CONFIGS = ((4,27,40), (8,27,40), DEFAULT_SCOPE, (4,28,48), (8,32,64), (16,32,64))
 
-LOWP_PROFILES = ('e64', 'q32e64', 'q64')
+LOWP_PROFILES = ('e64', 'q32e64', 'q32')
 # Retired wrappers remain only in frozen snapshots/Git, never in new exports.
-RETIRED_PROFILES = ('t8h16q64e128_opt',)
+RETIRED_PROFILES = ('t8h16q64e128_opt', 'q64')
 MIXED_PROFILES = ('t8h16q32e96', 't8h16q32e128', 't8h16q64e128', 't8h16q64e64',
                   't8h16q96e64', 't8h16q128e64',
                   't8h16q32e192', 't8h16q32e256', 't8h16q96e192', 't8h16q128e256')
@@ -312,7 +312,10 @@ def verify_v2_dp_export(verify_run_dir, profile=None, root=None, top_mode='wrapp
             'Native-K MPFR INT32 exactness and special values are required')
 
     # Resolve DC top & immutable frozen snapshot
-    use_wrapper = (top_mode == 'wrapper' and resolved_profile in RATIO_PROFILES and resolved_profile != 't8h16q32e64')
+    archived_wrapper = resolved_profile in RETIRED_PROFILES
+    require(not archived_wrapper or frozen_export is not None, 'Retired DP profile requires its frozen export')
+    use_wrapper = (top_mode == 'wrapper' and resolved_profile != 't8h16q32e64'
+                   and (resolved_profile in RATIO_PROFILES or archived_wrapper))
     if use_wrapper:
         top = f'dp_top_{resolved_profile}'
         if frozen_export is None:

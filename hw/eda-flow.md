@@ -15,7 +15,7 @@ registry.py (配比四元组 & 原生 K) + 冻结 RTL (hw/rtl/DP_verilog_*) + Ve
 
 - **配比与原生 K 单一来源**：从 [test/dp_top_eval/registry.py](../test/dp_top_eval/registry.py) 统一读取 14 种配比四元组 `(BASE, QE, Q, E)`、支持格式、物理组数 `GROUPS`、HiF4 槽位数 `HIF4_GROUPS` 与各格式原生 `K`；RTL 验证、DC、GLS TB 与功耗计算共用同一定义，不再在多处脚本里手写字典。
 - **DC 顶层选型（命名薄壳优先）**：
-  - 基线 `t8h16q32e64` 直接展开 `dp_top` 和验收的完整参数。其余标准配比默认综合各自的薄壳 `dp_top_<profile>`（例如 `dp_top_q64` 和 `dp_top_t8h16q96e64`），向薄壳显式传入 `LOCAL_W=27,GLOBAL_W=37`；避免所有配比在 DC 里共用同一个模块名 `dp_top` 造成网表与运行目录冲突，同时保持 `dp_top_q64` 无冗余 HiF4 端口。
+  - 基线 `t8h16q32e64` 直接展开 `dp_top` 和验收的完整参数。其余标准配比默认综合各自的薄壳 `dp_top_<profile>`（例如 `dp_top_q32` 和 `dp_top_t8h16q96e64`），向薄壳显式传入 `LOCAL_W=27,GLOBAL_W=37`；避免所有配比在 DC 里共用同一个模块名 `dp_top` 造成网表与运行目录冲突，独立 Q32 的包装层省去 HiF4 端口。
   - 自定义非标准四元组（`--profile custom`）仍支持直接以 `dp_top` + 完整参数列表展开。
 - **v2.0 RTL 门禁（取代旧 v1.x CModel 门禁）**：
   - 综合入口显式传入 `--verify-run <test/runs/dp_top_eval/.../<profile>>`（由 `test/run_dp_top_eval.py --power-multik` 生成），门禁统一核对：冻结目录 `hw/rtl/<export_id>/` 文件与当前源码指纹一致、`summary.json` 中 `profile / (B,QE,Q,E) / LOCAL_W / GLOBAL_W` 一致、所有兼容格式通过，原生 K、回归输出指纹吻合，并有 MPFR 的 INT32 精确性与特殊值通过证据。
@@ -63,7 +63,7 @@ hw/dc_syn/runs/dc_<top>_<MMDDHHMM>/
    - 本设计数据通路采用无复位、带精度门控的 `dp_lib_DFFE`；门级仿真 `t=0` 时所有非复位触发器均为 `X`。
    - 在 1,024 笔正式负载之前，自动前置一段**合法全模式零数据 + 单位 Scale 初始化序列**（覆盖该物理配比支持的每个门控桶，每代表格式 16 拍，绝不使用 `force`），在进入工作负载前把全芯片所有精度门控 DFF 清零至确定态，确保稳态窗口内 **0 个真实功耗引脚含 `X/Z`**。
 3. **频率参数化 TB 与三端逐比特核对**：
-   - `dp_power_tb.sv.in` 从 DC run 的 `constraints.period_ns` 自动派生 `HALF_PERIOD_FS` 与 512 周期测量窗时长 `WINDOW_DURATION_FS = 512 * PERIOD_FS`（1.0 GHz 为 `512 ns`，1.41 GHz 为 `363.12064 ns`），并按实际顶层端口几何生成 HiF4 连线，兼容 `dp_top_q64`。
+   - `dp_power_tb.sv.in` 从 DC run 的 `constraints.period_ns` 自动派生 `HALF_PERIOD_FS` 与 512 周期测量窗时长 `WINDOW_DURATION_FS = 512 * PERIOD_FS`（1.0 GHz 为 `512 ns`，1.41 GHz 为 `363.12064 ns`），并按实际顶层端口几何生成 HiF4 连线，兼容独立 Q32 的端口。
    - 先用 Verilator 和冻结 RTL重放完整 `init + 1,024` 序列，生成 `expected.txt` 并将 1,024 笔负载结果与 Verilator 验收的 `dut_out.bin[0..1023]` 做 **100% 逐比特交叉比对**；再用 VCS 跑映射网表 + N12 单元模型，逐拍核对 `out_d / out_d_datatype / out_last / L=8 / II=1`，确认全量一致后才采信原生门级 SAIF。
 4. **Power Compiler 显式注释审计与指标输出**：
    - 读取该 DC run 的原 `.ddc`、匹配 `.db` 与压缩 SAIF（保留 `power.tcl` 的时钟转换时间 `set_annotated_transition` 与全引脚活性导出）。

@@ -7,7 +7,7 @@ Consumes:
   - Unified binary workload (`test/testdata_arch/data/dataset_power_multik_v1/`)
 
 Zero CModel / inputs.txt / iverilog dependency. Supports arbitrary DP ratio profiles
-(including `dp_top_q64` with no HiF4 ports) and arbitrary frequencies (1.0 GHz, 1.41 GHz, etc.).
+(including `dp_top_q32` with no HiF4 ports) and arbitrary frequencies (1.0 GHz, 1.41 GHz, etc.).
 """
 import argparse
 import csv

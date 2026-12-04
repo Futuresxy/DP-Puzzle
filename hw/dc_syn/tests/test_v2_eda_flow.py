@@ -76,7 +76,7 @@ class TestV2EdaFlow(unittest.TestCase):
         for top, ratio, period, window, has_hif4 in (
             ("dp_top", (4, 0, 0, 0), 1.0, 512000000, 1),
             ("dp_top_t8h16q96e64", (4, 0, 8, 0), 1 / 1.41, 363120640, 1),
-            ("dp_top_q64", (0, 0, 8, 0), 1.0, 512000000, 0),
+            ("dp_top_q32", (0, 0, 4, 0), 1.0, 512000000, 0),
         ):
             groups = dict(zip(("num_base_groups", "num_qe_groups", "num_q_groups", "num_e_groups"), ratio))
             with self.subTest(top=top):

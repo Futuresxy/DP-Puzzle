@@ -33,9 +33,9 @@ class DPGateTests(unittest.TestCase):
             output = self.receipt / "outputs" / fmt / "dut_out.bin"
             output.parent.mkdir(parents=True)
             output.write_bytes(bytes(4096))
-            results[fmt] = dict(protocol_pass=True, n_cases=1024, total_groups=8, dataset_groups=8,
-                                k_elems=64, output_sha256=hashlib.sha256(output.read_bytes()).hexdigest())
-        self.summary = dict(profile="q64", export_id=self.export.name, local_w=27, global_w=37,
+            results[fmt] = dict(protocol_pass=True, n_cases=1024, total_groups=4, dataset_groups=4,
+                                k_elems=32, output_sha256=hashlib.sha256(output.read_bytes()).hexdigest())
+        self.summary = dict(profile="q32", export_id=self.export.name, local_w=27, global_w=37,
                             all_protocol_pass=True, mpfr_verdict=proof, results=results)
         self.save_summary()
         meta = dict(simulator=dict(name="verilator", version="FIXTURE"), command=["fixture"],
@@ -51,7 +51,7 @@ class DPGateTests(unittest.TestCase):
 
     def test_complete_receipt_resolves_wrapper(self):
         result = self.verify()
-        self.assertEqual(result["top"], "dp_top_q64")
+        self.assertEqual(result["top"], "dp_top_q32")
         self.assertEqual(result["parameters"], {"LOCAL_W": 27, "GLOBAL_W": 37})
 
     def test_different_profile_rejected(self):

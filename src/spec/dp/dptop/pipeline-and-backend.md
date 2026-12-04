@@ -1,4 +1,4 @@
-> 功能：定义 DP-Top 后端（S5 C 解包、S6 全局对齐、S7 可扩展 CSA/CPA、S8 FP32 规格化与舍入）的微架构设计；范围：S5–S8 共享后端数据通路；版本：v2.0；修改时间：2026-12-02 10:12:00 +08:00；对应代码：[dp_top.v](../../../verilog/top/dp_top.v)、[dp_c_unpack.v](../../../verilog/unpack/dp_c_unpack.v)、[dp_global_align.v](../../../verilog/top/common/dp_global_align.v)、[dp_bidir_shift.v](../../../verilog/arithmetic/dp_bidir_shift.v)、[dp_rtz_shift.v](../../../verilog/arithmetic/dp_rtz_shift.v)、[dp_final_csa_sum.v](../../../verilog/arithmetic/dp_final_csa_sum.v)、[dp_fp32_round.v](../../../verilog/arithmetic/dp_fp32_round.v)。
+> 功能：定义 DP-Top 后端（S5 C 解包、S6 全局对齐、S7 可扩展 CSA/CPA、S8 FP32 规格化与舍入）的微架构设计；范围：S5–S8 共享后端数据通路；版本：v2.0.1；修改时间：2026-12-04 13:42:00 +08:00；对应代码：[dp_top.v](../../../verilog/top/dp_top.v)、[dp_c_unpack.v](../../../verilog/unpack/dp_c_unpack.v)、[dp_global_align.v](../../../verilog/top/common/dp_global_align.v)、[dp_bidir_shift.v](../../../verilog/arithmetic/dp_bidir_shift.v)、[dp_rtz_shift.v](../../../verilog/arithmetic/dp_rtz_shift.v)、[dp_final_csa_sum.v](../../../verilog/arithmetic/dp_final_csa_sum.v)、[dp_fp32_round.v](../../../verilog/arithmetic/dp_fp32_round.v)。
 
 # S5–S8 共享后端微架构（Shared Backend Pipeline）
 
@@ -44,9 +44,9 @@
 
 | `TOTAL_GROUPS` | 物理源 `N` | 总操作数 `M = N+1` | `SUM_W` | CSA 压缩树拓扑（末尾接唯一 `SUM_W`-bit CPA） |
 |---:|---:|---:|---:|---|
-| 4（如 `T8H16Q32E64 / E64 / Q32E64`） | 5 | **6** | 40 | `4:2 + 3:2` → 唯一 CPA |
+| 4（如 `T8H16Q32E64 / E64 / Q32E64 / Q32`） | 5 | **6** | 40 | `4:2 + 3:2` → 唯一 CPA |
 | 6（如 `T8H16Q32E96`） | 7 | **8** | 40 | `2×4:2 → 4:2` → 唯一 CPA |
-| 8（如 `Q64 / Q64E64 / Q64E128`） | 9 | **10** | 41 | `2×4:2 → 4:2 + 3:2` → 唯一 CPA |
+| 8（如 `Q64E64 / Q64E128`） | 9 | **10** | 41 | `2×4:2 → 4:2 + 3:2` → 唯一 CPA |
 | 12（如 `E192 / Q96E192`） | 13 | **14** | 41 | `3×4:2 → 2×4:2 → 4:2` → 唯一 CPA |
 | 16（如 `E256 / Q128E256`） | 17 | **18** | 42 | **对称 10-XOR 深度**：`6×3:2 → 3×4:2 → 2×3:2 → 4:2` → 唯一 CPA |
 

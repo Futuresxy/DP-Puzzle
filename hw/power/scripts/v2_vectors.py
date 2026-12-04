@@ -57,7 +57,7 @@ def port_geometry(top: str, ratio: Dict[str, int]) -> Dict[str, int]:
     """Exact physical port widths of `top` (thin wrapper or raw parameterized dp_top)."""
     total_groups = ratio["num_base_groups"] + ratio["num_qe_groups"] + ratio["num_q_groups"] + ratio["num_e_groups"]
     hif4_groups = ratio["num_base_groups"] + ratio["num_qe_groups"] + ratio["num_e_groups"]
-    if top == "dp_top_q64":
+    if top != "dp_top" and hif4_groups == 0:
         return {"groups": total_groups, "has_hif4": 0, "hif4_e1_w": 1, "hif4_e2_w": 1}
     if top == "dp_top":
         return {

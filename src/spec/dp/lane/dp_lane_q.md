@@ -1,8 +1,8 @@
-> 功能：定义纯 Q 专用 Lane（Q4：MXFP8/MXFP6）的 S1–S4 微架构设计；范围：纯 4×4 乘法、U5/U6 指数对齐与扁平求和；版本：v2.0；修改时间：2026-12-02 10:08:00 +08:00；对应代码：[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lane_unpack_q.v](../../../verilog/unpack/dp_lane_unpack_q.v)、[dp_decode_q_byte.v](../../../verilog/unpack/dp_decode_q_byte.v)。
+> 功能：定义纯 Q 专用 Lane（Q4：MXFP8/MXFP6）的 S1–S4 微架构设计；范围：纯 4×4 乘法、U5/U6 指数对齐与扁平求和；版本：v2.0.1；修改时间：2026-12-04 13:42:00 +08:00；对应代码：[dp_lane_q.v](../../../verilog/lane/dp_lane_q.v)、[dp_lane_unpack_q.v](../../../verilog/unpack/dp_lane_unpack_q.v)、[dp_decode_q_byte.v](../../../verilog/unpack/dp_decode_q_byte.v)。
 
 # Q 专用 Lane：`dp_lane_q`（Q4：MXFP8 / MXFP6）
 
-`dp_lane_q` 用于纯 Q 算力扩展配置（如独立 `Q64` 与混合 `T8H16Q64E64`），仅支持 4 种 Q 格式（`MXFP8 E4M3/E5M2`、`MXFP6 E3M2/E2M3`），彻底剥离 T/H/E/INT8 与 HiF4 全部电路。
+`dp_lane_q` 用于纯 Q 算力扩展配置（如独立 `Q32` 与混合 `T8H16Q64E64`），仅支持 4 种 Q 格式（`MXFP8 E4M3/E5M2`、`MXFP6 E3M2/E2M3`），彻底剥离 T/H/E/INT8 与 HiF4 全部电路。
 
 ## 1. S1–S4 极简数据流
 
