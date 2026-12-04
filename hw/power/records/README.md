@@ -2,6 +2,8 @@
 
 **最新 1.00 GHz 基线**包含 14 种现行配比与 37 个非零 C 功耗点。各行使用同工况实测面积，功耗按原生 K 记录。 [面积与总功耗汇总](latest_14_dp_n12_1000mhz_20261204.md) · [逐点 CSV](latest_14_dp_n12_1000mhz_20261204.csv) · [完整 JSON](latest_14_dp_n12_1000mhz_20261204.json)
 
+当前 37 个功耗点的原始产物均已保留并复核。历史功耗只保留数值记录及索引。 [清理与保留明细](../../dc_syn/maintenance/current_14_artifacts_cleanup_20261204.json)
+
 ## 2026-12-04 · 独立 Q32 · 1.00 GHz 非零 C 功耗
 
 MXFP8 E4M3 K=32 总功耗 **11.020973 mW**，动态 **10.995709 mW**，静态 **0.025267 mW**。工况与 13 种配比批次一致。 [功耗与面积](q32_n12_1000mhz_nonzero_c_20261204.md) · [CSV](q32_n12_1000mhz_nonzero_c_20261204.csv) · [JSON](q32_n12_1000mhz_nonzero_c_20261204.json) · [综合与网表](../../dc_syn/records/q32_n12_1000mhz_20261204.md)
@@ -20,11 +22,11 @@ E192 三点已全部通过：[动态/静态/总功耗](e192_qwen8b_20261112.md) 
 
 E256 三点已全部通过：[动态/静态/总功耗](e256_power_20261112.md) · [CSV](e256_power_20261112.csv) · [JSON与来源](e256_power_20261112.json)。BF16 K16、MXFP8 E4M3 K32、MXFP4 K256 总功耗分别为 **16.063122 / 16.635698 / 29.381828 mW**。
 
-T8H16Q96E192/T8H16Q128E256 在基础四组上增加 8/12 个 QE 组，功能已验证，独立 DC 正在执行；时序通过后再测真实负载功耗。更大 K 的输入已[导入本项目](../workloads/petile_extended/README.md)，不能把导入数据当作已测功耗。
+T8H16Q96E192/T8H16Q128E256 的现用实测见页首 14 配比基线。历史扩展负载另有导入清单。 [历史负载](../workloads/petile_extended/README.md)
 
-## 原六架构保留结果
+## 原六架构历史结果
 
-[当前完整报告：动态/静态/总功耗](latest_six_retained.md) · [CSV](latest_six_retained.csv) · [JSON与来源](latest_six_retained.json) · [DC记录入口](../../dc_syn/records/README.md) · [七类总功耗图](../../../paper/data/H16Q32E64_power/README.md)
+[历史动态/静态/总功耗](latest_six_retained.md) · [CSV](latest_six_retained.csv) · [JSON与来源](latest_six_retained.json) · [DC记录入口](../../dc_syn/records/README.md) · [七类总功耗图](../../../paper/data/H16Q32E64_power/README.md)
 
 工况：N12 TT / 0.7 V / 85°C，1 GHz，ICG 开启。Qwen3-8B MLP down_proj，1024 笔独立请求，512 ns 稳态活动窗口；VCS native gate-level SAIF + Power Compiler。以下为总功耗 mW；不支持的精度用 —，不是零功耗。
 
@@ -37,7 +39,7 @@ T8H16Q96E192/T8H16Q128E256 在基础四组上增加 8/12 个 QE 组，功能已�
 | E64 | — | — | 7.036236 | [power_e64_fresh_saif_1109](../runs/power_e64_fresh_saif_1109/) |
 | Q32E64 | — | 13.580442 | 10.217557 | [power_v19_q32e64_1110](../runs/power_v19_q32e64_1110/) |
 
-每个工作目录下 `<top>__<format>/` 包含 `power.rpt`、`hierarchy_power.rpt`、`power_audit.json`、原生/注释 SAIF、RTL/门级比对结果。`point.json` 固定该点的网表、RTL、数据和哈希。当前 CModel 参考为 `v19_reference_1109`。旧 `baseline_v18_reference_1109` 已删除。基线三个已测点的原输入与 golden 随各点存入 `workload_evidence/`，供报告复核使用。`functions_v19_1109` 保存当前七类功能统计。
+表中工作目录、`v19_reference_1109` 和七类统计的原始运行产物已于 2026-12-04 清理，原有数值、对照与论文文件继续保存。
 
 ## 历史数值与对比
 
@@ -45,10 +47,10 @@ T8H16Q96E192/T8H16Q128E256 在基础四组上增加 8/12 个 QE 组，功能已�
 
 | 实验 | 记录 | 原始产物状态 |
 |---|---|---|
-| 当前六架构 | [当前完整报告](latest_six_retained.md) | 15 点全部保留并可重新审计 |
-| v1.9 与旧门控批次比较 | [原对照报告](v19_six_architectures_20261110.md) | 新批次完整；旧批次仅保留数值摘要 |
-| baseline v1.8 电气修复后功耗 | [记录](baseline_v18_repaired_1109.md) | 保留，为现用 baseline |
-| E64 新 SAIF | [记录](e64_fresh_saif_1109.md) | 保留，为现用 E64 |
+| 原六架构 15 点 | [历史完整报告](latest_six_retained.md) | 保留数值，原始运行已清理 |
+| v1.9 与旧门控批次比较 | [原对照报告](v19_six_architectures_20261110.md) | 保留数值，原始运行已清理 |
+| baseline v1.8 电气修复后功耗 | [记录](baseline_v18_repaired_1109.md) | 保留数值，原始运行已清理 |
+| E64 新 SAIF | [记录](e64_fresh_saif_1109.md) | 保留数值，原始运行已清理 |
 | 旧门控六架构 | [记录](current_six_precision_gated.md) | 旧运行大产物已清理 |
 | 原六架构基线 | [记录](power_qwen8b_six_1108.md) | 旧运行大产物已清理 |
 | baseline / QE 门控实验 | [baseline](precision_register_gating_1108.md)、[QE](qe_precision_register_gating_1108.md) | 旧运行大产物已清理 |
@@ -58,12 +60,6 @@ T8H16Q96E192/T8H16Q128E256 在基础四组上增加 8/12 个 QE 组，功能已�
 
 ## 复核与后续记录
 
-当前选择文件使用[退役回执](../../dc_syn/maintenance/final_six_dependency_retirement.json)复核现有测量。重跑原基线功耗需准备匹配的参考模型和负载计划。报告复核命令如下。
-
-```bash
-python3.11 hw/power/scripts/report_current_six.py \
-  --selection hw/power/plans/latest_six_retained.json \
-  --output hw/power/records/latest_six_retained
-```
+[最新 14 配比 JSON](latest_14_dp_n12_1000mhz_20261204.json) 固定现用原始报告、DC run、验证回执与 SAIF。旧六架构的计划作为历史索引保存。 [历史计划](../plans/latest_six_retained.json)
 
 每次新实验增加带日期/版本的 MD、JSON、CSV，记录目的、绑定 DC/export ID、负载/窗口/频率/PVT、SAIF 审计、动态/静态/总功耗和与上一版对比；更新本页当前链接。保持旧数值不变，清理原始产物时记录状态。功耗是综合后、CTS/布线前测量，不包含阵列互连/SRAM和真实布线毛刺。

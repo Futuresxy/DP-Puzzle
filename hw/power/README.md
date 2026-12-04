@@ -29,4 +29,4 @@ python3.11 hw/power/scripts/run_power.py --dc-run "hw/dc_syn/runs/$run_id" \
 
 ## 历史记录
 
-保留的旧测量可用 [原六架构结果](records/latest_six_retained.md) 和 [功耗批次选择](plans/latest_six_retained.json) 复核。旧 CModel 计划与 Icarus 测量入口可从 [历史 Git 版本](https://github.com/Futuresxy/DP-Puzzel/tree/2b2a9248aa3609549f3171097748a5f85ed83b9d/hw/power) 查看。
+旧六架构的测量数值与计划作为历史记录保存。原始产物的当前保留情况见实验索引。 [原六架构结果](records/latest_six_retained.md) · [历史功耗计划](plans/latest_six_retained.json) · [现用记录](records/README.md)

@@ -1,5 +1,9 @@
 # DAC 2027 工程开发约定
 
+## 当前产物保留范围（2026-12-04）
+
+按用户最新要求，`hw/` 保留当前 RTL 的 14 种 N12 1.00 GHz 配比、37 个非零 C 功耗点，以及基础 `dp_top` 和 Q32E64 的同源高频实验与必要修复、回放依赖。其余历史运行的大产物已清理，小型 MD/JSON/CSV 数值记录继续保留。当前入口为 [14 种配比实测](hw/power/records/latest_14_dp_n12_1000mhz_20261204.md) 和 [DC 索引](hw/dc_syn/records/README.md)。删除范围与保留清单见 [清理回执](hw/dc_syn/maintenance/current_14_artifacts_cleanup_20261204.json)。下文 2026-11 的保留口径为历史状态。
+
 ## 最新产物清理与记录约定（2026-11-10）
 
 用户最新授权覆盖此前“全部旧功耗及依赖保留”的口径：仅保留当前六种 DP 的最终 DC、15 点功耗、精度验证和必要重放依赖，删除被替代历史运行大产物；历史 `hw/dc_syn/records/`、`hw/power/records/` 的 MD/JSON/CSV 数值与对比继续保留。当前查阅入口为这两个目录的 README.md；当前功耗重审计使用 `hw/power/plans/latest_six_retained.json`，不再依赖被清理的旧功耗批次。DC `runs/` 只保留六份最终结果。电气违例和 hold 违例的修复源及旧 `baseline_v18_reference_1109` 已删除。已完成测量的复核使用清理前的修复链回执和功耗批次内的原输入及 golden。现用 RTL 回执、E64 兼容回归、v1.9 CModel 参考和七类统计保留。清理明细见 `hw/dc_syn/maintenance/latest_six_artifacts_cleanup_20261110.json` 和 `hw/dc_syn/maintenance/final_six_dependency_retirement.json`。旧记录内“全部原始产物保留”描述是历史状态，以新入口的可用状态为准。 后续每次实验在对应 records/ 新增日期/版本明确的 MD 结果记录与 JSON/CSV，写明面积/时序或动态/静态/总功耗、run/export ID 和工况，并更新 README 的最新入口；旧数值不覆盖，清理时标记原始产物可用状态。

@@ -1,0 +1,580 @@
+{
+  "schema_version": 1,
+  "completed_utc": "2026-12-04T09:29:06.678887+00:00",
+  "scope": "hw generated artifacts",
+  "baseline": "hw/power/records/latest_14_dp_n12_1000mhz_20261204.json",
+  "kept_dc_at_cleanup": [
+    "dc_dp_top_12022141",
+    "dc_dp_top_12041140",
+    "dc_dp_top_12041319",
+    "dc_dp_top_12041714",
+    "dc_dp_top_12041722",
+    "dc_dp_top_e64_12041319",
+    "dc_dp_top_q32_12041656",
+    "dc_dp_top_q32e64_12041140",
+    "dc_dp_top_q32e64_12041226",
+    "dc_dp_top_q32e64_12041319",
+    "dc_dp_top_q32e64_12041714",
+    "dc_dp_top_q32e64_12041715",
+    "dc_dp_top_q32e64_12041717",
+    "dc_dp_top_q32e64_12041721",
+    "dc_dp_top_q32e64_12041726",
+    "dc_dp_top_t8h16q128e256_12041325",
+    "dc_dp_top_t8h16q128e256_12041354",
+    "dc_dp_top_t8h16q128e64_12041305",
+    "dc_dp_top_t8h16q128e64_12041341",
+    "dc_dp_top_t8h16q128e64_12041407",
+    "dc_dp_top_t8h16q32e128_12041316",
+    "dc_dp_top_t8h16q32e192_12041305",
+    "dc_dp_top_t8h16q32e192_12041329",
+    "dc_dp_top_t8h16q32e256_12041305",
+    "dc_dp_top_t8h16q32e256_12041339",
+    "dc_dp_top_t8h16q32e96_12041319",
+    "dc_dp_top_t8h16q64e128_12041319",
+    "dc_dp_top_t8h16q64e128_12041337",
+    "dc_dp_top_t8h16q64e64_12041319",
+    "dc_dp_top_t8h16q96e192_12041305",
+    "dc_dp_top_t8h16q96e192_12041346",
+    "dc_dp_top_t8h16q96e192_12041406",
+    "dc_dp_top_t8h16q96e64_12041305"
+  ],
+  "kept_power": [
+    "power_q32_n12_1000mhz_nonzero_c_20261204",
+    "power_v20_n12_nonzero_20261204_e64_window",
+    "power_v20_n12_nonzero_20261204_q32e64_window",
+    "power_v20_n12_nonzero_20261204_t8h16q128e256_primed",
+    "power_v20_n12_nonzero_20261204_t8h16q128e64",
+    "power_v20_n12_nonzero_20261204_t8h16q32e128",
+    "power_v20_n12_nonzero_20261204_t8h16q32e192",
+    "power_v20_n12_nonzero_20261204_t8h16q32e256",
+    "power_v20_n12_nonzero_20261204_t8h16q32e64",
+    "power_v20_n12_nonzero_20261204_t8h16q32e96",
+    "power_v20_n12_nonzero_20261204_t8h16q64e128",
+    "power_v20_n12_nonzero_20261204_t8h16q64e64",
+    "power_v20_n12_nonzero_20261204_t8h16q96e192",
+    "power_v20_n12_nonzero_20261204_t8h16q96e64_retry"
+  ],
+  "kept_rtl": [
+    "DP_verilog_9b5d13ef410fddbf",
+    "DP_verilog_e64_20a6f4831eece85c",
+    "DP_verilog_q32_4a2affcf6b5589c1",
+    "DP_verilog_q32e64_6b4b23590bad5f85",
+    "DP_verilog_t8h16q128e256_1b0a73ea87d59411",
+    "DP_verilog_t8h16q128e64_2b055cdeb1b77d84",
+    "DP_verilog_t8h16q32e128_803787c19282fa18",
+    "DP_verilog_t8h16q32e192_7a1fb89cf444f0ca",
+    "DP_verilog_t8h16q32e256_b2dd3ef6b29660f4",
+    "DP_verilog_t8h16q32e96_a6a08044478d6b6a",
+    "DP_verilog_t8h16q64e128_be9e6ec2b44b3538",
+    "DP_verilog_t8h16q64e64_a1ea472bce1207e4",
+    "DP_verilog_t8h16q96e192_b20b1f6b48329591",
+    "DP_verilog_t8h16q96e64_adc5918513edbad1"
+  ],
+  "skipped": [],
+  "removed_directory_count": 99,
+  "allocated_bytes_removed": 14237720576,
+  "removed": [
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_11092301",
+      "kind": "dc",
+      "allocated_bytes": 24539136
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_11150755",
+      "kind": "dc",
+      "allocated_bytes": 86016
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_11151027",
+      "kind": "dc",
+      "allocated_bytes": 19046400
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_11151028",
+      "kind": "dc",
+      "allocated_bytes": 24121344
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_11151029",
+      "kind": "dc",
+      "allocated_bytes": 56582144
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_11151044",
+      "kind": "dc",
+      "allocated_bytes": 55205888
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_12022239",
+      "kind": "dc",
+      "allocated_bytes": 36048896
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_12022256",
+      "kind": "dc",
+      "allocated_bytes": 35737600
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_12022321",
+      "kind": "dc",
+      "allocated_bytes": 35241984
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_e64_11080854",
+      "kind": "dc",
+      "allocated_bytes": 20471808
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_e64_12041140",
+      "kind": "dc",
+      "allocated_bytes": 831488
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_e64_12041226",
+      "kind": "dc",
+      "allocated_bytes": 8871936
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32_12041655",
+      "kind": "dc",
+      "allocated_bytes": 450560
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_11092358",
+      "kind": "dc",
+      "allocated_bytes": 21798912
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_11171807",
+      "kind": "dc",
+      "allocated_bytes": 57344
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_11171822",
+      "kind": "dc",
+      "allocated_bytes": 30978048
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_11171823",
+      "kind": "dc",
+      "allocated_bytes": 21110784
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_11171832",
+      "kind": "dc",
+      "allocated_bytes": 10928128
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q64_12020031",
+      "kind": "dc",
+      "allocated_bytes": 45056
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q64_12041140",
+      "kind": "dc",
+      "allocated_bytes": 901120
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q64_12041226",
+      "kind": "dc",
+      "allocated_bytes": 19083264
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q64_12041319",
+      "kind": "dc",
+      "allocated_bytes": 18636800
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q128e256_11122104",
+      "kind": "dc",
+      "allocated_bytes": 73191424
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q128e256_11122146",
+      "kind": "dc",
+      "allocated_bytes": 70905856
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q128e256_11122210",
+      "kind": "dc",
+      "allocated_bytes": 60542976
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q128e256_12041226",
+      "kind": "dc",
+      "allocated_bytes": 61788160
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q128e256_12041305",
+      "kind": "dc",
+      "allocated_bytes": 58904576
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q128e256_12041403",
+      "kind": "dc",
+      "allocated_bytes": 58564608
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q128e64_12041233",
+      "kind": "dc",
+      "allocated_bytes": 46944256
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q128e64_12041402",
+      "kind": "dc",
+      "allocated_bytes": 38453248
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e128_11092351",
+      "kind": "dc",
+      "allocated_bytes": 43397120
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e128_12041232",
+      "kind": "dc",
+      "allocated_bytes": 28823552
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e128_12041257",
+      "kind": "dc",
+      "allocated_bytes": 28319744
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e192_11121924",
+      "kind": "dc",
+      "allocated_bytes": 51888128
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e192_12041226",
+      "kind": "dc",
+      "allocated_bytes": 35872768
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e192_12041257",
+      "kind": "dc",
+      "allocated_bytes": 34951168
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e256_11121925",
+      "kind": "dc",
+      "allocated_bytes": 50188288
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e256_11122006",
+      "kind": "dc",
+      "allocated_bytes": 48431104
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e256_11122032",
+      "kind": "dc",
+      "allocated_bytes": 38096896
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e256_12041226",
+      "kind": "dc",
+      "allocated_bytes": 43077632
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e256_12041337",
+      "kind": "dc",
+      "allocated_bytes": 37298176
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e96_11092351",
+      "kind": "dc",
+      "allocated_bytes": 41099264
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e96_12041140",
+      "kind": "dc",
+      "allocated_bytes": 1126400
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e96_12041240",
+      "kind": "dc",
+      "allocated_bytes": 24743936
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q32e96_12041252",
+      "kind": "dc",
+      "allocated_bytes": 24170496
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q64e128_12041226",
+      "kind": "dc",
+      "allocated_bytes": 34144256
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q64e128_12041254",
+      "kind": "dc",
+      "allocated_bytes": 32997376
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q64e128_opt_11092351",
+      "kind": "dc",
+      "allocated_bytes": 54059008
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q64e64_11121920",
+      "kind": "dc",
+      "allocated_bytes": 38068224
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q64e64_12041226",
+      "kind": "dc",
+      "allocated_bytes": 30281728
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q96e192_11122038",
+      "kind": "dc",
+      "allocated_bytes": 72253440
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q96e192_12041226",
+      "kind": "dc",
+      "allocated_bytes": 47620096
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q96e192_12041349",
+      "kind": "dc",
+      "allocated_bytes": 40898560
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q96e64_12020032",
+      "kind": "dc",
+      "allocated_bytes": 45056
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q96e64_12041140",
+      "kind": "dc",
+      "allocated_bytes": 1388544
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_t8h16q96e64_12041226",
+      "kind": "dc",
+      "allocated_bytes": 39088128
+    },
+    {
+      "path": "hw/power/runs/e_expansion_reference_1112",
+      "kind": "power",
+      "allocated_bytes": 6299648
+    },
+    {
+      "path": "hw/power/runs/e_expansion_reference_v2_1112",
+      "kind": "power",
+      "allocated_bytes": 6299648
+    },
+    {
+      "path": "hw/power/runs/functions_v19_1109",
+      "kind": "power",
+      "allocated_bytes": 693026816
+    },
+    {
+      "path": "hw/power/runs/native_k_20261115",
+      "kind": "power",
+      "allocated_bytes": 52154368
+    },
+    {
+      "path": "hw/power/runs/power_baseline_v18_repaired_1109",
+      "kind": "power",
+      "allocated_bytes": 365559808
+    },
+    {
+      "path": "hw/power/runs/power_e192_1112",
+      "kind": "power",
+      "allocated_bytes": 578662400
+    },
+    {
+      "path": "hw/power/runs/power_e64_fresh_saif_1109",
+      "kind": "power",
+      "allocated_bytes": 61755392
+    },
+    {
+      "path": "hw/power/runs/power_eda_v2_offline_q64_20261202",
+      "kind": "power",
+      "allocated_bytes": 45056
+    },
+    {
+      "path": "hw/power/runs/power_eda_v2_offline_t8h16q96e64_20261202",
+      "kind": "power",
+      "allocated_bytes": 65536
+    },
+    {
+      "path": "hw/power/runs/power_eda_v2_rtl_1410_all_20261202",
+      "kind": "power",
+      "allocated_bytes": 131072
+    },
+    {
+      "path": "hw/power/runs/power_eda_v2_rtl_1410_base_20261202",
+      "kind": "power",
+      "allocated_bytes": 286720
+    },
+    {
+      "path": "hw/power/runs/power_eda_v2_rtl_1410_base_check_20261202",
+      "kind": "power",
+      "allocated_bytes": 61440
+    },
+    {
+      "path": "hw/power/runs/power_native_h32_11151029",
+      "kind": "power",
+      "allocated_bytes": 700743680
+    },
+    {
+      "path": "hw/power/runs/power_native_h4_11151027",
+      "kind": "power",
+      "allocated_bytes": 107421696
+    },
+    {
+      "path": "hw/power/runs/power_native_h8_11151028",
+      "kind": "power",
+      "allocated_bytes": 191365120
+    },
+    {
+      "path": "hw/power/runs/power_q32e64_expanded_20261117",
+      "kind": "power",
+      "allocated_bytes": 131129344
+    },
+    {
+      "path": "hw/power/runs/power_q64e64_1112",
+      "kind": "power",
+      "allocated_bytes": 543825920
+    },
+    {
+      "path": "hw/power/runs/power_t8h16q128e256_v112_11122214",
+      "kind": "power",
+      "allocated_bytes": 1026666496
+    },
+    {
+      "path": "hw/power/runs/power_t8h16q32e256_11122054",
+      "kind": "power",
+      "allocated_bytes": 582078464
+    },
+    {
+      "path": "hw/power/runs/power_t8h16q96e192_v112_11122119",
+      "kind": "power",
+      "allocated_bytes": 912662528
+    },
+    {
+      "path": "hw/power/runs/power_v19_q32e64_1110",
+      "kind": "power",
+      "allocated_bytes": 213676032
+    },
+    {
+      "path": "hw/power/runs/power_v19_t8h16q32e128_1110",
+      "kind": "power",
+      "allocated_bytes": 479965184
+    },
+    {
+      "path": "hw/power/runs/power_v19_t8h16q32e96_1110",
+      "kind": "power",
+      "allocated_bytes": 438583296
+    },
+    {
+      "path": "hw/power/runs/power_v19_t8h16q64e128_opt_1110",
+      "kind": "power",
+      "allocated_bytes": 651251712
+    },
+    {
+      "path": "hw/power/runs/power_v20_n12_nonzero_20261204_e64",
+      "kind": "power",
+      "allocated_bytes": 22925312
+    },
+    {
+      "path": "hw/power/runs/power_v20_n12_nonzero_20261204_q32e64",
+      "kind": "power",
+      "allocated_bytes": 50294784
+    },
+    {
+      "path": "hw/power/runs/power_v20_n12_nonzero_20261204_q64",
+      "kind": "power",
+      "allocated_bytes": 35786752
+    },
+    {
+      "path": "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q128e256",
+      "kind": "power",
+      "allocated_bytes": 991232
+    },
+    {
+      "path": "hw/power/runs/power_v20_nonzero_20261204_e64_rtl_preflight",
+      "kind": "power",
+      "allocated_bytes": 45056
+    },
+    {
+      "path": "hw/power/runs/q64e64_reference_1112",
+      "kind": "power",
+      "allocated_bytes": 3125248
+    },
+    {
+      "path": "hw/power/runs/q64e64_source_1112",
+      "kind": "power",
+      "allocated_bytes": 116613120
+    },
+    {
+      "path": "hw/power/runs/qe_expansion_source_1112",
+      "kind": "power",
+      "allocated_bytes": 4340793344
+    },
+    {
+      "path": "hw/power/runs/qe_v112_reference_1112",
+      "kind": "power",
+      "allocated_bytes": 7491584
+    },
+    {
+      "path": "hw/power/runs/v19_reference_1109",
+      "kind": "power",
+      "allocated_bytes": 15118336
+    },
+    {
+      "path": "hw/rtl/DP_verilog_80505f036258815a",
+      "kind": "rtl",
+      "allocated_bytes": 446464,
+      "retired_index": "hw/rtl/retired/DP_verilog_80505f036258815a"
+    },
+    {
+      "path": "hw/rtl/DP_verilog_b7788c9e73000990",
+      "kind": "rtl",
+      "allocated_bytes": 446464,
+      "retired_index": "hw/rtl/retired/DP_verilog_b7788c9e73000990"
+    },
+    {
+      "path": "hw/rtl/DP_verilog_q32_2762e8979a5f9195",
+      "kind": "rtl",
+      "allocated_bytes": 438272,
+      "retired_index": "hw/rtl/retired/DP_verilog_q32_2762e8979a5f9195"
+    },
+    {
+      "path": "hw/rtl/DP_verilog_q64_59b8550fd8ec1537",
+      "kind": "rtl",
+      "allocated_bytes": 438272,
+      "retired_index": "hw/rtl/retired/DP_verilog_q64_59b8550fd8ec1537"
+    },
+    {
+      "path": "hw/rtl/Lab_mul_compare_dp_0742d69da6e63fe6",
+      "kind": "rtl",
+      "allocated_bytes": 45056,
+      "retired_index": "hw/rtl/retired/Lab_mul_compare_dp_0742d69da6e63fe6"
+    },
+    {
+      "path": "hw/rtl/Lab_mul_compare_dp_fe522851142f8263",
+      "kind": "rtl",
+      "allocated_bytes": 45056,
+      "retired_index": "hw/rtl/retired/Lab_mul_compare_dp_fe522851142f8263"
+    },
+    {
+      "path": "hw/rtl/Lab_mul_compare_tfr_cffb8060c5fa735e",
+      "kind": "rtl",
+      "allocated_bytes": 114688,
+      "retired_index": "hw/rtl/retired/Lab_mul_compare_tfr_cffb8060c5fa735e"
+    },
+    {
+      "path": "hw/power/workloads/petile_extended/normalized",
+      "kind": "legacy_workload",
+      "allocated_bytes": 33685504
+    },
+    {
+      "path": "hw/power/workloads/raw/petile_extended",
+      "kind": "legacy_workload",
+      "allocated_bytes": 32759808
+    }
+  ]
+}

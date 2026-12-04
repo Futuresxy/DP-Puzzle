@@ -2,6 +2,8 @@
 
 **最新 1.00 GHz 基线**汇总 14 种现行配比，含独立 Q32。各配比关联同工况的面积、时序和综合网表，并且覆盖 37 个实测功耗点。 [完整汇总](../../power/records/latest_14_dp_n12_1000mhz_20261204.md) · [JSON](../../power/records/latest_14_dp_n12_1000mhz_20261204.json)
 
+2026-12-04 清理后，`runs/` 保存 14 种基线及其修复链，以及同源 `dp_top`、Q32E64 高频运行。其余历史数值保留在本页各批次记录。 [原始产物可用状态](../maintenance/current_14_artifacts_cleanup_20261204.json)
+
 ## 2026-12-04 · 独立 Q32 · N12 TT / 1.00 GHz
 
 综合面积 **6,761.263103 µm²**，setup、hold、电气和 LVT 门禁通过。保留映射 Verilog、DDC 和 SDC。 [面积与时序](q32_n12_1000mhz_20261204.md) · [JSON](q32_n12_1000mhz_20261204.json) · [CSV](q32_n12_1000mhz_20261204.csv) · [MXFP8 E4M3 功耗](../../power/records/q32_n12_1000mhz_nonzero_c_20261204.md)
@@ -34,11 +36,11 @@
 - E192：[面积与时序](e192_n12_1000mhz_20261112.md) · [JSON](e192_n12_1000mhz_20261112.json) · [CSV](e192_n12_1000mhz_20261112.csv)。面积 26620.010691 µm²，全部门禁通过。
 - E256：[面积与时序](e256_n12_1000mhz_20261112.md) · [JSON](e256_n12_1000mhz_20261112.json) · [CSV](e256_n12_1000mhz_20261112.csv)。面积 29692.809442 µm²，全部门禁通过，保持 L8/II=1。
 - [前三种扩展比较](first_three_expansions_20261112.md)：E256 展开 MAX/移位等组合边界，其余时钟、IO、电气和编译预算一致；层级策略差异显式记录。
-- Q96E192/Q128E256 的冻结 RTL 已通过，DC 正在执行；通过后加入测量索引。
+- Q96E192/Q128E256 的现用结果见页首 14 配比基线。
 
-Q64E64 的原执行源码保存在 `hw/power/runs/q64e64_source_1112`，主 DC run 的 `source_archive_copy.json` 核对复制来源与 hash；原 resolved 执行路径保持不变。E192/E256 使用各自新冻结快照。后续当前源码回归不替换 DC 当时绑定的原回执。
+此批次的原始 DC 运行及 Q64E64 执行源码归档已清理。历史报告中的 run ID 和来源信息继续保留。
 
-## 原六种 DP 保留结果
+## 原六种 DP 历史结果
 
 [完整面积/时序报告](v19_six_dp_20261110.md) · [JSON及来源指纹](v19_six_dp_20261110.json) · [功耗记录入口](../../power/records/README.md) · [七类面积图](../../../paper/data/H16Q32E64_area/README.md)
 
@@ -53,7 +55,7 @@ Q64E64 的原执行源码保存在 `hw/power/runs/q64e64_source_1112`，主 DC r
 
 工作目录内：`reports/` 查看面积/时序/电气，`netlist/` 保存网表、DDC、SDC，`inputs/resolved.json` 绑定 RTL 快照、参数、工况和原验证回执。
 
-2026-11-10 清理后，旧批次仅保留表中的六份最终结果；2026-11-12 新增运行另列于上方。基线电气违例运行 `dc_dp_top_11091816` 和 Q32E64 hold 违例运行 `dc_dp_top_q32e64_11092350` 已删除。最终报告保留修复来源，已完成结果的汇总复核使用[清理前的修复链回执](../maintenance/final_six_dependency_retirement.json)。原增量修复需要重新生成对应的修复输入。
+表内运行目录属于历史路径，原始产物已于 2026-12-04 清理。历史报告和修复链回执继续保存。 [历史修复链](../maintenance/final_six_dependency_retirement.json)
 
 ## 历史数值与对比
 
@@ -61,11 +63,11 @@ Q64E64 的原执行源码保存在 `hw/power/runs/q64e64_source_1112`，主 DC r
 
 | 实验 | 记录 | 原始产物状态 |
 |---|---|---|
-| v1.9 六架构 | [面积与时序](v19_six_dp_20261110.md) | 六份最终运行保留 |
-| v1.8 电气修复 | [修复记录](dp_top_v18_electrical_repair_20261109.md) | 保留，为当前 baseline |
+| v1.9 六架构 | [面积与时序](v19_six_dp_20261110.md) | 保留数值，原始运行已清理 |
+| v1.8 电气修复 | [修复记录](dp_top_v18_electrical_repair_20261109.md) | 保留数值，原始运行已清理 |
 | v1.8 首次综合 | [首次记录](dp_top_v18_n12_1000mhz_20261109.md) | 原电气违例运行已删除 |
 | 固定解包优化 | [优化对比](fixed_unpack_20261109.md) | 旧 run 已清理 |
-| 原精度门控六架构 | [旧汇总](latest_six_dp.md) | 大产物已清理，E64 现用网表除外 |
+| 原精度门控六架构 | [旧汇总](latest_six_dp.md) | 大产物已清理 |
 | baseline 精度门控 | [门控对比](precision_register_gating_1108.md) | 大产物已清理 |
 | QE 精度门控 | [门控对比](qe_precision_register_gating_1108.md) | 大产物已清理 |
 

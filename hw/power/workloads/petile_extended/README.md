@@ -1,5 +1,7 @@
 # 扩展 Q/E 原生数据（2026-11-12）
 
+2026-12-04 已清理这批导入的 raw 与 normalized 生成目录。导入清单、重建脚本、`test/data/dp/` 回归数据和现用功耗批次内的回放输入均保留。以下路径记录原始导入的结构。 [清理明细](../../../dc_syn/maintenance/current_14_artifacts_cleanup_20261204.json)
+
 已将 `Quant_LLM_Chip_Codesign` 的 `petile_full16_low32`、`petile_full16_low48` 两种配比中的全部 Q/E 格式复制到本项目。源目录保持原状；当前重放读取项目内数据，不依赖 sibling 仓库。这里的功耗数据是输入工作负载，尚不是功耗测量结果。
 
 | 上游配比 | Q 原生 K | E 原生 K | 功能数据/每格式 | 功耗负载/每格式 |
