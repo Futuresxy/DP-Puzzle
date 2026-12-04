@@ -1,5 +1,9 @@
 # DC 实验记录与最新结果
 
+## 2026-12-04 · 复用乘法器版 DP v2.0 · N12 TT / 1.00 GHz
+
+13 种配比通过 setup、hold、电气和 25% LVT 门禁。使用 `274e5a8` 的共享乘法器 RTL，ICG 开启，各配比保留映射 Verilog、DDC 和 SDC。 [面积与时序](dp_v20_n12_1000mhz_20261204.md) · [JSON](dp_v20_n12_1000mhz_20261204.json) · [CSV](dp_v20_n12_1000mhz_20261204.csv) · [同批非零 C 功耗](../../power/records/v20_n12_1000mhz_nonzero_c_20261204.md)
+
 ## 2026-12-04 · 复用乘法器版 DP v2.0 · N12 TT / 1.10 GHz
 
 13 种非基础配比均产出有效映射，6 种通过 setup、hold、电气与 25% LVT 门禁。RTL 取自 `274e5a8`。记录收录选用网表、时序、面积及增量修复。 [验收记录](dp_v20_n12_1100mhz_20261204.md) · [JSON](dp_v20_n12_1100mhz_20261204.json) · [CSV](dp_v20_n12_1100mhz_20261204.csv)

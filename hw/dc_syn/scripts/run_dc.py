@@ -207,6 +207,12 @@ def render_tcl(data):
     text += "set resize_inverters [list " + " ".join("[list " + " ".join(tcl_string(v) for v in row) + "]" for row in resizes) + "]\n"
     registers = data.get("design_rule_repair", {}).get("resize_registers", [])
     text += "set resize_registers [list " + " ".join("[list " + " ".join(tcl_string(v) for v in row) + "]" for row in registers) + "]\n"
+    for key in ("hold_buffers", "resize_gates"):
+        rows = data.get("design_rule_repair", {}).get(key, [])
+        if rows:
+            text += f"set {key} [list " + " ".join(
+                "[list " + " ".join(tcl_string(v) for v in row) + "]" for row in rows
+            ) + "]\n"
     for key, values in (("target_dbs", data["target_dbs"]),
                         ("target_library_names", data["technology"]["target_libraries"]),
                         ("rtl_sources", data["gate"]["sources"]), ("include_dirs", data["gate"]["include_dirs"]),
@@ -237,10 +243,29 @@ def prepare(args, data):
                     "Register sizing requires an upsized DFQD of the identical family/VT")
         if registers:
             data["design_rule_repair"]["resize_registers"] = registers
+        buffers = getattr(args, "insert_hold_buffer", None) or []
+        for pin, cell, stages in buffers:
+            require(re.fullmatch(r"[A-Za-z0-9_/]+/D", pin) and
+                    re.fullmatch(r"(?:CKBCT|BUFF)D[0-9]+[A-Z0-9]+", cell) and stages in ("1", "2", "3"),
+                    "Expected a mapped D input, non-inverting buffer, and one to three stages")
+        require(len({pin for pin, _, _ in buffers}) == len(buffers), "Duplicate hold buffer sink")
+        if buffers:
+            data["design_rule_repair"]["hold_buffers"] = buffers
+        gates = getattr(args, "resize_gate", None) or []
+        for instance, expected, replacement in gates:
+            old = re.fullmatch(r"([A-Z0-9]+)D([0-9]+)([A-Z][A-Z0-9]*)", expected)
+            new = re.fullmatch(r"([A-Z0-9]+)D([0-9]+)([A-Z][A-Z0-9]*)", replacement)
+            require(re.fullmatch(r"[A-Za-z0-9_/]+", instance) and old and new and
+                    old.group(1, 3) == new.group(1, 3) and int(new[2]) > int(old[2]),
+                    "Gate sizing requires an upsized cell of the identical logic family and VT")
+        if gates:
+            data["design_rule_repair"]["resize_gates"] = gates
         verify_repair_source(data)
     else:
         require(not getattr(args, "resize_inverter", None), "Inverter sizing requires design-rule repair")
         require(not getattr(args, "resize_register", None), "Register sizing requires design-rule repair")
+        require(not getattr(args, "insert_hold_buffer", None), "Hold buffer insertion requires design-rule repair")
+        require(not getattr(args, "resize_gate", None), "Gate sizing requires design-rule repair")
     if getattr(args, "timing_repair_from", None):
         data["timing_repair"] = {"source_run": args.timing_repair_from, "setup_guardband_ns": 0.05}
         verify_repair_source(data)
@@ -428,6 +453,10 @@ def main():
             sub.add_argument("--hold-repair-from", help="Load this valid run's DDC and repair hold only, with identical inputs")
             sub.add_argument("--resize-register", action="append", nargs=3, metavar=("INSTANCE", "EXPECTED_REF", "TARGET_REF"), help="Upsize a same-family/VT base-library DFQD register; preserve CP/D/Q function")
             sub.add_argument("--resize-inverter", action="append", nargs=3, metavar=("INSTANCE", "EXPECTED_REF", "TARGET_REF"), help="Verified same-function base-library inverter drive sizing in a design-rule repair")
+            sub.add_argument("--insert-hold-buffer", action="append", nargs=3, metavar=("D_PIN", "CELL", "STAGES"),
+                             help="Insert verified base-library buffers at a named data-register sink")
+            sub.add_argument("--resize-gate", action="append", nargs=3, metavar=("INSTANCE", "EXPECTED_REF", "TARGET_REF"),
+                             help="Upsize a base-library logic gate with identical pin functions")
             sub.add_argument("--design-rule-repair-from", help="Repair electrical design rules then hold; accepts a verified original or single setup/hold repair")
             sub.add_argument("--timing-repair-from", help="Load a valid DDC; incremental setup optimization with temporary 50ps guardband, restore final budget")
     for name in ("run", "report", "clean"):

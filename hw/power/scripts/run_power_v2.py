@@ -243,6 +243,7 @@ def compile_and_run_vcs_gls(
     machine: dict,
     total_count: int,
     expected_duration_fs: int,
+    prime_count: int = 0,
 ) -> dict:
     """Compile mapped netlist in VCS, verify every cycle against expected.txt, and capture native SAIF."""
     tb_path = build_dir / "tb_gate.sv"
@@ -260,7 +261,13 @@ def compile_and_run_vcs_gls(
         execute_cmd(cmd, build_dir, work_dir.parent / "build.log", machine.get("setup_script", ""), append=True)
     gate_dir = work_dir / "gate"
     gate_dir.mkdir(parents=True, exist_ok=True)
-    execute_cmd([str(simv), "-no_save"], gate_dir, gate_dir / "simulation.log", machine.get("setup_script", ""))
+    sim_log = gate_dir / "simulation.log"
+    cmd = [str(simv), "-no_save"]
+    if prime_count:
+        cmd.append("+dp_power_prime")
+    execute_cmd(cmd, gate_dir, sim_log, machine.get("setup_script", ""))
+    if prime_count and f"POWER_PRIME_PASS accepted={prime_count}" not in sim_log.read_text():
+        raise ValueError(f"Gate simulation priming was not confirmed in {sim_log}")
     return check_sim_output(work_dir, gate_dir, total_count, expected_duration_fs)
 
 
@@ -562,15 +569,18 @@ def run_campaign(args):
                     result.update(status="RTL_PASS", rtl_checked=meta["total_count"], rtl_window=rtl_window,
                                   rtl_results_sha256=file_sha256(point / "rtl/results.txt"))
                 if not replay_only:
+                    prime_count = meta["init_count"] if args.prime_gate else 0
                     window = compile_and_run_vcs_gls(build_dir=build_dir, work_dir=point, tb_text=tb_gate,
                                                     dc_info=dc_info, machine=machine, total_count=meta["total_count"],
-                                                    expected_duration_fs=timing["window_duration_fs"])
+                                                    expected_duration_fs=timing["window_duration_fs"],
+                                                    prime_count=prime_count)
                     result.update(run_power_compiler_and_audit(work_dir=point, dc_info=dc_info, machine=machine,
                                                                fmt=fmt, native_k=native_k, timing_info=timing, window=window))
                     if dc_info["summary"]["power_input_sha256"] != power_input_fingerprints(dc_info["dc_run_dir"], dc_info["resolved"]):
                         raise ValueError("DC outputs changed during power analysis")
                     result["dc_power_input_sha256"] = dc_info["summary"]["power_input_sha256"]
                     result["gls_checked"] = meta["total_count"]
+                    result["gls_priming_cycles"] = prime_count
                     result["gls_results_sha256"] = file_sha256(point / "gate/results.txt")
                 if not args.prepare_only:
                     finish_point(point, result)
@@ -601,6 +611,8 @@ def main():
     mode.add_argument("--prepare-only", action="store_true", help="Export vectors and TB without simulation")
     mode.add_argument("--rtl-only", action="store_true", help="Run frozen RTL replay only")
     parser.add_argument("--allow-timing-fail", action="store_true", help="Power diagnostic on a DC timing failure")
+    parser.add_argument("--prime-gate", action="store_true",
+                        help="Exercise all supported modes with legal zero inputs before checked gate replay")
     args = parser.parse_args()
     if not re.fullmatch(r"power_[A-Za-z0-9_]+", args.run_id):
         parser.error("Use an explicit power_<name> run ID")

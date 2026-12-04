@@ -170,6 +170,24 @@ module dp_power_tb;
     for (slot = 0; slot < 8; slot = slot + 1) pending[slot] = -1;
     repeat (3) @(posedge clock);
 
+    // Exercise each enabled register bank once before the checked replay.
+    if ($test$plusargs("dp_power_prime")) begin
+      for (cycle = 0; cycle < init_count + 8; cycle = cycle + 1) begin
+        @(negedge clock);
+        #2;
+        rst_n = 1'b1;
+        in_a_valid = (cycle < init_count);
+        in_b_valid = (cycle < init_count);
+        in_c_valid = (cycle < init_count);
+        if (cycle < init_count) drive(cycle);
+        @(posedge clock);
+        if ({out_a_ready, out_b_ready, out_c_ready} !== {3{(cycle < init_count)}} ||
+            out_valid !== (cycle >= 8))
+          $fatal(1, "FAIL priming protocol cycle=%0d", cycle);
+      end
+      $display("POWER_PRIME_PASS accepted=%0d", init_count);
+    end
+
     for (cycle = 0; cycle < count + 9; cycle = cycle + 1) begin
       @(negedge clock);
       // Place SAIF boundaries between the settled clock edge and the input drive.

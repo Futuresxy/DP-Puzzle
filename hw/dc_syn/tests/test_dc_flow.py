@@ -234,6 +234,22 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(data["design_rule_repair"]["resize_inverters"],
                          [["core/inverter", "INVD1Fixture", "INVD4Fixture"]])
 
+    def test_hold_buffers_and_gate_sizing_are_bound_to_the_repair(self):
+        parent = self.completed()
+        args = ["prepare", *self.selection(), "--run-id", "dc_Fixture_10240002",
+                "--insert-hold-buffer", "core/register/D", "CKBCTD1BWP", "2",
+                "--resize-gate", "core/gate", "AOI31D1BWP", "AOI31D2BWP"]
+        self.assertEqual(self.cli(*args).returncode, 2)
+        result = self.cli(*args, "--design-rule-repair-from", parent.name)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        inputs = self.dc / "runs/dc_Fixture_10240002/inputs"
+        repair = json.loads((inputs / "resolved.json").read_text())["design_rule_repair"]
+        self.assertEqual(repair["hold_buffers"], [["core/register/D", "CKBCTD1BWP", "2"]])
+        self.assertEqual(repair["resize_gates"], [["core/gate", "AOI31D1BWP", "AOI31D2BWP"]])
+        commands = (inputs / "resolved.tcl").read_text()
+        self.assertIn('set hold_buffers [list [list "core/register/D" "CKBCTD1BWP" "2"]]', commands)
+        self.assertIn('set resize_gates [list [list "core/gate" "AOI31D1BWP" "AOI31D2BWP"]]', commands)
+
     def test_electrical_violation_prevents_flow_pass(self):
         run = self.completed()
         (run / "reports/constraints.rpt").write_text(

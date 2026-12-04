@@ -172,6 +172,63 @@ if {$design_rule_repair} {
     size_cell $cell ${base_library}/${replacement}
     set_dont_touch $cell true
   }
+  if {[info exists resize_gates]} {
+    foreach row $resize_gates {
+      lassign $row instance expected replacement
+      set cell [get_cells -quiet $instance]
+      if {[sizeof_collection $cell] != 1 || [get_attribute $cell ref_name] ne $expected} {
+        error "Gate size source mismatch: $instance"
+      }
+      set old_pins [get_lib_pins -quiet ${base_library}/${expected}/*]
+      set new_pins [get_lib_pins -quiet ${base_library}/${replacement}/*]
+      if {[sizeof_collection $old_pins] < 2 || [sizeof_collection $old_pins] != [sizeof_collection $new_pins]} {
+        error "Gate pin inventory mismatch: $instance"
+      }
+      if {[get_attribute [get_lib_cells ${base_library}/$expected] is_sequential] ||
+          [get_attribute [get_lib_cells ${base_library}/$replacement] is_sequential]} {
+        error "Gate sizing requires combinational cells: $instance"
+      }
+      foreach_in_collection old_pin $old_pins {
+        set name [file tail [get_object_name $old_pin]]
+        set new_pin [get_lib_pins -quiet ${base_library}/${replacement}/$name]
+        set direction [get_attribute $old_pin direction]
+        if {[sizeof_collection $new_pin] != 1 || [get_attribute $new_pin direction] ne $direction ||
+            ($direction eq "out" && [get_attribute $old_pin function] ne [get_attribute $new_pin function])} {
+          error "Gate replacement changes pin function: $instance/$name"
+        }
+      }
+      puts "DP_GATE_RESIZE $instance $expected $replacement"
+      size_cell $cell ${base_library}/${replacement}
+      if {[get_attribute $cell ref_name] ne $replacement} {error "Failed to resize $instance"}
+      set_dont_touch $cell true
+    }
+  }
+  if {[info exists hold_buffers]} {
+    set buffer_index 0
+    foreach row $hold_buffers {
+      lassign $row endpoint reference stages
+      set pin [get_pins -quiet $endpoint]
+      if {[sizeof_collection $pin] != 1 || [get_attribute $pin direction] ne "in" ||
+          ![get_attribute [get_cells -of_objects $pin] is_sequential]} {
+        error "Hold buffer requires a mapped register input: $endpoint"
+      }
+      set lib_cell [get_lib_cells -quiet ${base_library}/$reference]
+      set lib_pins [get_lib_pins -quiet ${base_library}/${reference}/*]
+      set buffer_output [get_lib_pins -quiet ${base_library}/${reference}/Z]
+      if {[sizeof_collection $lib_cell] != 1 || [sizeof_collection $lib_pins] != 2 ||
+          [sizeof_collection $buffer_output] != 1 || [get_attribute $buffer_output function] ne "I"} {
+        error "Hold buffer must be non-inverting: $reference"
+      }
+      for {set stage 0} {$stage < $stages} {incr stage} {
+        set inserted [insert_buffer $pin $lib_cell -new_cell_names dp_hold_$buffer_index \
+                      -new_net_names dp_hold_net_$buffer_index]
+        if {[sizeof_collection $inserted] != 1} {error "Failed to buffer $endpoint"}
+        set_dont_touch $inserted true
+        incr buffer_index
+      }
+      puts "DP_INSERT_HOLD_BUFFER $endpoint $reference $stages"
+    }
+  }
   compile -incremental_mapping -only_design_rule
 }
 if {$hold_fix} {

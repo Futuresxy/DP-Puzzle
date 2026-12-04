@@ -23,6 +23,8 @@ python3.11 hw/power/scripts/run_power.py --dc-run "hw/dc_syn/runs/$run_id" \
 
 数据集更新后，可用 `--workload-verify-run` 指定新数据的 Verilator 原生 K 回执。功耗流程同时校验 DC 的原回执、网表指纹以及新回执的冻结 RTL、顶层和参数，报告中记录新回执和数据集 manifest 的指纹。
 
+门级冷启动有未初始化数据寄存器时，可以用 `--prime-gate` 在正式回放前送一轮合法全模式零数据并排空流水。随后逐拍核对完整初始化与负载结果，使用同一个稳态 SAIF 窗口。功耗审计记录预热请求数。
+
 每个格式保留 `power_audit.json`、`run.log`、测量报告与压缩 SAIF。有经证明的电气别名补全时，保留原生压缩 SAIF 和补全证据。测量成功后清理编译和回放中间件，失败点保留日志和最小诊断输入。汇总位于批次 `README.md`、`power_summary.json` 和 CSV。诊断模式的 `--allow-timing-fail` 记录 DC 时序状态。
 
 ## 历史记录
