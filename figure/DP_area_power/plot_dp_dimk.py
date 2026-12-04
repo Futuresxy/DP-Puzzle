@@ -108,7 +108,7 @@ def draw_efficiency(source, output):
 
     ax.set_xscale('log', base=2)
     ax.set_xticks(widths, [str(k) for k in widths])
-    ax.set_xlabel('BF16 parallelism (K)')
+    ax.set_xlabel(r'Dot-product parallelism ($K_{\mathrm{BF16}}$)', math_fontfamily='stix')
     ax.set_ylabel('Area efficiency (TFLOPS/mm²)')
     ax.margins(x=.13, y=.23)
     ax.spines[['top', 'right']].set_visible(False)
