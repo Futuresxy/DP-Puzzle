@@ -2,6 +2,23 @@
 
 面积来自通过全部时序、电气和 LVT 检查的 `dc_dp_top_12041740`，冻结 RTL 为 `DP_verilog_9b5d13ef410fddbf`，对应 T8H16Q32E64、四个基础组和八条 lane。Design Compiler X-2025.06，TSMC CLN12FFCLL BWP6T 120a、TT、0.7 V、85 °C，ICG 开启，L8、II=1。原综合标准单元面积为 **14,276.653140 µm²**，结果适用于综合后、CTS 与布线前。 [综合运行](../runs/dc_dp_top_12041740/README.md) · [矢量面积图](../../../figure/H16Q32E64_area/dp_top_1200mhz_area_breakdown.pdf)
 
+## 六类环图与寄存器归属
+
+整颗 DP 的面积构成采用**含专用寄存器的功能面积**。输出寄存器计入产生该数据的功能，例如 S0→S1 解包得到的尾数、指数、scale 与译码标志计入 Unpack，S2 尾数积寄存器计入尾数乘法。共享控制、独立的流水转发和 ICG 计入 Others。主图的分母为 **14,276.65 µm²**。纯组合图采用同一网表的组合叶单元，分母为 **10,925.24 µm²**，适合比较算术结构和数据路径本身的组合成本。
+
+| 功能 | 组合面积（µm²） | 专用及共享寄存器（µm²） | 整体面积（µm²） | 占整体 | 占组合 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 解包 | 1,997.44 | 721.91 | 2,719.35 | 19.05% | 18.28% |
+| 复用尾数乘法 | 2,973.49 | 568.18 | 3,541.67 | 24.81% | 27.22% |
+| 移位与对齐 | 2,524.85 | 744.03 | 3,268.88 | 22.90% | 23.11% |
+| 累加与缩放 | 2,175.46 | 394.04 | 2,569.49 | 18.00% | 19.91% |
+| FP32 输出 | 302.47 | 24.11 | 326.58 | 2.29% | 2.77% |
+| Others | 951.53 | 748.74 | 1,850.68 | 12.96% | 8.71% |
+
+解包的寄存器中，S0→S1 的 A/B 与 scale 解码输出占 **698.06 µm²**，S5 的 C 浮点解包输出占 **23.85 µm²**。累加与缩放含 CSA/CPA、组和、scale 乘法及 S5 组级 LZD。Others 的整体面积另含 **150.41 µm²** ICG，组合面积主要来自前端独立指数逻辑和通用控制。两种口径都用同一次通过的映射。归属规则按匹配的寄存器或实际字段统计，混合寄存器的尾数、SOP 或进位字段可单独归属。 [环图数据 CSV](dp_top_area_breakdown_1200mhz_20261204_views.csv) · [寄存器明细与来源 JSON](dp_top_area_breakdown_1200mhz_20261204_views.json)
+
+## 原始细分类对账
+
 | 功能 | 面积（µm²） | 占整单元 | 归属 |
 | --- | ---: | ---: | --- |
 | 流水寄存器 | 3,201.01 | 22.42% | S1–S8 数据与控制寄存器 |
@@ -30,5 +47,6 @@
 ```bash
 python3.11 hw/dc_syn/scripts/export_functional_area.py --run-id dc_dp_top_12041740
 python3.11 hw/dc_syn/scripts/summarize_dp_top_area.py --analysis hw/dc_syn/runs/dc_dp_top_12041740/analysis/functional_20261204T102117561144Z
-python3 figure/H16Q32E64_area/plot_dp_top_1200mhz.py
+python3.11 hw/dc_syn/scripts/summarize_dp_top_area_views.py
+python3.11 figure/H16Q32E64_area/plot_dp_top_1200mhz.py
 ```

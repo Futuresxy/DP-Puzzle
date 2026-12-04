@@ -8,7 +8,7 @@
 
 现用乘法器复用 RTL 的 `dp_top` 通过 1.20 GHz，Q32E64 通过 1.30 GHz。报告给出各次修复、1.41 GHz 试验和原始网表。 [高频实测](dp_top_q32e64_n12_frequency_20261204.md) · [JSON](dp_top_q32e64_n12_frequency_20261204.json) · [CSV](dp_top_q32e64_n12_frequency_20261204.csv)
 
-`dp_top` 的 1.20 GHz 通过网表已按功能和流水寄存器拆分标准单元面积。 [面积拆解](dp_top_area_breakdown_1200mhz_20261204.md) · [矢量 PDF](../../../figure/H16Q32E64_area/dp_top_1200mhz_area_breakdown.pdf)
+`dp_top` 的 1.20 GHz 通过网表提供整单元和纯组合逻辑两种面积口径，整单元把专用输出寄存器计给产生数据的功能。 [面积拆解](dp_top_area_breakdown_1200mhz_20261204.md) · [六类环图 PDF](../../../figure/H16Q32E64_area/dp_top_1200mhz_area_breakdown.pdf)
 
 ## 2026-12-04 · 独立 Q32 · N12 TT / 1.00 GHz
 

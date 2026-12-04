@@ -111,9 +111,9 @@ def load_data(area_table, power_table):
     return result
 
 
-def donut(ax, values, label, unit, label_size=14):
+def donut(ax, values, label, unit, label_size=14, *, colors=COLORS):
     wedges, _, _ = ax.pie(
-        values, colors=COLORS, startangle=90, counterclock=False,
+        values, colors=colors, startangle=90, counterclock=False,
         autopct=lambda percentage: f'{percentage:.1f}%' if percentage else '',
         pctdistance=.79, wedgeprops={'width': .43, 'edgecolor': 'white', 'linewidth': .8},
         textprops={'fontsize': 11, 'color': 'black'},
