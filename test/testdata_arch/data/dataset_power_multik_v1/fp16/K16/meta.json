@@ -3,9 +3,9 @@
   "k": 16,
   "subdir": "fp16/K16",
   "groups": 4,
-  "n_cases": 2048,
+  "n_cases": 1024,
   "power_cases": 1024,
-  "stress_cases": 1024,
+  "stress_cases": 0,
   "payload_bytes": 32,
   "scale_bytes": 0,
   "e1_bytes": 0,
@@ -21,13 +21,6 @@
     "category_id.bin"
   ],
   "category_counts": {
-    "zeros": 64,
-    "infinities": 64,
-    "nans": 64,
-    "normals": 512,
-    "subnormals": 64,
-    "real_qwen3_8b": 1024,
-    "cancel": 128,
-    "swamping": 128
+    "real_qwen3_8b": 1024
   }
 }

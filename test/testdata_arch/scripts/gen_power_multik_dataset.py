@@ -55,13 +55,14 @@ from formats import (
 )
 
 BASE_DIR = Path("/home/songxy/workspace/DP-Puzzel/test/testdata_arch")
-QWEN_K256_POOL = BASE_DIR / "data/qwen3_8b_raw/qwen3_8b_bf16_k256_pool.npz"
+QWEN_K768_POOL = BASE_DIR / "data/qwen3_8b_raw/qwen3_8b_bf16_k768_pool.npz"
 OUT_ROOT = BASE_DIR / "data/dataset_power_multik_v1"
 
-SEED = 20261202
+SEED = 20261204
+SUPERBLOCK_K = 768
 POWER_CASES = 1024
-STRESS_CASES = 1024
-TOTAL_CASES = POWER_CASES + STRESS_CASES
+STRESS_CASES = 0
+TOTAL_CASES = POWER_CASES
 
 DATASET_SPECS = [
     # Fixed-K base formats (4 groups)
@@ -556,20 +557,22 @@ def write_dataset(out_dir: Path, a, b, c, cats, sa=None, sb=None, e1a=None, e1b=
 
 
 def main():
-    pool = np.load(QWEN_K256_POOL)
-    A_pool_f32 = bf16_u16_to_f32(pool["A_bf16_u16"])  # [1024, 256]
-    B_pool_f32 = bf16_u16_to_f32(pool["B_bf16_u16"])  # [1024, 256]
-    C_pool_f32 = pool["C_fp32"].astype(np.float32)    # [1024]
-    assert A_pool_f32.shape == (POWER_CASES, 256), f"Unexpected pool shape {A_pool_f32.shape}"
+    pool = np.load(QWEN_K768_POOL)
+    A_pool_f32 = bf16_u16_to_f32(pool["A_bf16_u16"])  # [345, 768]
+    B_pool_f32 = bf16_u16_to_f32(pool["B_bf16_u16"])  # [345, 768]
+    C_pool_f32 = pool["C_fp32"].astype(np.float32)    # [345]
+    assert A_pool_f32.shape[1] == SUPERBLOCK_K, f"Unexpected pool K={A_pool_f32.shape[1]}"
+    assert A_pool_f32.shape[0] * (SUPERBLOCK_K // 256) >= POWER_CASES, "Pool too small for K=256"
 
-    rng = np.random.default_rng(SEED)
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
     manifest = {
         "version": "dataset_power_multik_v1",
+        "plan": "PlanA_K768_contiguous_nonzero_c_pure_qwen3_8b",
         "seed": SEED,
-        "qwen3_source": str(QWEN_K256_POOL),
+        "superblock_k": SUPERBLOCK_K,
+        "qwen3_source": str(QWEN_K768_POOL),
         "power_slice": {"start": 0, "count": POWER_CASES, "category": "real_qwen3_8b"},
-        "stress_slice": {"start": POWER_CASES, "count": STRESS_CASES},
+        "stress_slice": {"start": POWER_CASES, "count": 0},
         "categories": CATEGORIES,
         "datasets": {},
     }
@@ -577,47 +580,43 @@ def main():
     for fmt, k_list in DATASET_SPECS:
         spec = FORMAT_REGISTRY[fmt]
         for k in k_list:
+            assert SUPERBLOCK_K % k == 0, f"SUPERBLOCK_K={SUPERBLOCK_K} not divisible by K={k}"
             key = f"{fmt}_K{k}"
             subdir = f"{fmt}/K{k}"
             G = groups_for_format_k(fmt, k)
             out_dir = OUT_ROOT / fmt / f"K{k}"
 
-            # Part 1: 1,024 unified power cases from exact same K=256 Qwen3-8B pool prefix [:, :K]
-            a_p, b_p, sa_p, sb_p, e1a_p, e1b_p, e2a_p, e2b_p = quantize_real_slice(
-                fmt, A_pool_f32[:, :k], B_pool_f32[:, :k]
+            sub_per_blk = SUPERBLOCK_K // k
+            need_blks = (POWER_CASES + sub_per_blk - 1) // sub_per_blk
+            a_blk = A_pool_f32[:need_blks].reshape(need_blks, sub_per_blk, k)
+            b_blk = B_pool_f32[:need_blks].reshape(need_blks, sub_per_blk, k)
+
+            # Exact running partial-sum C_t = C_0 + sum_{j < t} dot(A_j, B_j) across contiguous K sub-blocks
+            dots = np.sum(a_blk.astype(np.float64) * b_blk.astype(np.float64), axis=-1)
+            prefix_dots = np.zeros_like(dots)
+            if sub_per_blk > 1:
+                prefix_dots[:, 1:] = np.cumsum(dots[:, :-1], axis=1)
+            c_running_f32 = (C_pool_f32[:need_blks, None].astype(np.float64) + prefix_dots).astype(np.float32)
+
+            a_sub = a_blk.reshape(-1, k)[:POWER_CASES]
+            b_sub = b_blk.reshape(-1, k)[:POWER_CASES]
+            c_sub = c_running_f32.reshape(-1)[:POWER_CASES]
+
+            a_all, b_all, sa_all, sb_all, e1a_all, e1b_all, e2a_all, e2b_all = quantize_real_slice(
+                fmt, a_sub, b_sub
             )
-            cats_p = np.full(POWER_CASES, CAT_TO_ID["real_qwen3_8b"], dtype=np.uint8)
-
+            cats_all = np.full(POWER_CASES, CAT_TO_ID["real_qwen3_8b"], dtype=np.uint8)
             if fmt == "int8":
-                c_p = np.rint(np.clip(C_pool_f32 * 64.0, -1e6, 1e6)).astype(np.int32)
-                a_s, b_s, c_s, cats_s = _gen_int8_stress_1024(rng, k)
-                sa_s = sb_s = e1a_s = e1b_s = e2a_s = e2b_s = None
+                c_all = np.rint(np.clip(c_sub * 64.0, -1e6, 1e6)).astype(np.int32)
             else:
-                c_p = C_pool_f32.copy()
-                a_s, b_s, c_s, cats_s, sa_s, sb_s, e1a_s, e1b_s, e2a_s, e2b_s = _gen_fp_stress_1024(rng, fmt, k)
-
-            a_all = np.concatenate([a_p, a_s], axis=0)
-            b_all = np.concatenate([b_p, b_s], axis=0)
-            c_all = np.concatenate([c_p, c_s], axis=0)
-            cats_all = np.concatenate([cats_p, cats_s], axis=0)
-            sa_all = np.concatenate([sa_p, sa_s], axis=0) if sa_p is not None else None
-            sb_all = np.concatenate([sb_p, sb_s], axis=0) if sb_p is not None else None
-            e1a_all = np.concatenate([e1a_p, e1a_s], axis=0) if e1a_p is not None else None
-            e1b_all = np.concatenate([e1b_p, e1b_s], axis=0) if e1b_p is not None else None
-            e2a_all = np.concatenate([e2a_p, e2a_s], axis=0) if e2a_p is not None else None
-            e2b_all = np.concatenate([e2b_p, e2b_s], axis=0) if e2b_p is not None else None
+                c_all = c_sub.astype(np.float32)
 
             files = write_dataset(
                 out_dir, a_all, b_all, c_all, cats_all,
                 sa_all, sb_all, e1a_all, e1b_all, e2a_all, e2b_all,
             )
 
-            cat_counts = {}
-            for cid, cname in enumerate(CATEGORIES):
-                cnt = int(np.sum(cats_all == cid))
-                if cnt > 0:
-                    cat_counts[cname] = cnt
-
+            cat_counts = {"real_qwen3_8b": POWER_CASES}
             entry = {
                 "format": fmt,
                 "k": k,
@@ -625,7 +624,7 @@ def main():
                 "groups": G,
                 "n_cases": TOTAL_CASES,
                 "power_cases": POWER_CASES,
-                "stress_cases": STRESS_CASES,
+                "stress_cases": 0,
                 "payload_bytes": int(a_all.nbytes // TOTAL_CASES),
                 "scale_bytes": int(sa_all.nbytes // TOTAL_CASES) if sa_all is not None else 0,
                 "e1_bytes": int(e1a_all.nbytes // TOTAL_CASES) if e1a_all is not None else 0,
@@ -640,11 +639,11 @@ def main():
             manifest["datasets"][key] = entry
             with open(out_dir / "meta.json", "w") as mf:
                 json.dump(entry, mf, indent=2)
-            print(f"  [gen] {subdir:18s} G={G:2d} N={TOTAL_CASES} payload={entry['payload_bytes']:3d}B scale={entry['scale_bytes']:2d}B e1={entry['e1_bytes']}B e2={entry['e2_bytes']}B")
+            print(f"  [gen] {subdir:18s} G={G:2d} N={TOTAL_CASES} blks={need_blks:3d}x{sub_per_blk:2d} payload={entry['payload_bytes']:3d}B scale={entry['scale_bytes']:2d}B")
 
     with open(OUT_ROOT / "manifest.json", "w") as f:
         json.dump(manifest, f, indent=2)
-    print(f"[gen_power_multik] Generated {len(manifest['datasets'])} unified datasets under {OUT_ROOT}")
+    print(f"[gen_power_multik] Generated {len(manifest['datasets'])} unified Plan-A datasets under {OUT_ROOT}")
 
 
 if __name__ == "__main__":

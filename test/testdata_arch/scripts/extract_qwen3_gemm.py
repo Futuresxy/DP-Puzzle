@@ -75,12 +75,14 @@ def sample_gemm_slices(
     k_slice: int,
     rng: np.random.Generator,
     tag_id: int,
+    nonzero_c: bool = False,
 ):
     """
     X: [S, K_full] bf16
     W: [N_full, K_full] bf16
-    Returns A_bf16_u16 [n, k_slice], B_bf16_u16 [n, k_slice], C_fp32 [n], tags [n]
-    Half of C_fp32 are real preceding partial sums from [0:k0]; half are 0.0.
+    Returns A_bf16_u16 [n, k_slice], B_bf16_u16 [n, k_slice], C_fp32 [n], tags [n].
+    When nonzero_c=True, samples start at k0 >= k_slice and always populate C_fp32
+    with the real preceding partial sum dot(X[r, :k0], W[c, :k0]).
     """
     X_cpu = X.detach().cpu()
     W_cpu = W.detach().cpu()
@@ -90,7 +92,11 @@ def sample_gemm_slices(
 
     rows = rng.integers(0, S, size=n_samples)
     cols = rng.integers(0, N_full, size=n_samples)
-    k_blocks = rng.integers(0, n_blocks, size=n_samples)
+    if nonzero_c:
+        assert n_blocks >= 2, f"Need K_full >= 2 * k_slice for nonzero_c (got K_full={K_full}, k_slice={k_slice})"
+        k_blocks = rng.integers(1, n_blocks, size=n_samples)
+    else:
+        k_blocks = rng.integers(0, n_blocks, size=n_samples)
 
     A_list = torch.empty((n_samples, k_slice), dtype=torch.bfloat16)
     B_list = torch.empty((n_samples, k_slice), dtype=torch.bfloat16)
@@ -105,8 +111,10 @@ def sample_gemm_slices(
         k0 = int(k_blocks[i]) * k_slice
         A_list[i] = X_cpu[r, k0 : k0 + k_slice]
         B_list[i] = W_cpu[c, k0 : k0 + k_slice]
-        # Give half of samples a realistic partial-sum C from preceding K elements
-        if (i & 1) == 1 and k0 > 0:
+        if nonzero_c:
+            C_list[i] = float(torch.dot(X_f32[r, :k0], W_f32[c, :k0]).item())
+        elif (i & 1) == 1 and k0 > 0:
+            # Legacy precision-dataset mode: half real partial-sum C, half 0.0
             C_list[i] = float(torch.dot(X_f32[r, :k0], W_f32[c, :k0]).item())
 
     A_u16 = A_list.view(torch.uint16).numpy().copy()
@@ -123,6 +131,8 @@ def main():
     parser.add_argument("--out-npz", type=Path, default=OUT_DIR / "qwen3_8b_bf16_pool.npz")
     parser.add_argument("--out-meta", type=Path, default=OUT_DIR / "qwen3_8b_meta.json")
     parser.add_argument("--shuffle", action="store_true", help="Deterministically shuffle samples across GEMMs")
+    parser.add_argument("--round-robin", action="store_true", help="Interleave the 5 GEMMs round-robin (G0,G1,G2,G3,G4,...)")
+    parser.add_argument("--nonzero-c", action="store_true", help="Start at k0 >= k_slice and populate real non-zero partial-sum C for all samples")
     args = parser.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -236,7 +246,7 @@ def main():
         X, W = captured[name]
         n_this = base_n + (1 if idx < rem_n else 0)
         A_u16, B_u16, C_f32, tags = sample_gemm_slices(
-            X, W, n_samples=n_this, k_slice=args.k_slice, rng=rng, tag_id=idx
+            X, W, n_samples=n_this, k_slice=args.k_slice, rng=rng, tag_id=idx, nonzero_c=args.nonzero_c
         )
         all_A.append(A_u16)
         all_B.append(B_u16)
@@ -253,10 +263,25 @@ def main():
         }
         print(f"  [Captured {name}] X={tuple(X.shape)} absmax={stats[name]['X_absmax']:.3f}, W={tuple(W.shape)} absmax={stats[name]['W_absmax']:.3f}")
 
-    A_pool = np.concatenate(all_A, axis=0)
-    B_pool = np.concatenate(all_B, axis=0)
-    C_pool = np.concatenate(all_C, axis=0)
-    tag_pool = np.concatenate(all_tags, axis=0)
+    if args.round_robin:
+        max_len = max(len(a) for a in all_A)
+        rr_A, rr_B, rr_C, rr_tags = [], [], [], []
+        for pos in range(max_len):
+            for g in range(len(gemm_names)):
+                if pos < len(all_A[g]):
+                    rr_A.append(all_A[g][pos])
+                    rr_B.append(all_B[g][pos])
+                    rr_C.append(all_C[g][pos])
+                    rr_tags.append(all_tags[g][pos])
+        A_pool = np.stack(rr_A, axis=0)
+        B_pool = np.stack(rr_B, axis=0)
+        C_pool = np.array(rr_C, dtype=np.float32)
+        tag_pool = np.array(rr_tags, dtype=np.uint8)
+    else:
+        A_pool = np.concatenate(all_A, axis=0)
+        B_pool = np.concatenate(all_B, axis=0)
+        C_pool = np.concatenate(all_C, axis=0)
+        tag_pool = np.concatenate(all_tags, axis=0)
 
     if args.shuffle:
         perm = rng.permutation(A_pool.shape[0])
