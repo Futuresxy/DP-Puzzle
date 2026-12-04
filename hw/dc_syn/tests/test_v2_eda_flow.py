@@ -53,6 +53,17 @@ class TestV2EdaFlow(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed since synthesis"):
             power.load_dc_run(self.run, replay_only=False, allow_timing_fail=False)
 
+    def test_fresh_workload_receipt_must_match_dc_design(self):
+        receipt = Path("test/runs/dp_top_eval/fresh_workload")
+        fresh_gate = dict(self.gate, verify_run=str(receipt), verification_sha256="fresh")
+        with patch.object(power, "verify_v2_dp_export", return_value=fresh_gate) as verify:
+            self.assertEqual(power.resolve_workload_gate(self.gate, receipt), fresh_gate)
+            verify.assert_called_once_with(receipt, profile=self.gate["profile"], root=self.root,
+                                           top_mode=self.gate["top_mode"], frozen_export=self.gate["export_id"])
+        with patch.object(power, "verify_v2_dp_export", return_value=dict(fresh_gate, ratio={"num_base_groups": 8})):
+            with self.assertRaisesRegex(ValueError, "does not match the DC design"):
+                power.resolve_workload_gate(self.gate, receipt)
+
     def test_timing_diagnostic_cannot_waive_electrical_gate(self):
         self.summary.update(flow_pass=False, timing_status="FAIL",
                             electrical_violations=["max_capacitance"])

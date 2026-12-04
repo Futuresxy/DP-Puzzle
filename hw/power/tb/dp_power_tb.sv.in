@@ -172,6 +172,8 @@ module dp_power_tb;
 
     for (cycle = 0; cycle < count + 9; cycle = cycle + 1) begin
       @(negedge clock);
+      // Place SAIF boundaries between the settled clock edge and the input drive.
+      #1;
       rst_n = 1'b1;
 
       if (cycle == init_count + 256) begin
@@ -200,6 +202,7 @@ module dp_power_tb;
         $display("POWER_WINDOW_PASS duration_fs=%0d", end_fs - start_fs);
       end
 
+      #1;
       in_a_valid = (cycle < count);
       in_b_valid = (cycle < count);
       in_c_valid = (cycle < count);

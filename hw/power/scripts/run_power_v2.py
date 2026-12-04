@@ -186,6 +186,20 @@ def load_dc_run(dc_run_dir: Path, *, replay_only: bool, allow_timing_fail: bool)
     }
 
 
+def resolve_workload_gate(dc_gate: dict, verify_run: Path | None) -> dict:
+    if verify_run is None:
+        return dc_gate
+    workload_gate = verify_v2_dp_export(
+        verify_run, profile=dc_gate["profile"], root=ROOT, top_mode=dc_gate["top_mode"],
+        frozen_export=dc_gate["export_id"],
+    )
+    expected = dict(dc_gate, verify_run=workload_gate["verify_run"],
+                    verification_sha256=workload_gate["verification_sha256"])
+    if workload_gate != expected:
+        raise ValueError("Workload verification does not match the DC design")
+    return workload_gate
+
+
 def run_rtl_reference_verilator(
     *,
     build_dir: Path,
@@ -421,6 +435,7 @@ def write_campaign_summary(campaign: Path, dc_info: dict, results: List[dict]) -
             "profile": dc_info["profile"],
             "dc_run": str(dc_info["dc_run_dir"].relative_to(ROOT)),
             "period_ns": dc_info["period_ns"],
+            "workload_verification": dc_info["workload_verification"],
             "points": [
                 {key: result[key] for key in (*fields, "dc_flow_pass", "error") if key in result}
                 for result in results
@@ -492,11 +507,17 @@ def run_campaign(args):
     formats = list(supported) if args.formats == "all" else [fmt.strip() for fmt in args.formats.split(",")]
     if not formats or len(set(formats)) != len(formats) or any(fmt not in supported for fmt in formats):
         raise ValueError(f"Select distinct supported formats for {dc_info['profile']}: {', '.join(supported)}")
-    verify_dir = ROOT / dc_info["gate"]["verify_run"]
+    workload_gate = resolve_workload_gate(dc_info["gate"], args.workload_verify_run)
+    verify_dir = ROOT / workload_gate["verify_run"]
     verify_meta = json.loads((verify_dir / "run_meta.json").read_text())
     dataset_dir = args.dataset_dir.resolve()
     if dataset_dir != Path(verify_meta["dataset"]["dir"]).resolve():
         raise ValueError("Power dataset must match the native-K verification dataset")
+    dc_info["workload_verification"] = {
+        "verify_run": workload_gate["verify_run"],
+        "verification_sha256": workload_gate["verification_sha256"],
+        "dataset_manifest_sha256": file_sha256(dataset_dir / "manifest.json"),
+    }
     machine = json.loads(args.machine.read_text()) if args.machine else {}
     verilator_bin = args.verilator or machine.get("verilator") or verify_meta["simulator"]["bin"]
     if not replay_only:
@@ -530,7 +551,8 @@ def run_campaign(args):
             try:
                 meta = export_power_vectors(dataset_dir=dataset_dir, verify_run_dir=verify_dir, work_dir=point,
                                             top=dc_info["top"], ratio=ratio, fmt=fmt)
-                result.update(status="PREPARED", workload=meta, timing=timing)
+                result.update(status="PREPARED", workload=meta, timing=timing,
+                              workload_verification=dc_info["workload_verification"])
                 if not args.prepare_only:
                     rtl_window = run_rtl_reference_verilator(
                         build_dir=build_dir, work_dir=point, tb_text=tb_rtl, gate=dc_info["gate"],
@@ -569,6 +591,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dc-run", required=True, type=Path, help="v2.0 DC run directory")
     parser.add_argument("--dataset-dir", type=Path, default=DEFAULT_DATASET_DIR)
+    parser.add_argument("--workload-verify-run", type=Path,
+                        help="Use a fresh workload verification run for the same frozen DC design")
     parser.add_argument("--formats", default="all", help="Comma-separated formats or 'all'")
     parser.add_argument("--machine", type=Path, help="Local VCS, DC and standard-cell model bindings")
     parser.add_argument("--verilator", help="Override the Verilator executable from the verification run")
