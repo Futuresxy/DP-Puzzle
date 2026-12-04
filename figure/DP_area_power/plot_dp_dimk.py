@@ -78,7 +78,8 @@ def draw(source, output):
 
 def draw_efficiency(source, output):
     widths, rows = read_measurements(source)
-    efficiency = [1e6 * k / float(row['area_um2']) for k, row in zip(widths, rows)]
+    efficiency = [2 * k * (float(row['frequency_mhz']) / 1e3) / (float(row['area_um2']) / 1e6)
+                  for k, row in zip(widths, rows)]
     passed = [row['flow_pass'] == 'True' for row in rows]
     selected = max((index for index, valid in enumerate(passed) if valid), key=efficiency.__getitem__)
     fail_color = '#767676'
@@ -97,17 +98,17 @@ def draw_efficiency(source, output):
                 markerfacecolor=color if valid else 'white', markersize=6 if chosen else 5, zorder=3)
         label = f'{value:,.1f}'
         if chosen:
-            label += '\nBest at 1 GHz'
+            label += '\nSelected'
         elif not valid:
-            label += '\n1 GHz fail'
+            label += ' (target)\nTiming fail'
         ax.annotate(label, (k, value), xytext=(0, -7 if index == 0 else 6), textcoords='offset points',
                     ha='center', va='top' if index == 0 else 'bottom', fontsize=9,
                     fontweight='bold' if chosen else 'normal')
 
     ax.set_xscale('log', base=2)
     ax.set_xticks(widths, [str(k) for k in widths])
-    ax.set_xlabel('Native BF16 K')
-    ax.set_ylabel('Area efficiency (MAC/cycle/mm²)')
+    ax.set_xlabel('BF16 parallelism (K)')
+    ax.set_ylabel('Area efficiency (GFLOPS/mm²)')
     ax.margins(x=.13, y=.23)
     ax.spines[['top', 'right']].set_visible(False)
     ax.set_axisbelow(True)
@@ -115,14 +116,15 @@ def draw_efficiency(source, output):
     fig.tight_layout(pad=.55)
     output.parent.mkdir(parents=True, exist_ok=True)
     save_figure(fig, output, 600, {'Title': 'BF16 DIMK area efficiency',
-                                   'Subject': f'Native BF16 K per mapped standard-cell area. Data: {source.name}.'})
+                                   'Subject': f'Peak GFLOPS per mapped mm² at the target clock, with 2 FLOPs per MAC. '
+                                              f'Timing failures show target estimates. Data: {source.name}.'})
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, default=SOURCE)
     parser.add_argument('--output', type=Path)
-    parser.add_argument('--efficiency-only', action='store_true', help='Plot native BF16 K per unit cell area')
+    parser.add_argument('--efficiency-only', action='store_true', help='Plot peak BF16 GFLOPS per unit cell area')
     args = parser.parse_args()
     if args.efficiency_only:
         draw_efficiency(args.data, args.output or EFFICIENCY_OUTPUT)
