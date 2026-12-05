@@ -1,0 +1,6 @@
+frequency_mhz,area_um2,setup_worst_slack_ps,hold_worst_slack_ps,lvt_percent,flow_pass,run_id,export_id,dc_summary_source,mxfp8_e4m3_total_mw,mxfp4_e2m1_total_mw,power_source
+1000,9547.223072,0.019431,0.005826,14.89,True,dc_dp_top_q32e64_12041319,DP_verilog_q32e64_6b4b23590bad5f85,d5dfd48:hw/dc_syn/records/dp_top_q32e64_n12_frequency_20261204.csv,12.2649803161621,8.907604217529302,hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_q32e64_window
+1100,9904.730143,0.01353,0.002131,17.38,True,dc_dp_top_q32e64_12041226,DP_verilog_q32e64_6b4b23590bad5f85,d5dfd48:hw/dc_syn/records/dp_top_q32e64_n12_frequency_20261204.csv,,,
+1200,10218.811423,0.000596,1.035094,18.64,True,dc_dp_top_q32e64_12041726,DP_verilog_q32e64_6b4b23590bad5f85,d5dfd48:hw/dc_syn/records/dp_top_q32e64_n12_frequency_20261204.csv,,,
+1250,10454.999085,0.012398,0.002518,19.68,True,dc_dp_top_q32e64_12041734,DP_verilog_q32e64_6b4b23590bad5f85,d5dfd48:hw/dc_syn/records/dp_top_q32e64_n12_frequency_20261204.csv,,,
+1300,10645.512235,0.008225,0.000492,18.66,True,dc_dp_top_q32e64_12041735,DP_verilog_q32e64_6b4b23590bad5f85,d5dfd48:hw/dc_syn/records/dp_top_q32e64_n12_frequency_20261204.csv,16.534475326538104,12.4965209960938,hw/power/runs/dp_high_frequency/2026-12-05-v1/power_q32e64_n12_1300mhz_20261205_primed

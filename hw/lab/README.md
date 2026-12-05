@@ -5,7 +5,7 @@
 | 实验与原始产物 | 绘图数据 | 内容 |
 | --- | --- | --- |
 | [共同 1.00 GHz 的 14 种 DP](dp_ratios_1ghz/README.md) | [CSV](dp_ratios_1ghz/2026-12-04-v1/data.csv) | 14 行配比宽表，37 个兼容精度实测功耗点 |
-| [基础 dp_top 1.20 GHz 与 Q32E64 1.30 GHz](dp_high_frequency/README.md) | [CSV](dp_high_frequency/2026-12-05-v1/data.csv) | 5 行面积、功耗、面效与能效 |
+| [基础 dp_top 1.20 GHz 与 Q32E64 1.20/1.30 GHz](dp_high_frequency/README.md) | [CSV](dp_high_frequency/2026-12-05-v1/data.csv) | 7 行面积、功耗、面效与能效 |
 | [基础 dp_top 点积并行度](dp_top_dimk/README.md) | [CSV](dp_top_dimk/2026-12-04-v1/data.csv) | 5 行 BF16 K=4/8/16/32/64，含时序状态 |
 | [基础 dp_top 内部功能面积](dp_top_area_breakdown/README.md) | [CSV](dp_top_area_breakdown/2026-12-04-v1/data.csv) | 1.20 GHz 的六类整单元与纯组合面积 |
 
@@ -15,7 +15,7 @@
 
 ## 清理时的核对依据
 
-四组索引共引用 20 个选用 DC run、12 个修复前序 run 和 16 个功耗批次。共享产物只在其原目录保留一份。
+当前四组实验共采用 21 个 DC run 和 17 个功耗批次。共享产物只在其原目录保留一份。
 
 - 各实验列出的选用 DC run 保留映射 Verilog、DDC、SDC、面积、时序报告与输入配置。保留列出的修复前序运行与源 DDC。
 - 各实验列出的功耗批次与精度点保留总功耗与层级报告、压缩 SAIF、审计和回放日志。冻结 RTL、验证回执以及负载输入分别由实验文档定位。
