@@ -1,0 +1,396 @@
+{
+  "schema_version": 1,
+  "status": "measured",
+  "operations_per_mac": 2,
+  "initiation_interval_cycles": 1,
+  "latency_cycles": 8,
+  "scope": "Post-synthesis zero-delay gate-level activity before CTS and routing",
+  "workload": "First 1024 Qwen3-8B nonzero-C vectors per native K, steady-state cycles [256,768)",
+  "saif_window_cycles": 512,
+  "unsupported": {
+    "dp_top_q32e64": [
+      "bf16"
+    ]
+  },
+  "sources": {
+    "dp_top": {
+      "power_summary": {
+        "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/power_summary.json",
+        "sha256": "76966a93bc6697a4dcb69324116caf87093ed0cb710374a7e9a395fc26f277fc"
+      },
+      "dc_summary": {
+        "path": "hw/dc_syn/runs/dc_dp_top_12041740/summary.json",
+        "sha256": "9264e9a998481601c110b083aa322e8bb6a43b0c91a0ab54a6b9ef26aceb725b"
+      },
+      "dc_power_inputs_sha256": {
+        "netlist/dp_top_mapped.v": "ba739a4fc58fdcd2378c574d0586cbf71c065f897a9a17cdf48e6c06206f8898",
+        "netlist/dp_top.ddc": "8f97ce1ec23909f36f4a0c7580b01d39873b417b28d289ba99e2212c0e0d6823",
+        "netlist/dp_top.sdc": "a7941b46b3faaa721860a8d383e2bffd1fbd222ab5e388c0297b91f13b2d6531",
+        "inputs/resolved.json": "35ee28ad0a4388ca4f19981bf36215c06a963bb0a7e166fb0e27523deb01fd40"
+      },
+      "workload_verification": {
+        "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e64",
+        "verification_sha256": "8691cb89d2fd6f7dcccca2a3a376570e360f95824456328e9109823638c75245",
+        "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+      }
+    },
+    "dp_top_q32e64": {
+      "power_summary": {
+        "path": "hw/power/runs/power_q32e64_n12_1300mhz_20261205_primed/power_summary.json",
+        "sha256": "be5f47936a5c02749cba8e9d2158d0f34a02e3aca861c96c1feaf66a3bc075c4"
+      },
+      "dc_summary": {
+        "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041735/summary.json",
+        "sha256": "36c9dcea2a82f6d0d419cc4a9934792d2f35e4f561c7829fc74bf8e74e646d14"
+      },
+      "dc_power_inputs_sha256": {
+        "netlist/dp_top_q32e64_mapped.v": "f648ee4106ae42373985ac7adc91740500777c3b31049a4d6b5027708ba01690",
+        "netlist/dp_top_q32e64.ddc": "239d6aae92eb09ff12bfd0ae140c2c1cfab29a5f95ca169aa39a0d4262620b97",
+        "netlist/dp_top_q32e64.sdc": "39aa35876f9f910b45cd7deff3960b3bac8e982f9e4b4243ef1c851f643e68b7",
+        "inputs/resolved.json": "b5cde7a3843cddac1668b076ba9d22b57fce3515538b0dccf6bde19c12adcfa0"
+      },
+      "workload_verification": {
+        "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/q32e64",
+        "verification_sha256": "abee90d013db6d8ee3473f1708d480546fc070672371bebbe6d72e38d4e4f7a2",
+        "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+      }
+    }
+  },
+  "points": [
+    {
+      "top": "dp_top",
+      "profile": "t8h16q32e64",
+      "format": "bf16",
+      "native_k": 16,
+      "target_frequency_mhz": 1200,
+      "simulated_frequency_mhz": 1199.999040000768,
+      "area_um2": 14276.65314,
+      "peak_tflops": 0.03839996928002458,
+      "internal_mw": 11.5237665176392,
+      "switching_mw": 3.9920520782471,
+      "dynamic_mw": 15.5158185958863,
+      "static_mw": 0.158557,
+      "total_mw": 15.674293518066401,
+      "pj_per_mac": 0.8163701071615216,
+      "area_efficiency_tflops_per_mm2": 2.689703875513822,
+      "energy_efficiency_tflops_per_w": 2.4498692228625334,
+      "dc_run_id": "dc_dp_top_12041740",
+      "export_id": "DP_verilog_9b5d13ef410fddbf",
+      "power_campaign": "power_dp_top_n12_1200mhz_20261205_primed",
+      "point": "dp_top__bf16",
+      "corner": "TT",
+      "voltage_v": 0.7,
+      "temperature_c": 85,
+      "saif_duration_ns": 426.66700799999995,
+      "power_compiler_version": "X-2025.06",
+      "vcs_version": "X-2025.06-1_Full64",
+      "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+      "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a",
+      "gls_priming_cycles": 128,
+      "gls_checked": 1152,
+      "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+      "saif_explicit_annotation_pct": 100,
+      "power_pins_xz": 0,
+      "baseline_1ghz_total_mw": 12.6235179901123,
+      "baseline_1ghz_pj_per_mac": 0.7889698743820187,
+      "status": "PASS",
+      "artifacts": {
+        "power_audit.json": {
+          "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/dp_top__bf16/power_audit.json",
+          "sha256": "9da0ef52f41555f1685702bbf77d47fb49d69de92f82a838960b66475cf01b52"
+        },
+        "activity.saif.gz": {
+          "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/dp_top__bf16/activity.saif.gz",
+          "sha256": "8ed0295ec408c8ddc29fc4f1f9c753048d8f89bd5856031a4b2d327b0a9f5cc1"
+        },
+        "power.rpt": {
+          "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/dp_top__bf16/power.rpt",
+          "sha256": "fe33f7a1dc911f440f2c27f6a264ae9016fc20d8ffe41e37021998c097eae749"
+        }
+      },
+      "baseline_audit": {
+        "path": "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__bf16/power_audit.json",
+        "sha256": "50cc8aa6817bc21b4c1d259c6e1003a032562171a31dab5a4fb5eb886a999a96"
+      },
+      "annotation_counts": {
+        "Nets": 65611,
+        "Ports": 713,
+        "Pins": 214220
+      },
+      "saif_window": {
+        "start_fs": "435833683",
+        "end_fs": "862500691",
+        "duration_fs": "426667008",
+        "half_period_fs": "416667"
+      }
+    },
+    {
+      "top": "dp_top",
+      "profile": "t8h16q32e64",
+      "format": "mxfp8_e4m3",
+      "native_k": 32,
+      "target_frequency_mhz": 1200,
+      "simulated_frequency_mhz": 1199.999040000768,
+      "area_um2": 14276.65314,
+      "peak_tflops": 0.07679993856004916,
+      "internal_mw": 12.7274789810181,
+      "switching_mw": 4.2164807319641,
+      "dynamic_mw": 16.9439597129822,
+      "static_mw": 0.1605154375,
+      "total_mw": 17.1043968200684,
+      "pj_per_mac": 0.4454273568642149,
+      "area_efficiency_tflops_per_mm2": 5.379407751027644,
+      "energy_efficiency_tflops_per_w": 4.490069972531311,
+      "dc_run_id": "dc_dp_top_12041740",
+      "export_id": "DP_verilog_9b5d13ef410fddbf",
+      "power_campaign": "power_dp_top_n12_1200mhz_20261205_primed",
+      "point": "dp_top__mxfp8_e4m3",
+      "corner": "TT",
+      "voltage_v": 0.7,
+      "temperature_c": 85,
+      "saif_duration_ns": 426.66700799999995,
+      "power_compiler_version": "X-2025.06",
+      "vcs_version": "X-2025.06-1_Full64",
+      "workload_input_sha256": "a9b860019cd86e128d6ed797b94c947504e2eec86d26c167ab5736a57aa7deb9",
+      "workload_reference_sha256": "f93a391b7f15998369df43afc68e66f59aa3aa628e62568a1f1976a5a70ee221",
+      "gls_priming_cycles": 128,
+      "gls_checked": 1152,
+      "gls_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+      "saif_explicit_annotation_pct": 100,
+      "power_pins_xz": 0,
+      "baseline_1ghz_total_mw": 13.932664871215803,
+      "baseline_1ghz_pj_per_mac": 0.43539577722549383,
+      "status": "PASS",
+      "artifacts": {
+        "power_audit.json": {
+          "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/dp_top__mxfp8_e4m3/power_audit.json",
+          "sha256": "5574c51bc4efa5c1350f121fcb2a3012db23d9394384a1d5d31d3006c5103939"
+        },
+        "activity.saif.gz": {
+          "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/dp_top__mxfp8_e4m3/activity.saif.gz",
+          "sha256": "c1ddc73754c4b3bff17efe95aba8ceb2d9177e9f4b40ee2449f3c668ac3342cf"
+        },
+        "power.rpt": {
+          "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/dp_top__mxfp8_e4m3/power.rpt",
+          "sha256": "cc31adb72b90a67e2f7023e20f352d4ce298fb283ac0f5790ffe6baaadb40cd9"
+        }
+      },
+      "baseline_audit": {
+        "path": "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__mxfp8_e4m3/power_audit.json",
+        "sha256": "18dcf485252ad94ab251001302b8db342ce1e73d8026a615355f592bfa5c4536"
+      },
+      "annotation_counts": {
+        "Nets": 65611,
+        "Ports": 713,
+        "Pins": 214220
+      },
+      "saif_window": {
+        "start_fs": "435833683",
+        "end_fs": "862500691",
+        "duration_fs": "426667008",
+        "half_period_fs": "416667"
+      }
+    },
+    {
+      "top": "dp_top",
+      "profile": "t8h16q32e64",
+      "format": "mxfp4_e2m1",
+      "native_k": 64,
+      "target_frequency_mhz": 1200,
+      "simulated_frequency_mhz": 1199.999040000768,
+      "area_um2": 14276.65314,
+      "peak_tflops": 0.15359987712009832,
+      "internal_mw": 9.5799121856689,
+      "switching_mw": 3.0687251091003,
+      "dynamic_mw": 12.6486372947692,
+      "static_mw": 0.157058734375,
+      "total_mw": 12.8057079315186,
+      "pj_per_mac": 0.1667411220844394,
+      "area_efficiency_tflops_per_mm2": 10.758815502055288,
+      "energy_efficiency_tflops_per_w": 11.994641603690178,
+      "dc_run_id": "dc_dp_top_12041740",
+      "export_id": "DP_verilog_9b5d13ef410fddbf",
+      "power_campaign": "power_dp_top_n12_1200mhz_20261205_primed",
+      "point": "dp_top__mxfp4_e2m1",
+      "corner": "TT",
+      "voltage_v": 0.7,
+      "temperature_c": 85,
+      "saif_duration_ns": 426.66700799999995,
+      "power_compiler_version": "X-2025.06",
+      "vcs_version": "X-2025.06-1_Full64",
+      "workload_input_sha256": "ccad8e83492bbeec7deb37365c5cc5e3df441e8e1942a4625c12804d0e5d7289",
+      "workload_reference_sha256": "a2d37e83e2f3075ed6fbe0f67a8c49622ee50171aed1959bda037a85a3d01e6f",
+      "gls_priming_cycles": 128,
+      "gls_checked": 1152,
+      "gls_results_sha256": "d43422bf11cf807f700a4c8ad5f17d2ff9e99634b1bc17f5e4c0918b29c56f28",
+      "saif_explicit_annotation_pct": 100,
+      "power_pins_xz": 0,
+      "baseline_1ghz_total_mw": 10.276759147644,
+      "baseline_1ghz_pj_per_mac": 0.1605743616819375,
+      "status": "PASS",
+      "artifacts": {
+        "power_audit.json": {
+          "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/dp_top__mxfp4_e2m1/power_audit.json",
+          "sha256": "2ade2785814c2af8f22a735871635fc5430353010f36427e8678b8501ff220ff"
+        },
+        "activity.saif.gz": {
+          "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/dp_top__mxfp4_e2m1/activity.saif.gz",
+          "sha256": "207b2f3ea1f84088985eb8e9eb346b127e935ed91e9e6d2609672c6a9939c84b"
+        },
+        "power.rpt": {
+          "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed/dp_top__mxfp4_e2m1/power.rpt",
+          "sha256": "9672a230c27410ba1e70bbd238bb2569efe1349fd0ff77c1121ccb5846b94c6a"
+        }
+      },
+      "baseline_audit": {
+        "path": "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__mxfp4_e2m1/power_audit.json",
+        "sha256": "3f849e7c05f271c36d56f7548419df4eb0c6be800a4698dde53c6a6f4855fb35"
+      },
+      "annotation_counts": {
+        "Nets": 65611,
+        "Ports": 713,
+        "Pins": 214220
+      },
+      "saif_window": {
+        "start_fs": "435833683",
+        "end_fs": "862500691",
+        "duration_fs": "426667008",
+        "half_period_fs": "416667"
+      }
+    },
+    {
+      "top": "dp_top_q32e64",
+      "profile": "q32e64",
+      "format": "mxfp8_e4m3",
+      "native_k": 32,
+      "target_frequency_mhz": 1300,
+      "simulated_frequency_mhz": 1300.0013000013,
+      "area_um2": 10645.512235,
+      "peak_tflops": 0.08320008320008321,
+      "internal_mw": 12.5775384902954,
+      "switching_mw": 3.8437011241913,
+      "dynamic_mw": 16.421239614486698,
+      "static_mw": 0.11324392968750001,
+      "total_mw": 16.534475326538104,
+      "pj_per_mac": 0.3974629517322783,
+      "area_efficiency_tflops_per_mm2": 7.815507733534929,
+      "energy_efficiency_tflops_per_w": 5.031915531456007,
+      "dc_run_id": "dc_dp_top_q32e64_12041735",
+      "export_id": "DP_verilog_q32e64_6b4b23590bad5f85",
+      "power_campaign": "power_q32e64_n12_1300mhz_20261205_primed",
+      "point": "dp_top_q32e64__mxfp8_e4m3",
+      "corner": "TT",
+      "voltage_v": 0.7,
+      "temperature_c": 85,
+      "saif_duration_ns": 393.84576,
+      "power_compiler_version": "X-2025.06",
+      "vcs_version": "X-2025.06-1_Full64",
+      "workload_input_sha256": "a9b860019cd86e128d6ed797b94c947504e2eec86d26c167ab5736a57aa7deb9",
+      "workload_reference_sha256": "f93a391b7f15998369df43afc68e66f59aa3aa628e62568a1f1976a5a70ee221",
+      "gls_priming_cycles": 64,
+      "gls_checked": 1088,
+      "gls_results_sha256": "80700c29fdc53959e8a4dfd95ba2961d2f744c8457b4a57c99e7d044de897c4c",
+      "saif_explicit_annotation_pct": 100,
+      "power_pins_xz": 0,
+      "baseline_1ghz_total_mw": 12.2649803161621,
+      "baseline_1ghz_pj_per_mac": 0.38328063488006564,
+      "status": "PASS",
+      "artifacts": {
+        "power_audit.json": {
+          "path": "hw/power/runs/power_q32e64_n12_1300mhz_20261205_primed/dp_top_q32e64__mxfp8_e4m3/power_audit.json",
+          "sha256": "f5141c4a16d91831e15d41ad39e82791d61082cde30b4df2f0be43488c2985fd"
+        },
+        "activity.saif.gz": {
+          "path": "hw/power/runs/power_q32e64_n12_1300mhz_20261205_primed/dp_top_q32e64__mxfp8_e4m3/activity.saif.gz",
+          "sha256": "4f711def023fe4aa876110bbdd68b6c0973f4f98678f56b474a4da81abf90125"
+        },
+        "power.rpt": {
+          "path": "hw/power/runs/power_q32e64_n12_1300mhz_20261205_primed/dp_top_q32e64__mxfp8_e4m3/power.rpt",
+          "sha256": "10ee0ac7da16b8b7afd12b22dad99354b8031531b84a0e3c94b56a265c55b9bd"
+        }
+      },
+      "baseline_audit": {
+        "path": "hw/power/runs/power_v20_n12_nonzero_20261204_q32e64_window/dp_top_q32e64__mxfp8_e4m3/power_audit.json",
+        "sha256": "658940f9b8dc77948b688515cf1bf66dd7d3543611f01cbfbafe86bb4749b65b"
+      },
+      "annotation_counts": {
+        "Nets": 45131,
+        "Ports": 713,
+        "Pins": 144331
+      },
+      "saif_window": {
+        "start_fs": "303845851",
+        "end_fs": "697691611",
+        "duration_fs": "393845760",
+        "half_period_fs": "384615"
+      }
+    },
+    {
+      "top": "dp_top_q32e64",
+      "profile": "q32e64",
+      "format": "mxfp4_e2m1",
+      "native_k": 64,
+      "target_frequency_mhz": 1300,
+      "simulated_frequency_mhz": 1300.0013000013,
+      "area_um2": 10645.512235,
+      "peak_tflops": 0.16640016640016642,
+      "internal_mw": 9.5909605026245,
+      "switching_mw": 2.793434381485,
+      "dynamic_mw": 12.3843948841095,
+      "static_mw": 0.1121205859375,
+      "total_mw": 12.4965209960938,
+      "pj_per_mac": 0.15019841946601928,
+      "area_efficiency_tflops_per_mm2": 15.631015467069858,
+      "energy_efficiency_tflops_per_w": 13.31571934718313,
+      "dc_run_id": "dc_dp_top_q32e64_12041735",
+      "export_id": "DP_verilog_q32e64_6b4b23590bad5f85",
+      "power_campaign": "power_q32e64_n12_1300mhz_20261205_primed",
+      "point": "dp_top_q32e64__mxfp4_e2m1",
+      "corner": "TT",
+      "voltage_v": 0.7,
+      "temperature_c": 85,
+      "saif_duration_ns": 393.84576,
+      "power_compiler_version": "X-2025.06",
+      "vcs_version": "X-2025.06-1_Full64",
+      "workload_input_sha256": "ccad8e83492bbeec7deb37365c5cc5e3df441e8e1942a4625c12804d0e5d7289",
+      "workload_reference_sha256": "a2d37e83e2f3075ed6fbe0f67a8c49622ee50171aed1959bda037a85a3d01e6f",
+      "gls_priming_cycles": 64,
+      "gls_checked": 1088,
+      "gls_results_sha256": "3f4e988e080b09945cb48c8a2cf246aefed6ab69fb158537732d49adb15dbb6b",
+      "saif_explicit_annotation_pct": 100,
+      "power_pins_xz": 0,
+      "baseline_1ghz_total_mw": 8.907604217529302,
+      "baseline_1ghz_pj_per_mac": 0.13918131589889535,
+      "status": "PASS",
+      "artifacts": {
+        "power_audit.json": {
+          "path": "hw/power/runs/power_q32e64_n12_1300mhz_20261205_primed/dp_top_q32e64__mxfp4_e2m1/power_audit.json",
+          "sha256": "72886d8c56d6425d64078ff043909010c7fd60dc17796317fc14029bd8c6845a"
+        },
+        "activity.saif.gz": {
+          "path": "hw/power/runs/power_q32e64_n12_1300mhz_20261205_primed/dp_top_q32e64__mxfp4_e2m1/activity.saif.gz",
+          "sha256": "9d6da4dd5cec2d88bd99bb47a946c3d8d22b544986a1d8218b8f0411ae1e164a"
+        },
+        "power.rpt": {
+          "path": "hw/power/runs/power_q32e64_n12_1300mhz_20261205_primed/dp_top_q32e64__mxfp4_e2m1/power.rpt",
+          "sha256": "55945e850049017f030072633b39ab9c39f1c3143db0c4a3b5cd6329a1cf5d99"
+        }
+      },
+      "baseline_audit": {
+        "path": "hw/power/runs/power_v20_n12_nonzero_20261204_q32e64_window/dp_top_q32e64__mxfp4_e2m1/power_audit.json",
+        "sha256": "124b84cf58687281144b368a89f22c31ce9e921569dfee608c692e6c862c31b5"
+      },
+      "annotation_counts": {
+        "Nets": 45131,
+        "Ports": 713,
+        "Pins": 144331
+      },
+      "saif_window": {
+        "start_fs": "303845851",
+        "end_fs": "697691611",
+        "duration_fs": "393845760",
+        "half_period_fs": "384615"
+      }
+    }
+  ]
+}

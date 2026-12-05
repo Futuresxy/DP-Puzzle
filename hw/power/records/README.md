@@ -6,6 +6,10 @@
 
 当前 37 个功耗点的原始产物均已保留并复核。历史功耗只保留数值记录及索引。 [清理与保留明细](../../dc_syn/maintenance/current_14_artifacts_cleanup_20261204.json)
 
+## 2026-12-05 · 基础 dp_top 1.20 GHz 与 Q32E64 1.30 GHz
+
+在两份通过时序的高频网表上重测五个兼容精度点，使用与 1.00 GHz 基线逐字节相同的非零 C 负载。数据包括面积、动态与静态功耗、总功耗、pJ/MAC、TFLOPS/mm² 和 TFLOPS/W。 [高频功耗报告](dp_top_q32e64_n12_high_frequency_power_20261205.md) · [绘图 CSV](dp_top_q32e64_n12_high_frequency_power_20261205.csv) · [来源 JSON](dp_top_q32e64_n12_high_frequency_power_20261205.json)
+
 ## 2026-12-04 · 独立 Q32 · 1.00 GHz 非零 C 功耗
 
 MXFP8 E4M3 K=32 总功耗 **11.020973 mW**，动态 **10.995709 mW**，静态 **0.025267 mW**。工况与 13 种配比批次一致。 [功耗与面积](q32_n12_1000mhz_nonzero_c_20261204.md) · [CSV](q32_n12_1000mhz_nonzero_c_20261204.csv) · [JSON](q32_n12_1000mhz_nonzero_c_20261204.json) · [综合与网表](../../dc_syn/records/q32_n12_1000mhz_20261204.md)

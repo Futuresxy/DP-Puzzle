@@ -21,6 +21,10 @@ python3.11 figure/DP_area_power/plot_dp_dimk.py --efficiency-only
 python3.11 figure/DP_area_power/export_latest14.py
 ```
 
+## 基础 dp_top 1.20 GHz 与独立 Q32E64 1.30 GHz
+
+高频绘图表按每种兼容精度一行记录实测功耗、综合面积、峰值面效（TFLOPS/mm²）和能效（TFLOPS/W）。 [高频绘图 CSV](../../hw/power/records/dp_top_q32e64_n12_high_frequency_power_20261205.csv) · [实验报告](../../hw/power/records/dp_top_q32e64_n12_high_frequency_power_20261205.md)
+
 ## 历史对比图
 
 从仓库根目录运行，使用 Python 3、NumPy 和 Matplotlib。
