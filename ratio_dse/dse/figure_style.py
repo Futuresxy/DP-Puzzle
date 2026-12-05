@@ -1,5 +1,6 @@
 """Vector figure typography for the standalone 10-pt IEEEtran manuscript."""
 import os
+import shutil
 from pathlib import Path
 
 TEX_POINTS_PER_INCH = 72.27
@@ -8,17 +9,17 @@ TEXT_WIDTH = 516 / TEX_POINTS_PER_INCH
 
 
 def configure(cache: Path) -> None:
-    """Use IEEEtran's Times text family and default LaTeX math fonts."""
+    """Use IEEEtran's Times text family when LaTeX is installed, else fall back cleanly."""
     os.environ.setdefault("MPLCONFIGDIR", str(cache))
     import matplotlib
 
     matplotlib.use("Agg")
-    matplotlib.rcParams.update({
+    use_tex = shutil.which("latex") is not None
+    params = {
         "font.family": "serif",
-        "font.serif": ["Computer Modern Roman"],
+        "font.serif": ["Computer Modern Roman", "DejaVu Serif", "Times New Roman"],
         "font.size": 10,
-        "text.usetex": True,
-        "text.latex.preamble": r"\usepackage[T1]{fontenc}\renewcommand{\rmdefault}{ptm}",
+        "text.usetex": use_tex,
         "axes.titlesize": 10,
         "axes.titleweight": "normal",
         "axes.labelsize": 10,
@@ -28,4 +29,7 @@ def configure(cache: Path) -> None:
         "xtick.labelsize": 10,
         "ytick.labelsize": 10,
         "legend.fontsize": 10,
-    })
+    }
+    if use_tex:
+        params["text.latex.preamble"] = r"\usepackage[T1]{fontenc}\renewcommand{\rmdefault}{ptm}"
+    matplotlib.rcParams.update(params)

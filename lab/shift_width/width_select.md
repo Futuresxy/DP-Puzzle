@@ -1,8 +1,8 @@
 # Alignment Shifter Bitwidth Selection (`dp_top`: Stage-3 = 27 bit, Stage-6 = 36 bit)
 
-> 论文前置初稿（English + 中文双语版）。对应插图：`figures/s3_s6_width_sweep.pdf`（IEEEtran 10 pt 矢量 PDF，`496.8 × 169.9 pt`，已嵌入 Nimbus Roman / TeX 数学字体）与 `figures/s3_s6_width_sweep.png`。
+> 论文前置初稿（English + 中文双语版）。对应插图：`figures/out/s3_s6_width_sweep.pdf`（IEEEtran 10 pt 矢量 PDF，`496.8 × 169.9 pt`，已嵌入 Nimbus Roman / TeX 数学字体）与 `figures/out/s3_s6_width_sweep.png`。
 
-![Two-Stage Alignment Shifter Bitwidth Sweep](figures/s3_s6_width_sweep.png)
+![Two-Stage Alignment Shifter Bitwidth Sweep](figures/out/s3_s6_width_sweep.png)
 
 ---
 

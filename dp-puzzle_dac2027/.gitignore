@@ -8,3 +8,4 @@
 *.out
 *.synctex.gz
 /dp-puzzle.pdf
+/figures/out/

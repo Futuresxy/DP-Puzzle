@@ -8,9 +8,17 @@ import json
 import numpy as np
 
 from chip import positive_integer
-from deepseek_v41 import load_config, prefill_work
+from deepseek_v41 import load_config as load_deepseek_config, prefill_work as deepseek_prefill_work
+from generic_model import load_generic_config, prefill_work as generic_prefill_work
 
 PRECISIONS = ('BF16', 'FP8', 'FP4', 'FP32')
+
+
+def load_model(path):
+    raw = json.loads(path.read_text())
+    if raw.get('arch') == 'transformer':
+        return load_generic_config(path), generic_prefill_work
+    return load_deepseek_config(path), deepseek_prefill_work
 
 
 def migration_maps(path, selected):
@@ -88,7 +96,7 @@ def mapped(counts, mapping):
 
 def work_inputs(config, paths, methods):
     contexts = [positive_integer(n) for n in config['contexts']]
-    model = load_config(paths['model'])
+    model, prefill_fn = load_model(paths['model'])
     if not contexts or contexts != sorted(set(contexts)) or contexts[-1] > model.max_context:
         raise ValueError('Bin edges must increase strictly within the model context limit')
     groups, stages = migration_maps(paths['migrations'], config['scenarios'])
@@ -116,7 +124,7 @@ def work_inputs(config, paths, methods):
     if 'operator_ledger' in paths:
         batches = read_operator_ledger(paths['operator_ledger'], lengths)
     else:
-        batches = ((n, prefill_work(n, config=model)) for n in sorted(lengths))
+        batches = ((n, prefill_fn(n, config=model)) for n in sorted(lengths))
     layer_operators, operators, cases, assignments = [], [], [], set()
     for n, rows in batches:
         counts = Counter()

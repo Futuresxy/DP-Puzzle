@@ -8,6 +8,7 @@ import numpy as np
 MODES = ('BF16', 'MXFP8', 'MXFP4')
 K_FIELDS = ('h_native', 'q_native', 'e_native')
 POWER_FIELDS = ('bf16_total_mw', 'mxfp8_e4m3_total_mw', 'mxfp4_e2m1_total_mw')
+EFF_FIELDS = ('eff_bf16', 'eff_mxfp8', 'eff_mxfp4')
 
 
 def number(value):
@@ -19,6 +20,23 @@ def positive_integer(value):
     if n.denominator != 1 or n < 1:
         raise ValueError(f'Expected a positive integer, got {value!r}')
     return int(n)
+
+
+def resolve_dp_per_core(cfg):
+    """Resolve D (DP count per core) from either `dp_per_core` or structured `core` config."""
+    if 'core' in cfg:
+        core = cfg['core']
+        if 'dp_per_core' in core:
+            d = positive_integer(core['dp_per_core'])
+        else:
+            arrays = positive_integer(core['arrays_per_core'])
+            m = positive_integer(core['array_m'])
+            n = positive_integer(core['array_n'])
+            d = arrays * m * n
+        if 'dp_per_core' in cfg and positive_integer(cfg['dp_per_core']) != d:
+            raise ValueError('Conflicting top-level dp_per_core and core geometry')
+        return d
+    return positive_integer(cfg['dp_per_core'])
 
 
 def bin_edges(spec):
@@ -38,7 +56,11 @@ class Chip:
             raise ValueError('Hardware needs unique ratio labels and the configured baseline')
         self.base = self.ratios.index(cfg['baseline'])
         self.n0 = positive_integer(cfg['baseline_cores'])
-        self.d = positive_integer(cfg['dp_per_core'])
+        self.d = resolve_dp_per_core(cfg)
+        self.ext_types = [
+            row.get('ext_type') or ('baseline' if j == self.base else 'k_ext')
+            for j, row in enumerate(rows)
+        ]
         self.area = [number(r['area_um2']) for r in rows]
         self.on = [[number(r[f]) for f in POWER_FIELDS] for r in rows]
         self.idle = [number(r['idle_mw']) for r in rows]
@@ -49,7 +71,13 @@ class Chip:
             f, ii = number(row['frequency_hz']), positive_integer(row['ii_cycles'])
             if f <= 0:
                 raise ValueError('frequency_hz must be positive')
-            rates.append([float(2 * self.d * f * positive_integer(row[k]) / ii) for k in K_FIELDS])
+            effs = [float(number(row[ef])) if row.get(ef) else 1.0 for ef in EFF_FIELDS]
+            if any(not 0 < e <= 1 for e in effs):
+                raise ValueError(f'Efficiency must be in (0, 1] for {self.ratios[j]}')
+            rates.append([
+                float(2 * self.d * f * positive_integer(row[k]) / ii) * eff
+                for k, eff in zip(K_FIELDS, effs)
+            ])
         self.rate = np.array(rates)
         # In mW per DP position: multiply by D/1000 to recover the array budget in W.
         self.reference = self.n0 * max(self.on[self.base])

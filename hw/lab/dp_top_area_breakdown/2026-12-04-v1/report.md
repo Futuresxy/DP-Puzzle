@@ -1,6 +1,6 @@
 # `dp_top` 功能面积拆解 · N12 TT / 1.20 GHz · 2026-12-04
 
-面积来自通过全部时序、电气和 LVT 检查的 `dc_dp_top_12041740`，冻结 RTL 为 `DP_verilog_9b5d13ef410fddbf`，对应 T8H16Q32E64、四个基础组和八条 lane。Design Compiler X-2025.06，TSMC CLN12FFCLL BWP6T 120a、TT、0.7 V、85 °C，ICG 开启，L8、II=1。原综合标准单元面积为 **14,276.653140 µm²**，结果适用于综合后、CTS 与布线前。 [综合运行](../../../dc_syn/runs/dp_high_frequency/2026-12-05-v1/dc_dp_top_12041740/README.md) · [矢量面积图](../../../../figure/H16Q32E64_area/dp_top_1200mhz_area_breakdown.pdf)
+面积来自通过全部时序、电气和 LVT 检查的 `dc_dp_top_12041740`，冻结 RTL 为 `DP_verilog_9b5d13ef410fddbf`，对应 T8H16Q32E64、四个基础组和八条 lane。Design Compiler X-2025.06，TSMC CLN12FFCLL BWP6T 120a、TT、0.7 V、85 °C，ICG 开启，L8、II=1。原综合标准单元面积为 **14,276.653140 µm²**，结果适用于综合后、CTS 与布线前。 [综合运行](../../../dc_syn/runs/dp_high_frequency/2026-12-05-v1/dc_dp_top_12041740/README.md) · [矢量面积图](../../../../figure/H16Q32E64_area/out/dp_top_1200mhz_area_breakdown.pdf)
 
 ## 六类环图与寄存器归属
 

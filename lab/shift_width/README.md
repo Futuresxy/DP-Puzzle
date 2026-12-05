@@ -19,8 +19,9 @@ lab/shift_width/
 │   └── points/L27_G<G>/
 ├── figures/
 │   ├── plot_shift_width_sweep.py       论文双子图生成与表格导出脚本
-│   ├── s3_s6_width_sweep.png           300 DPI 双子图（评审/PPT 用）
-│   └── s3_s6_width_sweep.pdf           矢量 PDF 双子图（LaTeX 论文直接引用）
+│   └── out/
+│       ├── s3_s6_width_sweep.png       300 DPI 双子图（评审/PPT 用）
+│       └── s3_s6_width_sweep.pdf       矢量 PDF 双子图（LaTeX 论文直接引用）
 └── tables/
     ├── exp1_s3_summary.csv             实验 1 精简论文表
     └── exp2_s6_summary.csv             实验 2 精简论文表
@@ -86,6 +87,6 @@ lab/shift_width/
 
 ## 5. 双子图可视化
 
-![S3/S6 Shift Width Sweep vs NVIDIA B200](figures/s3_s6_width_sweep.png)
+![S3/S6 Shift Width Sweep vs NVIDIA B200](figures/out/s3_s6_width_sweep.png)
 
-> 论文 LaTeX 直接引用矢量图：`lab/shift_width/figures/s3_s6_width_sweep.pdf`，复现命令：`python3 lab/shift_width/figures/plot_shift_width_sweep.py`。
+> 论文 LaTeX 直接引用矢量图：`lab/shift_width/figures/out/s3_s6_width_sweep.pdf`，复现命令：`python3 lab/shift_width/figures/plot_shift_width_sweep.py`。

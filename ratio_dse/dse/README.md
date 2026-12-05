@@ -15,7 +15,7 @@ python3 run.py --config study.json --output results --no-plots
 python3 verify.py results
 ```
 
-`run.py` 一次生成固定预算的结果和面积、功耗扫描结果。终端先按 `All` 排名打印各配比的平均秒数和加速比。仅计算 CSV 时使用 NumPy，去掉 `--no-plots` 会在同一结果目录生成两张 PDF。已有数值结果也可用 `python3 plot.py results --output results-figures` 单独绘图。绘图需 Matplotlib 与带有 type1cm/type1ec 和 Times 字体包的 TeX Live。
+`run.py` 一次生成固定预算的结果和面积、功耗扫描结果。终端先按 `All` 排名打印各配比的平均秒数和加速比。仅计算 CSV 时使用 NumPy，去掉 `--no-plots` 会在结果目录的 `out/` 下生成两张 PDF。已有数值结果也可用 `python3 plot.py results` 重绘到 `results/out/`，或用 `--output` 指定位置。绘图需 Matplotlib 与带有 type1cm/type1ec 和 Times 字体包的 TeX Live。
 
 默认输入为九种 DP、五个迁移场景和 11 个上下文长度。固定点取面积占比 α=0.327、阵列功耗预算倍率 β=1，基线为 `1:2:4`。按以下方式查看结果，可将配比替换成任一 CSV 中的标识。
 
@@ -180,7 +180,7 @@ awk -F, 'NR==1 || $1=="1:4:8"' results-qdown/fixed_scores.csv
 | 模型算了什么、精度是否迁移成功 | `layer_operators.csv` 为各上下文上界的逐层逐算子原始明细，`operator_flops.csv` 为跨层汇总，`scenario_operators.csv` 对照 `native_precision,compute_precision`，`cases.csv` 汇总每个场景各长度的 H/Q/E FLOPs 和单列的 FP32 FLOPs。 |
 | 实际权重 | `context_weights.csv` 列出各长度档的请求数与权重，`weighted_work.csv` 列出各场景按请求加权的工作量。`manifest.json` 保存生效配置、归一化场景权重和文件校验值。 |
 | 预算变化时选哪个配比 | `reference_bands.csv` 为固定 α 下各 β 档的优势配比及收益，`budget_bands.csv` 为显示格和切片的各设计获胜份额，`budget_cells.csv` 为精确分片加速比，`domain_scores.csv` 为整个预算域内各设计的综合结果。`sweep_reference_scores.csv` 是采用扫描长度口径的固定点结果。 |
-| 两张实验图 | `five_scenarios_compare.pdf` 展示固定预算的核数和逐场景/整体加速比。`budget_sweep.pdf` 展示扫描优势区域和固定 α 切片。 |
+| 两张实验图 | `out/five_scenarios_compare.pdf` 展示固定预算的核数和逐场景/整体加速比。`out/budget_sweep.pdf` 展示扫描优势区域和固定 α 切片。 |
 
 ## 数据来源与论文复核
 
@@ -193,3 +193,5 @@ python3 run.py --config study.json --sweep-lengths observed --output results-pap
 python3 verify.py results-paper
 python3 compare_sweeps.py results-paper results --output results-comparison
 ```
+
+对照图位于 `results-comparison/out/sweep_comparison.pdf`。

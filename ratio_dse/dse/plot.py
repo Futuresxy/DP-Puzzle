@@ -139,7 +139,7 @@ def heatmap(rows, output_pdf, width):
 
 
 def render(data,alpha,out=None,width=COLUMN_WIDTH):
-    out = data if out is None else out
+    out = data/'out' if out is None else out
     out.mkdir(parents=True,exist_ok=True)
     configure(Path(tempfile.gettempdir())/'dp-puzzle-dac2027-mpl')
     budget(data,out,width,float(alpha))
@@ -149,7 +149,7 @@ def render(data,alpha,out=None,width=COLUMN_WIDTH):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('data',type=Path,help='Completed run directory')
-    parser.add_argument('--output',type=Path,required=True,help='Figure destination')
+    parser.add_argument('--output',type=Path,help='Figure destination (default: out/ in the run directory)')
     parser.add_argument('--width',choices=['column','text'],default='column')
     args=parser.parse_args()
     manifest=json.loads((args.data/'manifest.json').read_text())

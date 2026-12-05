@@ -2,7 +2,7 @@
 
 同一多精度 `dp_top` 使用 1、2、4、8、16 个基础组，BF16 原生 K 分别为 4、8、16、32、64。N12 TT、0.7 V、85 °C，统一目标 1.00 GHz，保留乘法器复用和 ICG。K=16 在通过点中面效最高。K=64 的映射面积可比较，setup 和 hold 均未通过。本扫描测量面积与时序。
 
-CSV 包含各档面积、setup/hold、验收状态和验证回执。`target_area_efficiency_tflops_per_mm2` 按目标频率换算，`passed_area_efficiency_tflops_per_mm2` 仅填入通过点，K=64 为空。 [绘图 CSV](data.csv) · [正式记录](report.md) · [来源 JSON](data.json) · [面效折线图](../../../../figure/DP_area_power/dp_top_dimk_area_efficiency_20261204.pdf)
+CSV 包含各档面积、setup/hold、验收状态和验证回执。`target_area_efficiency_tflops_per_mm2` 按目标频率换算，`passed_area_efficiency_tflops_per_mm2` 仅填入通过点，K=64 为空。 [绘图 CSV](data.csv) · [正式记录](report.md) · [来源 JSON](data.json) · [面效折线图](../../../../figure/dp_dimk_select/out/dp_top_dimk_area_efficiency_20261204.pdf)
 
 ## Design Compiler 原始产物
 

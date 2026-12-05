@@ -12,7 +12,7 @@ from plot_area import (
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parents[1] / 'hw/lab/dp_top_area_breakdown/2026-12-04-v1/data.csv'
-OUTPUT = HERE / 'dp_top_1200mhz_area_breakdown.pdf'
+OUTPUT = HERE / 'out/dp_top_1200mhz_area_breakdown.pdf'
 STYLE_KEYS = {
     'multiply': 'Mantissa & scale multiplication',
     'accumulate': 'SOP accumulation',
@@ -54,7 +54,7 @@ def draw(source, output):
              ha='center', fontsize=9)
     subject = figure_metadata(source, font)['Description']
     output.parent.mkdir(parents=True, exist_ok=True)
-    save_figure(fig, output, 600, {'Title': 'DP area by function', 'Subject': subject})
+    save_figure(fig, output, 600, {'Title': 'DP area by function', 'Subject': subject, 'CreationDate': None})
     print(f'{output} ({font})')
 
 

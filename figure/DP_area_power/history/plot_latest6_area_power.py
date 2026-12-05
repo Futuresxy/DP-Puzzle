@@ -15,7 +15,7 @@ from plot_area_power import (
 from matplotlib.patches import Rectangle
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[2]
 DC_SOURCE = ROOT / "hw/dc_syn/records/v19_six_dp_20261110.json"
 POWER_SOURCE = ROOT / "hw/power/records/v19_six_architectures_20261110.json"
 POWER_CSV = POWER_SOURCE.with_suffix(".csv")

@@ -88,6 +88,50 @@ def upper_edge_times(chip, hw, cases, bins, scores, cfg):
     return rows
 
 
+def write_summary(path, chip, hw, scores, cfg):
+    """Write a human-readable Markdown summary of absolute throughput and scenario speedups."""
+    by_ratio = {r: {} for r in chip.ratios}
+    for row in hw:
+        by_ratio[row['ratio']][row['mode']] = row
+    area_budget = hw[0]['area_budget_mm2']
+    power_budget = hw[0]['array_budget_w']
+    lines = [
+        '# DP-Puzzle DSE Summary Report',
+        '',
+        f"- **Baseline**: `{cfg['baseline']}` ({chip.n0} cores, {chip.d} DP/core)",
+        f"- **Fixed Budget**: `alpha={cfg['alpha']}` (area budget `{area_budget:.2f} mm²`), `beta={cfg['beta']}` (array power budget `{power_budget:.2f} W`)",
+        f"- **Scenarios**: {', '.join(cfg['scenarios'])} (length mode: `{cfg['fixed_lengths']}`)",
+        '',
+        '## 1. Effective Cores & Absolute Throughput (TFLOPS)',
+        '',
+        '| Ratio | Ext | Physical Cores | Active Cores (BF16/MXFP8/MXFP4) | BF16 (TFLOPS) | MXFP8 (TFLOPS) | MXFP4 (TFLOPS) |',
+        '|---|---|---:|---:|---:|---:|---:|',
+    ]
+    for j, ratio in enumerate(chip.ratios):
+        h, q, e = by_ratio[ratio]['BF16'], by_ratio[ratio]['MXFP8'], by_ratio[ratio]['MXFP4']
+        lines.append(
+            f"| `{ratio}` | {chip.ext_types[j]} | {h['physical']} | "
+            f"{h['active']} / {q['active']} / {e['active']} | "
+            f"{h['tflops']:.3f} | {q['tflops']:.3f} | {e['tflops']:.3f} |"
+        )
+    stages = [*cfg['scenarios'], 'All']
+    score_map = {(r['ratio'], r['scenario']): r for r in scores}
+    ordered = sorted((r for r in scores if r['scenario'] == 'All'), key=lambda r: r['rank'])
+    lines.extend([
+        '',
+        '## 2. Speedup vs Baseline (Ranked by `All`)',
+        '',
+        '| Rank | Ratio | Ext | ' + ' | '.join(stages) + ' | All Mean (s/req) |',
+        '|---:|---|---|' + '|'.join(['---:'] * len(stages)) + '|---:|',
+    ])
+    for r in ordered:
+        ratio = r['ratio']
+        ext = chip.ext_types[chip.ratios.index(ratio)]
+        vals = ' | '.join(f"{score_map[(ratio, s)]['speedup']:.2f}×" for s in stages)
+        lines.append(f"| {r['rank']} | `{ratio}` | {ext} | {vals} | {r['mean_seconds']:.4f} |")
+    path.write_text('\n'.join(lines) + '\n')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config',type=Path,default=HERE/'study.json')
@@ -130,14 +174,16 @@ def main():
         tmp = Path(temp)
         for name,rows in tables.items():
             save(tmp/(name+'.csv'),rows)
+        write_summary(tmp/'summary.md', chip, hw, scores, cfg)
         if not args.no_plots:
             from plot import render
-            render(tmp,number(cfg['alpha']))
+            render(tmp,number(cfg['alpha']),tmp/'out')
         manifest = dict(format='dp-puzzle-dse-v1',status='analytical_uncalibrated',config=cfg,
                         scenario_weights=dict(zip(cfg['scenarios'],weights)),
                         input_files={k:dict(name=p.name,sha256=digest(p)) for k,p in paths.items()},
                         code_sha256={p.name:digest(p) for p in sorted(HERE.glob('*.py'))},
-                        outputs={p.name:digest(p) for p in sorted(tmp.iterdir())})
+                        outputs={p.relative_to(tmp).as_posix():digest(p)
+                                 for p in sorted(tmp.rglob('*')) if p.is_file()})
         marker = tmp/'manifest.json'
         marker.write_text(json.dumps(manifest,indent=2)+'\n')
         out.mkdir(exist_ok=True)
@@ -154,14 +200,16 @@ def main():
                     raise ValueError(f'Unrecognized result manifest in {out}')
                 old_outputs = old['outputs']
             protected = {*paths.values(),args.config.resolve()}
-            if any((out/p.name).resolve() in protected for p in tmp.iterdir()):
+            if any((out/name).resolve() in protected for name in manifest['outputs']):
                 raise ValueError('An output file would overwrite an input')
-            for p in tmp.iterdir():
-                if p != marker:
-                    p.replace(out/p.name)
+            for name in manifest['outputs']:
+                destination = out/name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                (tmp/name).replace(destination)
             for name in ('five_scenarios_compare.pdf','budget_sweep.pdf'):
-                if name in old_outputs and name not in manifest['outputs']:
-                    (out/name).unlink(missing_ok=True)
+                for relative in (name, f'out/{name}'):
+                    if relative in old_outputs and relative not in manifest['outputs']:
+                        (out/relative).unlink(missing_ok=True)
             marker.replace(prior)
         finally:
             os.close(lock)

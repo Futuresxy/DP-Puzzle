@@ -63,6 +63,7 @@
     │   └── results/           本地完整结果、受控提交的精简摘要
     ├── dependencies/          外部依赖来源和固定版本约定
     ├── paper/                 LaTeX 正文、模板、图表、引用和投稿资料
+    ├── figure/                DP 实验绘图数据、脚本及各实验的 out/ 图像
     ├── scripts/               后续公共流程入口的职责说明
     ├── .skill/                所有项目专用 skill 的唯一位置
     ├── .codex/                保留已有开发配置

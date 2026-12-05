@@ -119,5 +119,7 @@ if __name__=='__main__':
     save(a.output/'grid_comparison.csv',cells)
     save(a.output/'slice_comparison.csv',bands)
     save(a.output/'slice_intervals.csv',fine)
-    draw(cells,bands,float(settings[0]['alpha']),a.output/'sweep_comparison.pdf')
+    figure_dir = a.output/'out'
+    figure_dir.mkdir(exist_ok=True)
+    draw(cells,bands,float(settings[0]['alpha']),figure_dir/'sweep_comparison.pdf')
     print(f"{sum(r['changed'] for r in cells)} / {len(cells)} budget cells changed winner")

@@ -8,14 +8,13 @@ import sys
 
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.with_name('H16Q32E64_area')))
 from plot_area import CATEGORY_STYLE, SERIF_FONTS, figure_metadata, font_manager, plt, save_figure
 
 
-SOURCE = ROOT / 'hw/lab/dp_top_dimk/2026-12-04-v1/data.csv'
-OUTPUT = HERE / 'dp_top_dimk_n12_1000mhz_20261204.pdf'
-EFFICIENCY_OUTPUT = HERE / 'dp_top_dimk_area_efficiency_20261204.pdf'
+SOURCE = HERE.parents[1] / 'hw/lab/dp_top_dimk/2026-12-04-v1/data.csv'
+OUTPUT = HERE / 'out/dp_top_dimk_n12_1000mhz_20261204.pdf'
+EFFICIENCY_OUTPUT = HERE / 'out/dp_top_dimk_area_efficiency_20261204.pdf'
 BASE_COLOR = CATEGORY_STYLE['Mantissa & scale multiplication'][1]
 TOP_COLOR = CATEGORY_STYLE['Alignment & shift delta'][1]
 
@@ -72,7 +71,8 @@ def draw(source, output):
         note = '* and open markers indicate a mapped point that missed a 1.00 GHz acceptance check.'
     fig.text(.5, .032, note, ha='center', fontsize=9)
     output.parent.mkdir(parents=True, exist_ok=True)
-    metadata = {'Title': 'DP area versus BF16 parallelism', 'Subject': figure_metadata(source, font)['Description']}
+    metadata = {'Title': 'DP area versus BF16 parallelism',
+                'Subject': figure_metadata(source, font)['Description'], 'CreationDate': None}
     save_figure(fig, output, 600, metadata)
 
 
@@ -116,7 +116,7 @@ def draw_efficiency(source, output):
     ax.grid(axis='y', color='#E6E6E6', linewidth=.8)
     fig.tight_layout(pad=.55)
     output.parent.mkdir(parents=True, exist_ok=True)
-    save_figure(fig, output, 600, {'Title': 'BF16 DIMK area efficiency',
+    save_figure(fig, output, 600, {'Title': 'BF16 DIMK area efficiency', 'CreationDate': None,
                                    'Subject': f'Peak TFLOPS per mapped mm² at the target clock, with 2 FLOPs per MAC. '
                                               f'Timing failures show target estimates. Data: {source.name}.'})
 

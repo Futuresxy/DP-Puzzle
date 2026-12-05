@@ -94,3 +94,7 @@ htmlcov/
 /ratio_dse/workloads/raw/
 
 /lab/shift_width/figures/.mplcache
+
+# Generated figure previews and historical replays
+/figure/**/out/*.png
+/figure/DP_area_power/history/out/

@@ -33,7 +33,7 @@ DC X-2025.06，TSMC CLN12FFCLL BWP6T 120a，TT、0.7 V、85 °C。目标周期 1
 - K=32 首轮最差 hold 为 −48.65 ps。先做独立 hold repair，再在六个残留 S1 端点各加三级缓冲并放大一个同功能逻辑门，修复后 hold 裕量为 +1.034 ps。setup、电气和 LVT 同时通过，面积比首轮增加 21.68 µm²。 [首轮运行](../../../dc_syn/runs/dp_top_dimk/2026-12-04-v1/dc_dp_top_12041904/README.md) · [修复结果](../../../dc_syn/runs/dp_top_dimk/2026-12-04-v1/dc_dp_top_12041927/README.md)
 - **K=64 的单位映射面积为 847.69 µm²/(MAC/cycle)**，比 K=16 低约 2.0%。全局对齐从 K=32 的 1,731.06 µm² 增至 4,048.04 µm²。setup 最差路径从 S5 的 C 格式寄存器到 S6 浮点元数据寄存器，hold 最差仍是 `in_a_datatype[0]` 到 S1 控制寄存器。该点缺少 1.00 GHz 的可用吞吐证据。
 
-K 是单笔请求的点积宽度。多个较小 DP 可以每拍产出多个彼此独立的 D；若用多个小 DP 并行处理同一条长点积，还要计算跨 DP 的结果规约。上表以单 DP 综合面积计量。 [矢量对比图](../../../../figure/DP_area_power/dp_top_dimk_n12_1000mhz_20261204.pdf)
+K 是单笔请求的点积宽度。多个较小 DP 可以每拍产出多个彼此独立的 D；若用多个小 DP 并行处理同一条长点积，还要计算跨 DP 的结果规约。上表以单 DP 综合面积计量。 [矢量对比图](../../../../figure/dp_dimk_select/out/dp_top_dimk_n12_1000mhz_20261204.pdf)
 
 ## 验证与复现
 

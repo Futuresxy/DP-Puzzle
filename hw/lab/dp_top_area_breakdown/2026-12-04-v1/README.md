@@ -2,7 +2,7 @@
 
 对 N12 TT 1.20 GHz 通过版 `dc_dp_top_12041740` 按叶单元功能统计。整单元口径将专用输出寄存器计入产生数据的功能，共享控制、转发寄存器和 ICG 归入 Others。纯组合口径使用同一网表的组合叶单元。六类包含解包、复用尾数乘法、移位对齐、累加缩放、FP32 输出和 Others。
 
-CSV 每个功能一行。`total_um2` 与 `total_percent` 绘制整单元面积，`logic_um2` 与 `logic_percent` 绘制纯组合面积。两种分母分别为约 14,276.65 与 10,925.24 µm²。 [绘图 CSV](data.csv) · [正式记录](report.md) · [来源 JSON](breakdown.json) · [细分类 CSV](breakdown_detail.csv) · [寄存器归属 JSON](data.json) · [六类环图](../../../../figure/H16Q32E64_area/dp_top_1200mhz_area_breakdown.pdf)
+CSV 每个功能一行。`total_um2` 与 `total_percent` 绘制整单元面积，`logic_um2` 与 `logic_percent` 绘制纯组合面积。两种分母分别为约 14,276.65 与 10,925.24 µm²。 [绘图 CSV](data.csv) · [正式记录](report.md) · [来源 JSON](breakdown.json) · [细分类 CSV](breakdown_detail.csv) · [寄存器归属 JSON](data.json) · [六类环图](../../../../figure/H16Q32E64_area/out/dp_top_1200mhz_area_breakdown.pdf)
 
 ## Design Compiler 与功能分析原始产物
 

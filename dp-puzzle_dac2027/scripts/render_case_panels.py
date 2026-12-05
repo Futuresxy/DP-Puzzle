@@ -26,7 +26,7 @@ def read_verified(paper, name, manifest):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--paper", type=Path, default=ROOT.parent / "paper")
-    parser.add_argument("--output", type=Path, default=ROOT / "figures/v41_case_panels_overlay.pdf")
+    parser.add_argument("--output", type=Path, default=ROOT / "figures/out/v41_case_panels_overlay.pdf")
     args = parser.parse_args()
     paper, output = args.paper.resolve(), args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)

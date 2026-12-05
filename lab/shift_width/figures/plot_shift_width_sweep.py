@@ -8,13 +8,13 @@ ROOT = Path(__file__).resolve().parents[3]
 LAB_DIR = Path(__file__).resolve().parents[1]
 EXP1_DIR = LAB_DIR / "exp1_s3_non_fp4"
 EXP2_DIR = LAB_DIR / "exp2_s6_fp4"
-FIG_DIR = LAB_DIR / "figures"
+FIG_DIR = LAB_DIR / "figures" / "out"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(ROOT / "dp-puzzle_dac2027/scripts"))
 import figure_style  # noqa: E402
 
-figure_style.configure(FIG_DIR / ".mplcache")
+figure_style.configure(FIG_DIR.parent / ".mplcache")
 import matplotlib.pyplot as plt  # noqa: E402
 
 
