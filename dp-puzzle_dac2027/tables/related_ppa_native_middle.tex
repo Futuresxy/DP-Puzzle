@@ -1,0 +1,48 @@
+% Ten-Four arXiv v3 Table II (full-format Q16) and Sec. IV-C (Tensor Core energy efficiency).
+% TransDot (arXiv:2605.07245v1) Fig. 7(a) and Table II; MiniFloats Table 4 and Sec. 5.2.1.
+% MiniFloats FP16 energy efficiency: MPICC comparison (DOI 10.1145/3658617.3697641).
+% The comparison excerpt is archived in 7ab9c4b:paper/data/evidence/related_native_20261116/.
+% DP-Puzzle 1.20 GHz results: hw/lab/dp_high_frequency/2026-12-05-v1/{dc_runs,data}.csv.
+\begin{table*}[!b]
+\centering
+\caption{Implementation conditions and efficiency at the reported process nodes}
+\label{tab:related_dp_high_frequency}
+\begingroup\footnotesize\setlength{\tabcolsep}{1.5pt}
+\def\Eff#1{\begin{tabular}{@{}lr@{}}#1\end{tabular}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l*{5}{c}@{}}\toprule
+Metric & Ten-Four v3~\cite{rout2026tenfourv3} & TransDot~\cite{transdot2026}
+ & MiniFloats~\cite{bertaccini2024minifloats} & \multicolumn{2}{c}{DP-Puzzle} \\
+\cmidrule(lr){5-6}
+ & & & & All formats & Low precision \\
+\midrule
+Structure & Fused DP & DP & wDotp & MX DP & MX DP \\
+Technology (nm) & 7 & 12 & 12 & 12 & 12 \\
+Voltage (V) & 0.70 & 0.80 & 0.80 & 0.70 & 0.70 \\
+Frequency (GHz) & 1.58 & 1.00 & 1.26 & 1.20 & 1.20 \\
+Area ($\mu$m$^2$) & 4650 & $\approx 6000$ & 19\,000 & 14\,277 & 9302 \\
+Accumulation & FP32/INT32 & FP32 & FP16/FP32 & FP32/INT32 & FP32 \\
+\midrule
+\shortstack[l]{Energy efficiency\\(TFLOP/s/W)}
+ &FP8 2.77$^*$ & \Eff{FP16 & 0.56\\FP8 & 1.19\\FP4 & 2.44} & \Eff{FP8 & 1.63\\FP16 & 0.82$^\dagger$}
+ & \Eff{BF16 & 2.45\\MXFP8 & 4.49\\MXFP4 & 11.99} & \Eff{MXFP8 & 5.30\\MXFP4 & 14.29} \\
+\midrule
+\shortstack[l]{Area efficiency\\(TFLOP/s/mm$^2$)}
+ & \Eff{BF16/FP16 & 5.42\\FP8/BF8 & 10.84}
+ & \Eff{FP16 & $\approx 0.67$\\FP8 & $\approx 1.33$\\FP4 & $\approx 2.67$} & \Eff{FP16 & 0.53\\FP8 & 1.06}
+ & \Eff{BF16 & 2.69\\MXFP8 & 5.38\\MXFP4 & 10.76} & \Eff{MXFP8 & 8.26\\MXFP4 & 16.51} \\
+\bottomrule\end{tabular*}
+\par\smallskip
+\parbox{\textwidth}{\scriptsize\raggedright
+Values use the reported process nodes and operating points.
+$^*$Ten-Four reports a Tensor Core peak of 2.77\,TFLOP/s/W (NT=32). Pairing its quoted FP8/BF8 throughput (1.617\,TFLOP/s) with 291.92\,mW would yield 5.54\,TFLOP/s/W, so the precision associated with the reported peak is unclear.
+Ten-Four's area and area efficiency use the full-format Q16 datapath row (NT=16/32) in Table~II.\par
+TransDot's cell area is estimated from Fig.~7(a) at 1\,ns.
+Area efficiency divides the FP16/FP8/FP4 dot-product throughputs (4/8/16\,GFLOP/s from Table~II) by this estimated area.
+Table~II reports 1.80/0.84/0.41\,pJ/FLOP for the same modes after routing at TT.
+These imply approximately 7.20/6.72/6.56\,mW, respectively.\par
+MiniFloats reports the wDotp-enhanced FPU in Table~4, counting one wDotp as four FLOPs. The FP8 mode widens to FP16 and the FP16 mode widens to FP32.
+$^\dagger$MiniFloats FP16 energy efficiency is reported in the MPICC comparison table~\cite{huangMPICCMultiplePrecisionInterCombined2025}. MiniFloats Table~4 gives FPU energy efficiency for FP8 inputs.
+The SIMD wDotp slice occupies 27\% of the FPU area (about 5130\,\(\mu\mathrm{m}^2\)).\par
+DP-Puzzle ratios are BF16:MXFP8:MXFP4. Its results use synthesized N12 cell area and workload-based power estimates from gate-level activity before CTS and routing at TT and 85\,$^\circ$C.}
+\endgroup
+\end{table*}

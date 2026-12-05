@@ -4,8 +4,8 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-# Reuse the area plot's palette, font and ring style without duplicating them.
-sys.path.insert(0, str(HERE.with_name('H16Q32E64_area')))
+# Reuse the category definitions for the same historical six-DP batch.
+sys.path.insert(0, str(HERE.with_name('H16Q32E64_area') / 'history'))
 from plot_area import (
     ARCHITECTURES, KEY_FIELDS, LABELS, MODES, POWER_COLUMNS,
     SERIF_FONTS, donut, figure_metadata, font_manager, plt, read_index,

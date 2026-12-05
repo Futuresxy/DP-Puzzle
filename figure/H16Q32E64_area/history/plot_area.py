@@ -1,19 +1,19 @@
-"""Plot six DP area distributions; shared style helpers for power plots."""
+"""Plot the six historical DP area distributions."""
 import argparse
 import csv
-import hashlib
-import math
-import os
 from pathlib import Path
-
-os.environ.setdefault('MPLCONFIGDIR', '/tmp/dp-share-matplotlib')
-import matplotlib
-matplotlib.use('Agg')
-from matplotlib import font_manager
-import matplotlib.pyplot as plt
+import sys
 
 
 HERE = Path(__file__).resolve().parent
+FIGURE_DIR = HERE.parents[1]
+sys.path.insert(0, str(FIGURE_DIR))
+from dp_area_style import (
+    CATEGORY_STYLE, COLORS, LABELS, SERIF_FONTS, donut, figure_metadata,
+    font_manager, plt, save_figure, values_for,
+)
+
+
 ARCHITECTURES = {
     'dp_top': 'T8H16Q32E64',
     'dp_top_t8h16q32e96': 'T8H16Q32E96',
@@ -23,21 +23,10 @@ ARCHITECTURES = {
     'dp_top_q32e64': 'Q32E64',
 }
 MODES = {'bf16': 'BF16', 'mxfp8_e4m3': 'MXFP8 E4M3', 'mxfp4_e2m1': 'MXFP4 E2M1'}
-CATEGORY_STYLE = {
-    'Mantissa & scale multiplication': ('Multiplication', '#1F77B4'),
-    'SOP accumulation': ('Addition & accumulation', '#AEC7E8'),
-    'Alignment & shift delta': ('Alignment & shifting', '#FF7F0E'),
-    'Exponent processing': ('Exponent processing', '#2CA02C'),
-    'Data unpacking': ('Data unpacking', '#98DF8A'),
-    'LZD, normalization & rounding': ('Norm & round', '#FFBB78'),
-    'Others': ('Others', '#AAAAAA'),
-}
-LABELS, COLORS = zip(*CATEGORY_STYLE.values())
 POWER_COLUMNS = {mode: f'{mode}_total_mw' for mode in MODES}
 KEY_FIELDS = ('top', 'category')
 AREA_FIELDS = (*KEY_FIELDS, 'area_um2')
 POWER_FIELDS = (*KEY_FIELDS, *POWER_COLUMNS.values())
-SERIF_FONTS = ['Times New Roman', 'Liberation Serif', 'Nimbus Roman', 'DejaVu Serif']
 
 
 def supports(top, mode):
@@ -86,13 +75,6 @@ def refresh_tables(source_dir, area_output, power_output):
     write_table(power_output, POWER_FIELDS, power_rows.values())
 
 
-def values_for(rows, column):
-    values = [float(row[column]) for row in rows]
-    if not all(math.isfinite(value) and value >= 0 for value in values) or sum(values) <= 0:
-        raise ValueError(f'{column} requires finite nonnegative values with a positive sum')
-    return values
-
-
 def load_data(area_table, power_table):
     keys = {(top, label) for top in ARCHITECTURES for label in LABELS}
     if set(area_table) != keys or set(power_table) != keys:
@@ -111,23 +93,6 @@ def load_data(area_table, power_table):
     return result
 
 
-def donut(ax, values, label, unit, label_size=14, *, colors=COLORS):
-    wedges, _, _ = ax.pie(
-        values, colors=colors, startangle=90, counterclock=False,
-        autopct=lambda percentage: f'{percentage:.1f}%' if percentage else '',
-        pctdistance=.79, wedgeprops={'width': .43, 'edgecolor': 'white', 'linewidth': .8},
-        textprops={'fontsize': 11, 'color': 'black'},
-    )
-    ax.text(0, .10, label, ha='center', va='center', fontsize=label_size, fontweight='bold')
-    ax.text(0, -.10, f'{sum(values):,.3f} {unit}', ha='center', va='center', fontsize=12)
-    return wedges
-
-
-def save_figure(fig, path, dpi, metadata):
-    fig.savefig(path, dpi=dpi, bbox_inches='tight', facecolor='white', metadata=metadata)
-    plt.close(fig)
-
-
 def plot_area(top, area, path, dpi, metadata):
     fig, ax = plt.subplots(figsize=(7.6, 4.5))
     wedges = donut(ax, area, ARCHITECTURES[top], 'µm²')
@@ -137,16 +102,10 @@ def plot_area(top, area, path, dpi, metadata):
     save_figure(fig, path, dpi, metadata)
 
 
-def figure_metadata(data_path, font):
-    input_hash = hashlib.sha256(data_path.read_bytes()).hexdigest()
-    return {'Description': f'{data_path.name} SHA-256 {input_hash}. Font: {font}. '
-                           'Values are unadjusted exclusive cell sums.'}
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--area-data', type=Path, default=HERE / 'area.csv')
-    parser.add_argument('--power-data', type=Path, default=HERE.with_name('H16Q32E64_power') / 'power.csv')
+    parser.add_argument('--power-data', type=Path, default=FIGURE_DIR / 'H16Q32E64_power/power.csv')
     parser.add_argument('--figure-dir', type=Path, default=HERE / 'out')
     parser.add_argument('--refresh-from', type=Path, help='Refresh both tables from an audited functional report directory')
     parser.add_argument('--dpi', type=int, default=600)

@@ -8,8 +8,8 @@ import sys
 
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.with_name('H16Q32E64_area')))
-from plot_area import CATEGORY_STYLE, SERIF_FONTS, figure_metadata, font_manager, plt, save_figure
+sys.path.insert(0, str(HERE.parent))
+from dp_area_style import CATEGORY_STYLE, SERIF_FONTS, figure_metadata, font_manager, plt, save_figure
 
 
 SOURCE = HERE.parents[1] / 'hw/lab/dp_top_dimk/2026-12-04-v1/data.csv'
