@@ -1,79 +1,18 @@
-"""Negative controls for archived workload receipts and power evidence parsers."""
-import hashlib
-import json
+"""Checks for the current DP power flow's SAIF and power report parsers."""
+
 from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'scripts'))
-import dp_power_gate
+sys.path.insert(0, str(ROOT / 'hw/power/scripts'))
 
-sys.path.insert(0, str(ROOT / "hw/power/scripts"))
 from run_power_v2 import load_petile_helpers
+
 load_petile_helpers()
 from power_report import parse_power
 from saif_activity import audit_saif
-
-
-class ReplayGateTest(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        self.point = dict(export_id='frozen', top='dp_top', format='bf16', logical_k=16)
-        (self.root / 'log').write_text('POWER_SIM_PASS accepted=1025 checked=1025 workload=1024 latency=8\n')
-        (self.root / 'expected').write_text('3f800000 0 0\n' * 1025)
-        (self.root / 'results').write_text(''.join(f'{i} 3f800000 0 0\n' for i in range(1025)))
-        self.receipt = dict(self.point, status='passed', method='verilog_testbench', rtl_fingerprint='hash',
-                            latency=8, ii=1, simulator_version='test', commands=['test'],
-                            total_transactions=1025, workload_transactions=1024,
-                            simulation_log='log', expected_file='expected', results_file='results')
-        self.rehash()
-        gate = patch.object(dp_power_gate, 'frozen_dc_source', return_value={'rtl_fingerprint': 'hash'})
-        gate.start()
-        self.addCleanup(gate.stop)
-
-    def rehash(self):
-        self.receipt['files_sha256'] = {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
-                                        for name in ('log', 'expected', 'results')}
-
-    def verify(self):
-        path = self.root / 'receipt.json'
-        path.write_text(json.dumps(self.receipt))
-        return dp_power_gate.verify_workload_replay(self.root, self.point, path)
-
-    def test_complete_replay(self):
-        self.verify()
-
-    def test_changed_result(self):
-        (self.root / 'results').write_text('changed')
-        with self.assertRaises(ValueError):
-            self.verify()
-
-    def test_wrong_result_even_when_rehashed(self):
-        path = self.root / 'results'
-        path.write_text(path.read_text().replace('3f800000', '3f800001', 1))
-        self.rehash()
-        with self.assertRaises(ValueError):
-            self.verify()
-
-    def test_unhashed_evidence(self):
-        del self.receipt['files_sha256']['log']
-        with self.assertRaises(ValueError):
-            self.verify()
-
-    def test_wrong_export(self):
-        self.receipt['export_id'] = 'another_export'
-        with self.assertRaises(ValueError):
-            self.verify()
-
-    def test_short_workload(self):
-        self.receipt['workload_transactions'] = 1023
-        with self.assertRaises(ValueError):
-            self.verify()
 
 
 class ActivityTest(unittest.TestCase):

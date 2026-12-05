@@ -4,11 +4,11 @@
 
 已实现 Q4 lane、Q8 group 和四组 Q 扩展的 T8H16Q64E64，以及四个基础组加 8/12 个 E16 组的 T8H16Q32E192/E256。Q 专用前端保持 S4 lane 出口、S5 group token 及顶层 L8/II=1，只支持四种 MXFP8/6；T/H/E/INT8 请求不启用新增 Q 组。
 
-Q 专用扩展的 CModel、冻结 RTL 及三个既有混合顶层兼容回归均已通过，见[本轮回执](../test/results/q-only-v1.10-20261112.md)；Q64E64 已通过 1 GHz DC 和三点真实负载功耗，见[功耗入口](../hw/power/records/README.md)。
+Q 专用扩展的 CModel、冻结 RTL 及三个既有混合顶层兼容回归均已通过，见[本轮回执](../test/results/q-only-v1.10-20261112.md)；Q64E64 已通过 1 GHz DC 和三点真实负载功耗。现用功耗见 [论文实验索引](../hw/lab/README.md)。
 
 用户已确认 E192/E256 的 13/17 路同周期全局对齐：统一 Emax、各源一次 RTZ，S7 扩展支路用 3/5 个 CSA4:2 压至两行，再与基础两行合并、片选后进入唯一 CPA；完整增长位为 S44/S45，保持 L8/II=1。两种冻结 RTL 的完整回归已通过，DC 与真实负载功耗按独立快照执行。E192/E256 的 1 GHz DC 已通过；E256 展开组合 MAX/移位等边界后保持 L8，无需加拍。若后续更大配比无法通过后端优化收敛，用户已授权优先保证时序并增加一级流水，需同步模型/接口/验证并保持 II=1。旧六架构 PPA 不作新设计验收；阵列与跨请求累加驻留不在本轮实现范围。
 
-新增 8/12 个 QE group 的 T8H16Q96E192、T8H16Q128E256 已实现并通过冻结 RTL 完整验证，连同本轮三种形成五种新增配比；QE 的独立 DC 正在执行。Q96/Q128 与 E192/E256 的功能及真实功耗输入已复制到项目内，见[数据入口](../hw/power/workloads/petile_extended/README.md)。
+新增 8/12 个 QE group 的 T8H16Q96E192、T8H16Q128E256 已实现并通过冻结 RTL 完整验证，连同本轮三种形成五种新增配比；QE 的独立 DC 正在执行。现用功耗测量使用按原生 K 分组的 [Qwen3-8B 负载](../test/testdata_arch/data/dataset_power_multik_v1/manifest.json)。
 
 ## 当前论文研究路线（2026-11-10）
 

@@ -5,17 +5,13 @@ import argparse
 from collections import defaultdict
 import csv
 from decimal import Decimal
+import hashlib
 import json
 from pathlib import Path
 import re
-import sys
-from run_dc import run_path
 
-
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / 'hw/power/scripts'))
-from functional_cones import Graph, load_library
-from summarize_functional_power import digest, write_csv
+from mapped_area_cones import Graph, load_library
+from run_dc import ROOT, run_path
 
 
 RUN_ID = 'dc_dp_top_12041740'
@@ -49,6 +45,17 @@ MODULE_RULES = {
 }
 SHARED = ('shared', 'Control, routing and unresolved combinations')
 STAGE = re.compile(r'ff_s[0-7]_s([1-8])_')
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_csv(path, rows):
+    with path.open('w', newline='', encoding='utf-8') as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def register_data(graph, pattern, min_index=0):

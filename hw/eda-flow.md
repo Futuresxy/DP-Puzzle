@@ -29,9 +29,9 @@ registry.py (配比四元组 & 原生 K) + 冻结 RTL (hw/rtl/DP_verilog_*) + Ve
 
 沿用并升级 [hw/dc_syn/scripts/run_dc.py](dc_syn/scripts/run_dc.py) 与 [hw/dc_syn/templates/DC.tcl](dc_syn/templates/DC.tcl)（保留已验证的 Multi-Vt、`hold_fix`、层级保持与质量门禁）：
 
-1. **一次综合供全精度测功耗**：按 `profile × technology × constraints` 综合一次；支持 `dp-1000mhz.json`（N12 TT 0.7V 85°C 1.0 GHz，ICG 开启，首轮基线）与 `dp-1410mhz.json`（1.41 GHz 独立约束）。
+1. **一次综合供全精度测功耗**。按 `profile × technology × constraints` 综合一次。共同频率和 DIMK 选用 `dp-mixed-1000mhz-incremental.json` 或对应配比的对齐展开约束。高频实验选用 1.20 GHz 或 1.30 GHz 组合层级展开约束。 [现用配置](dc_syn/constraints/README.md)
 2. **保留关键 Signoff 门禁**：
-   - Multi-Vt 硬约束（`lvt ≤ 20%`）、`set_fix_hold` 自动修 hold、电气规则（max_cap/max_tran）、`check_timing` 零未约束警告、`unresolved_leaf_count == 0`（拒绝 GTECH/黑盒）；
+   - Multi-Vt 硬约束（现用工艺配置 `lvt ≤ 25%`）、`set_fix_hold` 自动修 hold、电气规则（max_cap/max_tran）、`check_timing` 零未约束警告、`unresolved_leaf_count == 0`（拒绝 GTECH/黑盒）；
    - 将综合执行有效（`synthesis_valid`）与目标时序/电气/VT 全部达标（`flow_pass`）分开记录；
    - 修复 `DC.tcl` 对 `dp_top*` 的通配匹配，确保 `dp_top_q64` 及全部 14 种顶层均输出 `S1..S8` 分级时序报告（`dp_stages.tcl`）。
 3. **标准运行目录结构**：

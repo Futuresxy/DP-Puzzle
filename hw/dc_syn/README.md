@@ -2,15 +2,15 @@
 
 当前单 DP 流程由 Verilator 原生 K 回归提供验收，DC 对同一冻结快照做映射和质量检查。执行边界与功耗衔接见 [EDA 流程](../eda-flow.md)。论文测量及原始产物见 [实验索引](../lab/README.md)。
 
-## dp_top 在 N12 TT 运行 1.41 GHz
+## dp_top 在 N12 TT 运行 1.20 GHz
 
 本机工具、setup 脚本和 `.db` 绑定保存在忽略的 `configs/machines/machine.local.json`。Verilator 评测使用 Python 3.11 和支持 C++20 的编译环境。
 
 ```bash
-receipt=test/runs/dp_top_eval/n12_base_1410
+receipt=test/runs/dp_top_eval/n12_base_1200
 lab=dp_high_frequency/2026-12-05-v2
-technology=hw/dc_syn/configs/technologies/n12-base-lvt-tt-0p7v-85c.json
-constraints=hw/dc_syn/constraints/dp-1410mhz.json
+technology=hw/dc_syn/configs/technologies/n12-base-lvt25-tt-0p7v-85c.json
+constraints=hw/dc_syn/constraints/dp-1200mhz-combinational-expand.json
 machine=hw/dc_syn/configs/machines/machine.local.json
 
 python3.11 test/run_dp_top_eval.py run --profile t8h16q32e64 --power-multik \
@@ -25,7 +25,7 @@ bash scripts/dc_syn.sh run --run-id "$run_id"
 bash scripts/dc_syn.sh report --run-id "$run_id"
 ```
 
-`check` 使用和 `prepare` 相同的参数，执行只读输入预检。标准配比按注册表选择顶层，基线展开 `dp_top`，其余配比默认展开各自的薄壳。自定义比例使用评测的 `--profile custom` 和四组参数。1 GHz 对比换用 `dp-1000mhz.json` 并建立新 run。
+`check` 使用和 `prepare` 相同的输入参数，执行只读预检。标准配比按注册表选择顶层，基线展开 `dp_top`，其余配比默认展开各自薄壳。自定义比例使用评测的 `--profile custom` 和四组参数。1 GHz 对比换用 `dp-mixed-1000mhz-incremental.json` 并建立新 run。
 
 ## 运行结果与功耗交接
 
@@ -36,3 +36,12 @@ bash scripts/dc_syn.sh report --run-id "$run_id"
 - [目录约定](paths.md) · [DC 输入契约](input-contract.md) · [统一运行保留](../../scripts/README.md#运行产物保留)
 
 `--lab <实验名>/YYYY-MM-DD-vN` 选择 `hw/dc_syn/runs/<实验名>/<版本>/` 下的输出。`report --record <文件名>.json` 可将精简证据写入对应的 [实验版本](../lab/README.md)。常用对比表和图表数据在同一版本目录生成。
+
+## 现用分析脚本
+
+| 脚本 | 用途 |
+| --- | --- |
+| `run_dc.py`、`report_dc.py`、`check_environment.py` | 综合入口、质量检查与 EDA 环境预检 |
+| `inspect_dc.py` | 从已保存的 DDC 补查分级时序 |
+| `report_dp_dimk.py` | 汇总五档原生 K 的面积、时序和面效 |
+| `export_functional_area.py`、`summarize_dp_top_area.py`、`summarize_dp_top_area_views.py` | 从 1.20 GHz dp_top 的映射结果提取并归属叶单元面积，导出整单元和纯组合两种口径 |
