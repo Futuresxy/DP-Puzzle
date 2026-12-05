@@ -9,13 +9,13 @@ from pathlib import Path
 import re
 
 from report_dc import analyze
+from run_dc import run_path
 
 
 ROOT = Path(__file__).resolve().parents[3]
-DC = ROOT / 'hw/dc_syn'
 CASES = (4, 8, 16, 32, 64)
 WORK = ROOT / 'test/runs/dp_top_eval/dimk_20261204'
-OUTPUT = DC / 'records/dp_top_dimk_n12_1000mhz_20261204'
+OUTPUT = ROOT / 'hw/lab/dp_top_dimk/2026-12-04-v1/data'
 BASELINE = 'dc_dp_top_12041319'
 
 
@@ -72,7 +72,7 @@ def hierarchical_area(path, groups, total):
 def measure(k, run_id, reference, verification):
     if not re.fullmatch(r'dc_dp_top_\d{8}', run_id):
         raise ValueError(f'Unexpected DIMK run ID: {run_id}')
-    run = DC / 'runs' / run_id
+    run = run_path(run_id)
     data = read(run / 'summary.json')
     inputs = read(run / 'inputs/resolved.json')
     groups = k // 4
@@ -148,12 +148,15 @@ def main():
         run_ids[int(k)] = run
     if set(run_ids) != set(CASES):
         raise ValueError('Expected the five BF16 K points')
-    baseline = read(DC / 'runs' / run_ids[16] / 'inputs/resolved.json')
+    baseline = read(run_path(run_ids[16]) / 'inputs/resolved.json')
     rows = [measure(k, run_ids[k], baseline, args.verification.resolve()) for k in CASES]
     for index, row in enumerate(rows):
         parent = rows[index - 1] if index else None
         row['marginal_area_per_added_mac_per_cycle_um2'] = (
             (row['area_um2'] - parent['area_um2']) / (row['bf16_k'] - parent['bf16_k']) if parent else None)
+        efficiency = 2 * row['bf16_k'] * row['frequency_mhz'] / row['area_um2']
+        row['target_area_efficiency_tflops_per_mm2'] = efficiency
+        row['passed_area_efficiency_tflops_per_mm2'] = efficiency if row['flow_pass'] else None
     verification = args.verification.resolve() / 'dataset_power_multik_v1/manifest.json'
     report = dict(schema_version=1, status='measured_with_timing_qualification',
                   scope='Full-mode homogeneous dp_top scaling',
@@ -161,6 +164,7 @@ def main():
                   core_export_id=baseline['gate']['core_export_id'],
                   dataset_manifest=str(verification.relative_to(ROOT)), dataset_manifest_sha256=digest(verification),
                   latency_cycles=8, initiation_interval_cycles=1, measurements=rows)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.with_suffix('.json').write_text(json.dumps(report, indent=2) + '\n')
     with args.output.with_suffix('.csv').open('w', newline='', encoding='utf-8') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n')

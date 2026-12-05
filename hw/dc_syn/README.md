@@ -1,6 +1,6 @@
 # Design Compiler 面积与时序
 
-当前单 DP 流程由新版 Verilator 原生 K 回归提供验收，DC 对同一冻结快照做映射和质量检查。执行边界与功耗衔接见 [EDA 流程](../eda-flow.md)。历史测量、比较与可用原始产物见 [实验记录](records/README.md)。
+当前单 DP 流程由 Verilator 原生 K 回归提供验收，DC 对同一冻结快照做映射和质量检查。执行边界与功耗衔接见 [EDA 流程](../eda-flow.md)。论文测量及原始产物见 [实验索引](../lab/README.md)。
 
 ## dp_top 在 N12 TT 运行 1.41 GHz
 
@@ -8,6 +8,7 @@
 
 ```bash
 receipt=test/runs/dp_top_eval/n12_base_1410
+lab=dp_high_frequency/2026-12-05-v2
 technology=hw/dc_syn/configs/technologies/n12-base-lvt-tt-0p7v-85c.json
 constraints=hw/dc_syn/constraints/dp-1410mhz.json
 machine=hw/dc_syn/configs/machines/machine.local.json
@@ -17,7 +18,7 @@ python3.11 test/run_dp_top_eval.py run --profile t8h16q32e64 --power-multik \
 python3.11 hw/dc_syn/scripts/check_environment.py --technology "$technology" --machine "$machine"
 export PYTHON=python3.11
 bash scripts/dc_syn.sh prepare --verify-run "$receipt" --top-mode dp_top \
-  --technology "$technology" --constraints "$constraints" --machine "$machine"
+  --technology "$technology" --constraints "$constraints" --machine "$machine" --lab "$lab"
 
 # 将 run_id 赋值为 prepare 打印的实际 run ID
 bash scripts/dc_syn.sh run --run-id "$run_id"
@@ -34,4 +35,4 @@ bash scripts/dc_syn.sh report --run-id "$run_id"
 - `netlist/` 中的 mapped Verilog、DDC、SDC 与解析配置由摘要绑定。正式功耗点要求全门禁通过。
 - [目录约定](paths.md) · [DC 输入契约](input-contract.md) · [统一运行保留](../../scripts/README.md#运行产物保留)
 
-新实验将精简结果写入 [records](records/README.md)。历史 v1.x DP 回执继续用于既有记录的复核。原工具流程可在对应实验的 Git 版本查看。
+`--lab <实验名>/YYYY-MM-DD-vN` 选择 `hw/dc_syn/runs/<实验名>/<版本>/` 下的输出。`report --record <文件名>.json` 可将精简证据写入对应的 [实验版本](../lab/README.md)。常用对比表和图表数据在同一版本目录生成。

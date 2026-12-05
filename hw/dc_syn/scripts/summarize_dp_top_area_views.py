@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build complete-area and combinational-only views of the accepted dp_top."""
 
+import argparse
 from collections import Counter, defaultdict
 import csv
 from decimal import Decimal
@@ -11,7 +12,7 @@ import re
 from summarize_dp_top_area import OUTPUT, ROOT, digest, write_csv
 
 
-DEST = OUTPUT.with_name(OUTPUT.name + '_views')
+DEST = OUTPUT.with_name('data')
 GROUPS = {
     'unpack': ('Unpack', ('unpack',)),
     'multiply': ('Mantissa multiply', ('mantissa',)),
@@ -52,7 +53,11 @@ def register_owner(cell):
 
 
 def main():
-    source_report = OUTPUT.with_suffix('.json')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source', type=Path, default=OUTPUT.with_suffix('.json'))
+    parser.add_argument('--output', type=Path, default=DEST)
+    args = parser.parse_args()
+    source_report = args.source.resolve()
     source = json.loads(source_report.read_text())
     assignment = ROOT / source['analysis_source'] / 'functional_cell_assignment.csv'
     if source['status'] != 'PASS' or digest(assignment) != source['cell_assignment_sha256']:
@@ -96,7 +101,7 @@ def main():
         rows.append(dict(category=group, label=label, logic_um2=str(logic), register_um2=str(register),
                          icg_um2=str(icg), total_um2=str(total), logic_percent=float(logic / logic_area * 100),
                          total_percent=float(total / full_area * 100)))
-    write_csv(DEST.with_suffix('.csv'), rows)
+    write_csv(args.output.with_suffix('.csv'), rows)
     data = dict(schema_version=1, dc_run=source['dc_run'], export_id=source['export_id'],
                 frequency_mhz=source['frequency_mhz'], technology=source['technology']['pvt'],
                 full_area_um2=str(full_area), logic_area_um2=str(logic_area),
@@ -108,7 +113,7 @@ def main():
                 categories=rows, register_details=[dict(group=group, field=field, area_um2=str(area),
                                                        cell_count=register_counts[group, field])
                                                    for (group, field), area in sorted(registers.items())])
-    DEST.with_suffix('.json').write_text(json.dumps(data, indent=2) + '\n')
+    args.output.with_suffix('.json').write_text(json.dumps(data, indent=2) + '\n')
     print(f'{len(seen)} cells reconciled: {full_area} µm² full area, {logic_area} µm² combinational')
 
 

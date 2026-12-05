@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE.with_name('H16Q32E64_area')))
 from plot_area import CATEGORY_STYLE, SERIF_FONTS, figure_metadata, font_manager, plt, save_figure
 
 
-SOURCE = ROOT / 'hw/dc_syn/records/dp_top_dimk_n12_1000mhz_20261204.csv'
+SOURCE = ROOT / 'hw/lab/dp_top_dimk/2026-12-04-v1/data.csv'
 OUTPUT = HERE / 'dp_top_dimk_n12_1000mhz_20261204.pdf'
 EFFICIENCY_OUTPUT = HERE / 'dp_top_dimk_area_efficiency_20261204.pdf'
 BASE_COLOR = CATEGORY_STYLE['Mantissa & scale multiplication'][1]

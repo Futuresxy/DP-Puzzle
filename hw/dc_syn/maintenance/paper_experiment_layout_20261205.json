@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "source_commit": "d5dfd48",
+  "lab_index": "hw/lab/README.md",
+  "dc_runs_retained": 32,
+  "dc_functional_exports_retained": 1,
+  "power_campaigns_retained": 16,
+  "standalone_record_files_retired": 118,
+  "superseded_runs_removed": [
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_12022141",
+      "bytes": 28316411
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_12041140",
+      "bytes": 974485
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_12041714",
+      "bytes": 22302174
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_12041735",
+      "bytes": 21510878
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041140",
+      "bytes": 879468
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041226",
+      "bytes": 16093050
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041714",
+      "bytes": 15937532
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041715",
+      "bytes": 16617842
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041717",
+      "bytes": 14831730
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041721",
+      "bytes": 16376391
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041726",
+      "bytes": 15407837
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041734",
+      "bytes": 14093931
+    },
+    {
+      "path": "hw/dc_syn/runs/dc_dp_top_q32e64_12041736",
+      "bytes": 14628767
+    },
+    {
+      "path": "hw/power/runs/power_dp_top_n12_1200mhz_20261205_r3",
+      "bytes": 335658
+    },
+    {
+      "path": "hw/power/runs/power_q32e64_n12_1300mhz_20261205_r3",
+      "bytes": 317755
+    }
+  ],
+  "run_directory_relocations": {
+    "hw/dc_syn/runs/dc_dp_top_12041319": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_12041319",
+    "hw/dc_syn/runs/dc_dp_top_e64_12041319": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_e64_12041319",
+    "hw/dc_syn/runs/dc_dp_top_q32e64_12041319": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32e64_12041319",
+    "hw/dc_syn/runs/dc_dp_top_q32_12041656": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32_12041656",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q32e96_12041319": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e96_12041319",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q32e128_12041316": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e128_12041316",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q64e64_12041319": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e64_12041319",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q96e64_12041305": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e64_12041305",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q128e64_12041407": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e64_12041407",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q64e128_12041337": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e128_12041337",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q32e192_12041329": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e192_12041329",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q32e256_12041339": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e256_12041339",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q96e192_12041406": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e192_12041406",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q128e256_12041354": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e256_12041354",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q128e64_12041341": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e64_12041341",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q128e64_12041305": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e64_12041305",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q64e128_12041319": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e128_12041319",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q32e192_12041305": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e192_12041305",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q32e256_12041305": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e256_12041305",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q96e192_12041346": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e192_12041346",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q96e192_12041305": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e192_12041305",
+    "hw/dc_syn/runs/dc_dp_top_t8h16q128e256_12041325": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e256_12041325",
+    "hw/dc_syn/runs/dc_dp_top_12041740": "hw/dc_syn/runs/dp_high_frequency/2026-12-05-v1/dc_dp_top_12041740",
+    "hw/dc_syn/runs/dc_dp_top_q32e64_12041735": "hw/dc_syn/runs/dp_high_frequency/2026-12-05-v1/dc_dp_top_q32e64_12041735",
+    "hw/dc_syn/runs/dc_dp_top_12041738": "hw/dc_syn/runs/dp_high_frequency/2026-12-05-v1/dc_dp_top_12041738",
+    "hw/dc_syn/runs/dc_dp_top_12041722": "hw/dc_syn/runs/dp_high_frequency/2026-12-05-v1/dc_dp_top_12041722",
+    "hw/dc_syn/runs/dc_dp_top_12041905": "hw/dc_syn/runs/dp_top_dimk/2026-12-04-v1/dc_dp_top_12041905",
+    "hw/dc_syn/runs/dc_dp_top_12041906": "hw/dc_syn/runs/dp_top_dimk/2026-12-04-v1/dc_dp_top_12041906",
+    "hw/dc_syn/runs/dc_dp_top_12041927": "hw/dc_syn/runs/dp_top_dimk/2026-12-04-v1/dc_dp_top_12041927",
+    "hw/dc_syn/runs/dc_dp_top_12041903": "hw/dc_syn/runs/dp_top_dimk/2026-12-04-v1/dc_dp_top_12041903",
+    "hw/dc_syn/runs/dc_dp_top_12041923": "hw/dc_syn/runs/dp_top_dimk/2026-12-04-v1/dc_dp_top_12041923",
+    "hw/dc_syn/runs/dc_dp_top_12041904": "hw/dc_syn/runs/dp_top_dimk/2026-12-04-v1/dc_dp_top_12041904",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q32e64": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_e64_window": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_e64_window",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_q32e64_window": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_q32e64_window",
+    "hw/power/runs/power_q32_n12_1000mhz_nonzero_c_20261204": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_q32_n12_1000mhz_nonzero_c_20261204",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q32e96": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q32e128": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q64e64": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q96e64_retry": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q128e64": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q64e128": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q32e192": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q32e256": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q96e192": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192",
+    "hw/power/runs/power_v20_n12_nonzero_20261204_t8h16q128e256_primed": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed",
+    "hw/power/runs/power_dp_top_n12_1200mhz_20261205_primed": "hw/power/runs/dp_high_frequency/2026-12-05-v1/power_dp_top_n12_1200mhz_20261205_primed",
+    "hw/power/runs/power_q32e64_n12_1300mhz_20261205_primed": "hw/power/runs/dp_high_frequency/2026-12-05-v1/power_q32e64_n12_1300mhz_20261205_primed",
+    "hw/dc_syn/runs/dc_dp_top_12041740/analysis/functional_20261204T102117561144Z": "hw/dc_syn/runs/dp_top_area_breakdown/2026-12-04-v1/functional_20261204T102117561144Z"
+  }
+}

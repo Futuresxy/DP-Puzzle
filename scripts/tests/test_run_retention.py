@@ -7,6 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from run_retention import FLOWS, PIN, pin_run, plan, remove_run
+from eda_paths import find_run
 
 
 class RetentionTests(unittest.TestCase):
@@ -44,6 +45,21 @@ class RetentionTests(unittest.TestCase):
             self.assertTrue(all(decisions[p] == "KEEP" for p in newer))
             remove_run(self.root, older)
             self.assertFalse(older.exists())
+
+    def test_lab_version_protects_nested_inputs_by_run_id(self):
+        base = self.root / FLOWS["dc"]
+        staged = self.make_run("dc", 0)
+        version = "dp_high_frequency/2026-12-05-v1"
+        nested = base / version / staged.name
+        nested.parent.mkdir(parents=True)
+        staged.rename(nested)
+        self.write(self.root / "hw/lab" / version / "data.json", {"run": str(nested)})
+        self.assertEqual(find_run(base, nested.name), nested)
+        self.assertEqual(dict(plan(self.root))[nested], "REFERENCED_OR_TRACKED")
+        with self.assertRaisesRegex(ValueError, "already belongs"):
+            find_run(base, nested.name, "dp_high_frequency/2026-12-05-v2")
+        with self.assertRaisesRegex(ValueError, "referenced"):
+            remove_run(self.root, nested)
 
     def test_protected_runs_do_not_count_against_the_limit(self):
         receipt, scope, published, ordinary, recent, newest = [self.make_run("rtl", i) for i in range(6)]

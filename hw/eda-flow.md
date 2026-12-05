@@ -37,7 +37,7 @@ registry.py (配比四元组 & 原生 K) + 冻结 RTL (hw/rtl/DP_verilog_*) + Ve
 3. **标准运行目录结构**：
 
 ```text
-hw/dc_syn/runs/dc_<top>_<MMDDHHMM>/
+hw/dc_syn/runs/<experiment>/<YYYY-MM-DD-vN>/dc_<top>_<MMDDHHMM>/
 ├── README.md                 人读总览：验证来源、参数、工况、命令与面积/时序/VT/ICG 结论
 ├── summary.json              机读摘要（供 hw/power 与批量对比直接读取）
 ├── inputs/                   resolved.json、resolved.tcl 与实际执行脚本副本
@@ -72,7 +72,7 @@ hw/dc_syn/runs/dc_<top>_<MMDDHHMM>/
 5. **标准运行目录结构**：
 
 ```text
-hw/power/runs/power_<name>/
+hw/power/runs/<experiment>/<YYYY-MM-DD-vN>/power_<name>/
 ├── README.md                 本次批量/单点功耗总览（DC run、工况、格式表与 pJ/MAC）
 ├── power_summary.json        机读汇总指标（供画图与 ratio_dse 直接读取）
 ├── power_summary.csv         平面对比表
@@ -97,4 +97,4 @@ hw/power/runs/power_<name>/
 - **EDA 机器首轮实测路线**：
   1. 首个端到端验证点：`T8H16Q32E64 / BF16 (K=16)` @ N12 TT 1.0 GHz，走通 `DC → VCS GLS SAIF → Power Compiler` 全链路；
   2. 第二个异构验证点：`T8H16Q96E64`（跑 `BF16 K=16` 验证 8 个 Q-Group 门控关断，跑 `MXFP8 K=96` 验证全组激活）；
-  3. 展开全部目标配比（Base / E 扩展 / Q 扩展 / QE 扩展 / 纯低精度）的 1.0 GHz 与 1.41 GHz 面积、时序、功耗扫描，并将精简结果归档至 `hw/dc_syn/records/` 与 `hw/power/records/`。
+  3. DC 和功耗使用 `--lab <实验名>/YYYY-MM-DD-vN` 保存原始运行。将论文所用结果与原始产物索引归档至 [hw/lab](lab/README.md) 的对应版本目录。

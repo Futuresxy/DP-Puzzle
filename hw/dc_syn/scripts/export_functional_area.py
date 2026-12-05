@@ -11,15 +11,19 @@ from pathlib import Path
 import re
 import subprocess
 from run_dc import ROOT, run_path, verify_inputs, tcl_string
+from eda_paths import lab_version, validate_run_path
 
 
-def export(run_id):
+def export(run_id, lab=None):
     run = run_path(run_id)
     data = verify_inputs(run)
     summary = json.loads((run/'summary.json').read_text())
     if not summary['flow_pass'] or summary['top'] != 'dp_top':
         raise ValueError('Requires accepted dp_top run')
-    dest = run/'analysis'/('functional_'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
+    base = ROOT / 'hw/dc_syn/runs' / lab_version(lab) if lab else run / 'analysis'
+    dest = base / ('functional_' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
+    if lab:
+        validate_run_path(ROOT / 'hw/dc_syn/runs', dest)
     dest.mkdir(parents=True, exist_ok=False)
     ddc = run/'netlist/dp_top.ddc'
     netlist = run/'netlist/dp_top_mapped.v'
@@ -75,4 +79,6 @@ exit 0
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-id',required=True)
-    export(parser.parse_args().run_id)
+    parser.add_argument('--lab', help='Output experiment version <experiment>/YYYY-MM-DD-vN')
+    args = parser.parse_args()
+    export(args.run_id, args.lab)

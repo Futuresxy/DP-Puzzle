@@ -30,6 +30,7 @@ POWER = ROOT / "hw/power"
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "test"), str(ROOT / "hw/dc_syn/scripts")]
 
 from dp_rtl_gate import verify_v2_dp_export  # noqa: E402
+from eda_paths import find_run, validate_run_path  # noqa: E402
 from dp_top_eval.builder import LINT_CONFIG  # noqa: E402
 from report_dc import power_input_fingerprints  # noqa: E402
 from dp_top_eval.registry import (  # noqa: E402
@@ -141,9 +142,8 @@ def check_sim_output(work_dir: Path, sim_dir: Path, total_count: int, expected_d
 
 
 def load_dc_run(dc_run_dir: Path, *, replay_only: bool, allow_timing_fail: bool) -> dict:
-    dc_run_dir = dc_run_dir.resolve()
-    if dc_run_dir.parent != ROOT / "hw/dc_syn/runs":
-        raise ValueError("Select a run in hw/dc_syn/runs")
+    dc_run_dir = dc_run_dir.absolute()
+    validate_run_path(ROOT / "hw/dc_syn/runs", dc_run_dir)
     resolved = json.loads((dc_run_dir / "inputs/resolved.json").read_text())
     gate = resolved["gate"]
     if gate.get("gate_mode") != "v2_dp_top_eval":
@@ -537,7 +537,7 @@ def run_campaign(args):
         for model in machine["cell_models"]:
             if not Path(model).is_absolute() or not Path(model).is_file():
                 raise ValueError("A standard-cell simulation model is unavailable")
-    campaign = POWER / "runs" / args.run_id
+    campaign = find_run(POWER / "runs", args.run_id, getattr(args, "lab", None))
     campaign.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory(prefix="build_", dir=campaign) as scratch:
         build_dir = Path(scratch)
@@ -607,6 +607,7 @@ def main():
     parser.add_argument("--machine", type=Path, help="Local VCS, DC and standard-cell model bindings")
     parser.add_argument("--verilator", help="Override the Verilator executable from the verification run")
     parser.add_argument("--run-id", required=True, help="New power_<name> run ID")
+    parser.add_argument("--lab", help="Output experiment version <experiment>/YYYY-MM-DD-vN")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare-only", action="store_true", help="Export vectors and TB without simulation")
     mode.add_argument("--rtl-only", action="store_true", help="Run frozen RTL replay only")

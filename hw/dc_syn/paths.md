@@ -11,7 +11,7 @@ PROJECT_ROOT 从脚本位置解析；不依赖 shell 当前目录或“最新文
 | 时序、门控及层级策略 | `hw/dc_syn/constraints/*.json` |
 | 模板 | `hw/dc_syn/templates/DC.tcl`、hierarchy.tcl、dp_stages.tcl |
 | DC 流程和门禁测试 | `hw/dc_syn/tests/` |
-| 运行目录 | `hw/dc_syn/runs/dc_<RTL-top>_<MMDDHHMM>/` |
+| 运行目录 | `hw/dc_syn/runs/<实验名>/YYYY-MM-DD-vN/dc_<RTL-top>_<MMDDHHMM>/` |
 | 解析配置与实际脚本 | `<run>/inputs/` |
 | 官方面积、setup/hold、约束、门控报告 | `<run>/reports/` |
 | PE/模块面积 | `<run>/reports/area_hierarchy.rpt` |
@@ -20,9 +20,9 @@ PROJECT_ROOT 从脚本位置解析；不依赖 shell 当前目录或“最新文
 | 工具日志 | `<run>/logs/` |
 | 运行摘要 | `<run>/summary.json`、`<run>/README.md` |
 | 可删除工作库与缓存 | `<run>/work/` |
-| 可提交核心结果 | `hw/dc_syn/records/*.json` |
+| 可提交核心结果 | `hw/lab/<实验名>/YYYY-MM-DD-vN/` |
 
-示例名称为 `dc_dp_top_11050024`：11 月 5 日 00:24。目录名不加年份、秒或指纹，同分钟冲突不覆盖；完整时间留在摘要里。
+示例 run ID 为 `dc_dp_top_11050024`，表示 11 月 5 日 00:24。年份和批次版本由实验目录提供，完整时间留在摘要里。同一 run ID 仅使用一次。
 
 唯一指纹在 RTL manifest 中，回归和综合引用同一值。不再生成 inputs/hashes.json 或 outputs.sha256.json。功耗流程按 run 路径、目录指纹和固定 netlist 文件名衔接，独立核对一致性、时序和活动覆盖。
 

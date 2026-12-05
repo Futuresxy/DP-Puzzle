@@ -76,7 +76,7 @@ class FlowTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="dc flow [fixture] ")
         self.root = Path(self.temp.name)
         self.dc = self.root / "hw/dc_syn"
-        for name in ("scripts/rtl_gate.py", "hw/dc_syn/scripts/run_dc.py", "hw/dc_syn/scripts/report_dc.py",
+        for name in ("scripts/rtl_gate.py", "scripts/eda_paths.py", "hw/dc_syn/scripts/run_dc.py", "hw/dc_syn/scripts/report_dc.py",
                      "hw/dc_syn/templates/DC.tcl", "hw/dc_syn/templates/hierarchy.tcl", "hw/dc_syn/templates/dp_stages.tcl"):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -142,13 +142,14 @@ class FlowTests(unittest.TestCase):
         return ["--export-id", EXPORT, "--technology", str(self.tech_path),
                 "--constraints", str(self.constraints), "--machine", str(self.machine)]
 
-    def prepare(self):
-        result = self.cli("prepare", *self.selection(), "--run-id", RUN)
+    def prepare(self, lab=None):
+        flags = ["--lab", lab] if lab else []
+        result = self.cli("prepare", *self.selection(), "--run-id", RUN, *flags)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
-        return self.dc / "runs" / RUN
+        return self.dc / "runs" / (lab or "") / RUN
 
-    def completed(self):
-        run = self.prepare()
+    def completed(self, lab=None):
+        run = self.prepare(lab)
         result = self.cli("run", "--run-id", run.name)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         return run
@@ -194,10 +195,12 @@ class FlowTests(unittest.TestCase):
         self.assertNotEqual(original, rtl_fingerprint(clone))
 
     def test_concise_record_preserves_core_results(self):
-        run = self.completed()
+        lab = "dp_high_frequency/2026-12-05-v1"
+        run = self.completed(lab)
         result = self.cli("report", "--run-id", run.name, "--record", "fixture.json")
         self.assertEqual(result.returncode, 0, result.stderr.decode())
-        record = json.loads((self.dc / "records/fixture.json").read_text())
+        record = json.loads((self.root / "hw/lab" / lab / "fixture.json").read_text())
+        self.assertEqual(record["run"], run.relative_to(self.root).as_posix())
         self.assertEqual(record["result"]["total_area_um2"], 10)
         self.assertTrue(record["clock_gating"])
         self.assertEqual(record["rtl_fingerprint"], rtl_fingerprint(self.export))

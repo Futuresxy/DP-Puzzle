@@ -140,18 +140,17 @@ def markdown(catalog):
     for rec in catalog['records']:
         lines.append('| '+rec['capacity']+' | '+' | '.join(f"{rec['stage_setup_paths'][f'S{i}']['slack_ns']*1000:.6f}" for i in range(1,9))+' |')
     lines+=['','各列为捕获到该级端点的最差路径，不保证起点一定在相邻前级；具体起止点保存在JSON和原始报告中。',
-      '', '复核/重建当前汇总（只读取证据，不启动EDA）：', '', '```bash',
-      'python3.11 hw/dc_syn/scripts/latest_synthesis.py --write', '```','']
+      '', '复核可用同一脚本并显式选择实验版本下的输出位置。','']
     return '\n'.join(lines)
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--write',action='store_true',help='Publish audited records; never delete runs')
+    parser.add_argument('--output', type=Path, help='Output stem in the experiment version')
     args=parser.parse_args();catalog=collect()
-    if args.write:
-        (DC/'records/latest_six_dp.json').write_text(json.dumps(catalog,indent=2,ensure_ascii=False)+'\n')
-        (DC/'records/latest_six_dp.md').write_text(markdown(catalog))
+    if args.output:
+        args.output.with_suffix('.json').write_text(json.dumps(catalog,indent=2,ensure_ascii=False)+'\n')
+        args.output.with_suffix('.md').write_text(markdown(catalog))
     print(json.dumps([{'top':r['top'],'run':r['run'],'area_um2':r['result']['total_area_um2'],
                       'source_differences':r['power_preparation']['current_source_content_differences']}
                      for r in catalog['records']],indent=2))

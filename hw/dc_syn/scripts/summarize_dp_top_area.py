@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from run_dc import run_path
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -18,7 +19,7 @@ from summarize_functional_power import digest, write_csv
 
 
 RUN_ID = 'dc_dp_top_12041740'
-OUTPUT = ROOT / 'hw/dc_syn/records/dp_top_area_breakdown_1200mhz_20261204'
+OUTPUT = ROOT / 'hw/lab/dp_top_area_breakdown/2026-12-04-v1/breakdown'
 LABELS = {
     'unpack': 'Input unpacking',
     'mantissa': 'Shared mantissa multiplication',
@@ -136,8 +137,8 @@ def verify_hierarchy(path, summed):
     return len(differences), max(differences.values())
 
 
-def summarize(analysis):
-    run = ROOT / 'hw/dc_syn/runs' / RUN_ID
+def summarize(analysis, output=OUTPUT):
+    run = run_path(RUN_ID)
     source = json.loads((analysis / 'source.json').read_text())
     summary = json.loads((run / 'summary.json').read_text())
     if (source['source_run'] != RUN_ID or source['status'] != 'PASS' or not summary['flow_pass']
@@ -193,8 +194,8 @@ def summarize(analysis):
         rows.append(dict(category=category, label=label, area_um2=str(area),
                          area_percent=float(area / total * 100),
                          cell_count=sum(value for key, value in counts.items() if key[0] == category)))
-    write_csv(OUTPUT.with_suffix('.csv'), rows)
-    write_csv(OUTPUT.with_name(OUTPUT.name + '_detail.csv'), details)
+    write_csv(output.with_suffix('.csv'), rows)
+    write_csv(output.with_name(output.name + '_detail.csv'), details)
     assignment_path = analysis / 'functional_cell_assignment.csv'
     write_csv(assignment_path, assignments)
     manifest = dict(
@@ -211,11 +212,13 @@ def summarize(analysis):
         cell_assignment_sha256=digest(assignment_path), script_sha256=digest(Path(__file__)),
         mapped_combinational_cut_points=anchors, categories=rows, details=details,
     )
-    OUTPUT.with_suffix('.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+    output.with_suffix('.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
     print(f'{len(seen)} leaf cells, {total} µm², {hierarchy_count} hierarchy rows reconciled')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--analysis', required=True, type=Path, help='Accepted functional-area export directory')
-    summarize(parser.parse_args().analysis.resolve())
+    parser.add_argument('--output', type=Path, default=OUTPUT)
+    args = parser.parse_args()
+    summarize(args.analysis.resolve(), args.output)

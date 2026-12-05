@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Pivot the accepted 1 GHz DP measurements into one plotting row per profile."""
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -8,14 +9,18 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SOURCE = ROOT / 'hw/power/records/latest_14_dp_n12_1000mhz_20261204.json'
-OUTPUT = HERE / 'latest14_area_power_20261204.csv'
+SOURCE = ROOT / 'hw/lab/dp_ratios_1ghz/2026-12-04-v1/data.json'
 FORMATS = ('bf16', 'mxfp8_e4m3', 'mxfp4_e2m1')
 METRICS = ('native_k', 'dynamic_mw', 'static_mw', 'total_mw', 'pj_per_mac')
 
 
 def main():
-    catalog = json.loads(SOURCE.read_text())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source', type=Path, default=SOURCE)
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    output = args.output or args.source.with_suffix('.csv')
+    catalog = json.loads(args.source.read_text())
     source_rows = catalog['profiles']
     if len({row['profile'] for row in source_rows}) != len(source_rows) or len(source_rows) != 14:
         raise ValueError('Expected 14 distinct accepted profiles')
@@ -45,11 +50,11 @@ def main():
         rows.append(row)
     if point_count != 37:
         raise ValueError(f'Expected 37 measured points, found {point_count}')
-    with OUTPUT.open('w', newline='', encoding='utf-8') as stream:
+    with output.open('w', newline='', encoding='utf-8') as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
-    print(f'{OUTPUT.relative_to(ROOT)}: {len(rows)} profiles, {point_count} measurements')
+    print(f'{output}: {len(rows)} profiles, {point_count} measurements')
 
 
 if __name__ == '__main__':

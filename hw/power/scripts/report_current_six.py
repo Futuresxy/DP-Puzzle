@@ -243,7 +243,7 @@ def generate(selection, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--selection', type=Path, default=ROOT / 'hw/power/plans/latest_six_retained.json')
-    parser.add_argument('--output', type=Path, default=ROOT / 'hw/power/records/latest_six_retained')
+    parser.add_argument('--output', type=Path, required=True, help='Output stem in the experiment version')
     args = parser.parse_args()
     summary = generate(args.selection.resolve(), args.output.resolve())
     print('PASS current six architectures,', len(summary['results']), 'power points')

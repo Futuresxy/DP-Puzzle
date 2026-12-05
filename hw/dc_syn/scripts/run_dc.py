@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare and run reproducible, evidence-gated DC synthesis. Python >= 3.6."""
+"""Prepare and run reproducible, evidence-gated DC synthesis."""
 import argparse
 import hashlib
 from datetime import datetime, timezone, timedelta
@@ -17,6 +17,7 @@ DC = ROOT / "hw/dc_syn"
 sys.path.insert(0, str(ROOT / "scripts"))
 from rtl_gate import read_json, require, verify_export
 from report_dc import analyze, write_summary, compact_record, power_input_fingerprints
+from eda_paths import find_run, list_runs, validate_run_path
 
 TIME_KEYS = ("period_ns", "clock_latency_ns", "setup_uncertainty_ns", "hold_uncertainty_ns",
              "clock_transition_ns", "input_delay_max_ns", "input_delay_min_ns", "output_delay_max_ns",
@@ -61,15 +62,11 @@ def tcl_string(value):
     return '"' + text + '"'
 
 
-def run_path(run_id):
+def run_path(run_id, lab=None):
     match = re.fullmatch(r"dc_([A-Za-z_][A-Za-z0-9_$]*)_(\d{8})", run_id)
     require(match, "Run ID must be dc_<RTL-top>_<MMDDHHMM>")
     datetime.strptime("2000" + match.group(2), "%Y%m%d%H%M")
-    base = DC / "runs"
-    path = base / run_id
-    require(not base.is_symlink() and not path.is_symlink(), "Symlinked run directory rejected")
-    require(path.resolve().parent == base.resolve(), "Run escaped runs/")
-    return path
+    return find_run(DC / "runs", run_id, lab)
 
 
 def repair_run_path(run_id):
@@ -77,7 +74,8 @@ def repair_run_path(run_id):
     direct = run_path(run_id)
     if direct.exists():
         return direct
-    matches = sorted((DC / "runs").glob("*/provenance/repair_sources/" + run_id))
+    matches = [path / "provenance/repair_sources" / run_id for path in list_runs(DC / "runs")
+               if (path / "provenance/repair_sources" / run_id).is_dir()]
     require(len(matches) == 1, "Missing or ambiguous repair provenance: " + run_id)
     parent = matches[0]
     base = DC / "runs"
@@ -273,7 +271,7 @@ def prepare(args, data):
         data["hold_repair"] = {"source_run": args.hold_repair_from, "guardband_ns": 0.001}
         verify_repair_source(data)
     run_id = args.run_id or default_run_id(data["gate"]["top"])
-    run = run_path(run_id)
+    run = run_path(run_id, getattr(args, "lab", None))
     require(run_id.rsplit("_", 1)[0] == "dc_" + data["gate"]["top"], "Run name must match the RTL top")
     require(not run.exists(), "This top already has a run in this minute; use a different minute, never overwrite")
     run.mkdir(parents=True, exist_ok=False)
@@ -411,8 +409,15 @@ def report(run, record_name=None):
     if record_name:
         require(Path(record_name).name == record_name and record_name.endswith(".json"), "Record must be a JSON filename")
         require(summary["synthesis_valid"], "Invalid run cannot be published as a synthesis result")
-        (DC / "records").mkdir(exist_ok=True)
-        dump(DC / "records" / record_name, compact_record(summary))
+        relative = validate_run_path(DC / "runs", run)
+        require(len(relative.parts) == 3, "Use an experiment-version run to publish a lab result")
+        destination = ROOT / "hw/lab" / relative.parent
+        destination.mkdir(parents=True, exist_ok=True)
+        record = compact_record(summary)
+        record["run"] = run.relative_to(ROOT).as_posix()
+        record_path = destination / record_name
+        with record_path.open("x", encoding="utf-8") as stream:
+            stream.write(json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return exit_status(summary)
 
@@ -449,6 +454,7 @@ def main():
         sub.add_argument("--machine", required=True, type=Path)
         if name == "prepare":
             sub.add_argument("--run-id")
+            sub.add_argument("--lab", help="Output experiment version <experiment>/YYYY-MM-DD-vN")
             sub.add_argument("--purpose", default="RTL 综合面积与时序检查")
             sub.add_argument("--hold-repair-from", help="Load this valid run's DDC and repair hold only, with identical inputs")
             sub.add_argument("--resize-register", action="append", nargs=3, metavar=("INSTANCE", "EXPECTED_REF", "TARGET_REF"), help="Upsize a same-family/VT base-library DFQD register; preserve CP/D/Q function")
@@ -465,7 +471,7 @@ def main():
         if name == "clean":
             sub.add_argument("--apply", action="store_true", help="Default only prints the deletion plan")
         if name == "report":
-            sub.add_argument("--record", help="Write a concise JSON filename in dc_syn/records")
+            sub.add_argument("--record", help="Write a new JSON file in the corresponding hw/lab version")
     args = parser.parse_args()
     try:
         if args.command in ("check", "prepare"):

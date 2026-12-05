@@ -1,0 +1,3290 @@
+{
+  "schema_version": 1,
+  "profiles_total": 14,
+  "points_total": 37,
+  "rtl_source_commit": "274e5a8a0c65d63d18b3e831edd4cce669598f5e",
+  "dc_version": "X-2025.06",
+  "latency_cycles": 8,
+  "ii_cycles": 1,
+  "technology": {
+    "schema_version": 1,
+    "technology_id": "n12-bwp6t-120a-base-lvt-tt-0p7v-85c-limit25",
+    "process": "TSMC CLN12FFCLL",
+    "pvt": {
+      "corner": "TT",
+      "voltage_v": 0.7,
+      "temperature_c": 85
+    },
+    "target_libraries": [
+      "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+      "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c"
+    ],
+    "operating_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+    "operating_condition": "tt0p7v85c",
+    "wire_load_model": "ZeroWireload",
+    "area_unit": "um2",
+    "multi_vt": {
+      "base_library": "tcbn12ffcllbwp6t16p96cpdtt0p7v85c",
+      "lvt_library": "tcbn12ffcllbwp6t16p96cpdlvttt0p7v85c",
+      "max_lvt_percent": 25.0
+    },
+    "reference_dc_version": "X-2025.06",
+    "library_release": "120a (Liberty revision 120)",
+    "standard_cell_type": "BWP6T16P96CPD, 6-track standard cells",
+    "time_unit": "ns",
+    "capacitance_unit": "pF",
+    "area_unit_evidence": "Liberty area cross-checked against matching 120a LEF cell SIZE product (micrometres squared)",
+    "corner_basis": "Existing project N12 TT setup analysis profile; not worst-corner or multi-corner signoff"
+  },
+  "constraints": {
+    "dp-mixed-l8-1000mhz-incremental": {
+      "path": "hw/dc_syn/constraints/dp-mixed-1000mhz-incremental.json",
+      "schema_version": 1,
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "purpose": "L8 1GHz gated timing-driven compile plus up to two incremental passes; expose DFF wrappers for mapping/hold buffering, retain arithmetic module hierarchy",
+      "clock_port": "clock",
+      "period_ns": 1.0,
+      "clock_latency_ns": 0.1,
+      "setup_uncertainty_ns": 0.1,
+      "hold_uncertainty_ns": 0.03,
+      "clock_transition_ns": 0.1,
+      "input_delay_max_ns": 0.2,
+      "input_delay_min_ns": 0.0,
+      "output_delay_max_ns": 0.2,
+      "output_delay_min_ns": 0.0,
+      "input_transition_ns": 0.1,
+      "output_load_pf": 0.01,
+      "timing_max_paths": 50,
+      "clock_gating": true,
+      "clock_gating_min_bitwidth": 4,
+      "optimize_area": false,
+      "hold_fix": true,
+      "hierarchy": {
+        "keep_modules": [],
+        "expand_modules": [
+          "dp_lib_DFF*",
+          "dp_dff_*"
+        ],
+        "expand_instances": [],
+        "expand_depth": 0
+      },
+      "write_sdf": false,
+      "timing_incremental_passes": 2
+    },
+    "dp-mixed-l8-1000mhz-align-flat-incremental": {
+      "path": "hw/dc_syn/constraints/dp-mixed-1000mhz-align-flat.json",
+      "schema_version": 1,
+      "constraint_id": "dp-mixed-l8-1000mhz-align-flat-incremental",
+      "purpose": "L8 1GHz: expose combinational MAX/alignment/shift/LZD/scale/exponent/rounding boundaries for timing optimization; preserve lane/group/top and S7 CSA; all clock/IO/ICG/VT budgets and incremental pass count unchanged",
+      "clock_port": "clock",
+      "period_ns": 1.0,
+      "clock_latency_ns": 0.1,
+      "setup_uncertainty_ns": 0.1,
+      "hold_uncertainty_ns": 0.03,
+      "clock_transition_ns": 0.1,
+      "input_delay_max_ns": 0.2,
+      "input_delay_min_ns": 0.0,
+      "output_delay_max_ns": 0.2,
+      "output_delay_min_ns": 0.0,
+      "input_transition_ns": 0.1,
+      "output_load_pf": 0.01,
+      "timing_max_paths": 50,
+      "clock_gating": true,
+      "clock_gating_min_bitwidth": 4,
+      "optimize_area": false,
+      "hold_fix": true,
+      "hierarchy": {
+        "keep_modules": [],
+        "expand_modules": [
+          "dp_lib_DFF*",
+          "dp_dff_*",
+          "dp_max_tree*",
+          "dp_mixed_global_align*",
+          "dp_bidir_shift*",
+          "dp_rtz_shift*",
+          "dp_lane_align*",
+          "dp_lzd*",
+          "dp_scale_multiply*",
+          "dp_exponent_add*",
+          "dp_fp32_round*"
+        ],
+        "expand_instances": [],
+        "expand_depth": 0
+      },
+      "write_sdf": false,
+      "timing_incremental_passes": 2
+    }
+  },
+  "workload": {
+    "commit": "08a18d3175f2d35f00fb34f2975fb465e2449e4e",
+    "manifest": "test/testdata_arch/data/dataset_power_multik_v1/manifest.json",
+    "manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84",
+    "plan": "PlanA_K768_contiguous_nonzero_c_pure_qwen3_8b",
+    "seed": 20261204,
+    "superblock_k": 768,
+    "measurement_window": [
+      256,
+      768
+    ],
+    "workloads": {
+      "bf16_K16": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "5b87ef9e5b736051fe7056a76d4c99869537f93ae143b4f1c690c912a67e4211"
+      },
+      "mxfp8_e4m3_K32": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "357658af391da67ba71dbff8cce4a6e142eb10ba40c1299d27b42a5894dbec16"
+      },
+      "mxfp4_e2m1_K64": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "037519cfe29186f9d1f3bd8e96087a31c7a4fc3bdcd1d285532639743699b8fa"
+      },
+      "mxfp8_e4m3_K64": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "037519cfe29186f9d1f3bd8e96087a31c7a4fc3bdcd1d285532639743699b8fa"
+      },
+      "mxfp4_e2m1_K96": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "b14c9980e66ffd3908d7e792d1767ef5e97df804ac4948b03aefad409f963ad3"
+      },
+      "mxfp4_e2m1_K128": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "c47a39c195a3113839cb7ae167a784cd05345e5d43c85cfd6e58b6661eef02d7"
+      },
+      "mxfp8_e4m3_K96": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "b14c9980e66ffd3908d7e792d1767ef5e97df804ac4948b03aefad409f963ad3"
+      },
+      "mxfp8_e4m3_K128": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "c47a39c195a3113839cb7ae167a784cd05345e5d43c85cfd6e58b6661eef02d7"
+      },
+      "mxfp4_e2m1_K192": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "1b97e5c227a7376de59995c17c9fc9d02fdc323b326d4490bd67bb2b74f6e32b"
+      },
+      "mxfp4_e2m1_K256": {
+        "c_count": 1024,
+        "nonzero_c_count": 1024,
+        "measured_window_nonzero_c_count": 512,
+        "c_init_sha256": "60a23c8209a97569ceadf7f66cc69cb362b3c89edfa04dcd5e7a1d1693f8fd19"
+      }
+    }
+  },
+  "source_records": [
+    "hw/lab/dp_ratios_1ghz/2026-12-04-v1/sources/dp_v20_n12_1000mhz_20261204.json",
+    "hw/lab/dp_ratios_1ghz/2026-12-04-v1/sources/v20_n12_1000mhz_nonzero_c_20261204.json",
+    "hw/lab/dp_ratios_1ghz/2026-12-04-v1/sources/q32_n12_1000mhz_20261204.json",
+    "hw/lab/dp_ratios_1ghz/2026-12-04-v1/sources/q32_n12_1000mhz_nonzero_c_20261204.json"
+  ],
+  "profiles": [
+    {
+      "profile": "t8h16q32e64",
+      "top": "dp_top",
+      "run_id": "dc_dp_top_12041319",
+      "export_id": "DP_verilog_9b5d13ef410fddbf",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 13843.464284,
+        "combinational_area_um2": 10504.138902,
+        "sequential_area_um2": 3339.325381
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 1.0967e-05
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 9.12e-06
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 13.82,
+        "measured_all_cell_percent": 13.76,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 255,
+      "gated_registers": 4713,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_12041319/netlist/dp_top_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_12041319/netlist/dp_top.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_12041319/netlist/dp_top.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 0,
+        "Q": 0,
+        "E": 0
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_12041319",
+      "points": [
+        {
+          "profile": "t8h16q32e64",
+          "top": "dp_top",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 13843.464284,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_12041319",
+          "export_id": "DP_verilog_9b5d13ef410fddbf",
+          "internal_mw": 9.3639850616455,
+          "switching_mw": 3.1396155357361,
+          "dynamic_mw": 12.5036005973816,
+          "static_mw": 0.11995608593750001,
+          "total_mw": 12.6235179901123,
+          "pj_per_mac": 0.7889698743820187,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e64",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__bf16",
+          "annotated_pins": 203578,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3747,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 62116,
+            "Ports": 713,
+            "Pins": 203578
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 204291,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e64",
+            "verification_sha256": "8691cb89d2fd6f7dcccca2a3a376570e360f95824456328e9109823638c75245",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q32e64",
+          "top": "dp_top",
+          "format": "mxfp8_e4m3",
+          "native_k": 32,
+          "dataset_key": "mxfp8_e4m3_K32",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 13843.464284,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_12041319",
+          "export_id": "DP_verilog_9b5d13ef410fddbf",
+          "internal_mw": 10.450174331665,
+          "switching_mw": 3.3620002269745,
+          "dynamic_mw": 13.812174558639501,
+          "static_mw": 0.120505625,
+          "total_mw": 13.932664871215803,
+          "pj_per_mac": 0.43539577722549383,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e64",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__mxfp8_e4m3",
+          "annotated_pins": 203578,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 4179,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 62116,
+            "Ports": 713,
+            "Pins": 203578
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 204291,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e64",
+            "verification_sha256": "8691cb89d2fd6f7dcccca2a3a376570e360f95824456328e9109823638c75245",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "gls_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K32",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "a9b860019cd86e128d6ed797b94c947504e2eec86d26c167ab5736a57aa7deb9",
+            "workload_reference_sha256": "f93a391b7f15998369df43afc68e66f59aa3aa628e62568a1f1976a5a70ee221"
+          }
+        },
+        {
+          "profile": "t8h16q32e64",
+          "top": "dp_top",
+          "format": "mxfp4_e2m1",
+          "native_k": 64,
+          "dataset_key": "mxfp4_e2m1_K64",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 13843.464284,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_12041319",
+          "export_id": "DP_verilog_9b5d13ef410fddbf",
+          "internal_mw": 7.7246837615967,
+          "switching_mw": 2.4330682754517,
+          "dynamic_mw": 10.1577520370484,
+          "static_mw": 0.119085921875,
+          "total_mw": 10.276759147644,
+          "pj_per_mac": 0.1605743616819375,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e64",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__mxfp4_e2m1",
+          "annotated_pins": 203578,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3339,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 62116,
+            "Ports": 713,
+            "Pins": 203578
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 204291,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e64",
+            "verification_sha256": "8691cb89d2fd6f7dcccca2a3a376570e360f95824456328e9109823638c75245",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "d43422bf11cf807f700a4c8ad5f17d2ff9e99634b1bc17f5e4c0918b29c56f28",
+          "gls_results_sha256": "d43422bf11cf807f700a4c8ad5f17d2ff9e99634b1bc17f5e4c0918b29c56f28",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e64/dp_top__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K64",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "ccad8e83492bbeec7deb37365c5cc5e3df441e8e1942a4625c12804d0e5d7289",
+            "workload_reference_sha256": "a2d37e83e2f3075ed6fbe0f67a8c49622ee50171aed1959bda037a85a3d01e6f"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "e64",
+      "top": "dp_top_e64",
+      "run_id": "dc_dp_top_e64_12041319",
+      "export_id": "DP_verilog_e64_20a6f4831eece85c",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 4951.388184,
+        "combinational_area_um2": 3482.947635,
+        "sequential_area_um2": 1468.440549
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 0.000123739
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 0.000427693
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 7.52,
+        "measured_all_cell_percent": 7.49,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 72,
+      "gated_registers": 2085,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_e64_12041319/netlist/dp_top_e64_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_e64_12041319/netlist/dp_top_e64.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_e64_12041319/netlist/dp_top_e64.sdc",
+      "ratio": {
+        "Base": 0,
+        "QE": 0,
+        "Q": 0,
+        "E": 4
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_e64_12041319",
+      "points": [
+        {
+          "profile": "e64",
+          "top": "dp_top_e64",
+          "format": "mxfp4_e2m1",
+          "native_k": 64,
+          "dataset_key": "mxfp4_e2m1_K64",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 4951.388184,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_e64_12041319",
+          "export_id": "DP_verilog_e64_20a6f4831eece85c",
+          "internal_mw": 5.0196437835693,
+          "switching_mw": 1.4447951316833,
+          "dynamic_mw": 6.4644389152526,
+          "static_mw": 0.024117792968750003,
+          "total_mw": 6.4885568618774,
+          "pj_per_mac": 0.10138370096683437,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_e64_window",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_e64_window/dp_top_e64__mxfp4_e2m1",
+          "annotated_pins": 62507,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 2110,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 20300,
+            "Ports": 713,
+            "Pins": 62507
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 63220,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/e64",
+            "verification_sha256": "314384cf9cd178a1d7bd1f69d42baed43d867e183dc6bb8e2db6554c6c40f5a0",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "875f8a07e029f79f8c44da928d59dce2c0e28ffe8266b40d8382c4c0bf8dbb4e",
+          "gls_results_sha256": "875f8a07e029f79f8c44da928d59dce2c0e28ffe8266b40d8382c4c0bf8dbb4e",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_e64_window/dp_top_e64__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_e64_window/dp_top_e64__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K64",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "ccad8e83492bbeec7deb37365c5cc5e3df441e8e1942a4625c12804d0e5d7289",
+            "workload_reference_sha256": "a2d37e83e2f3075ed6fbe0f67a8c49622ee50171aed1959bda037a85a3d01e6f"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "q32e64",
+      "top": "dp_top_q32e64",
+      "run_id": "dc_dp_top_q32e64_12041319",
+      "export_id": "DP_verilog_q32e64_6b4b23590bad5f85",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 9547.223072,
+        "combinational_area_um2": 6613.364823,
+        "sequential_area_um2": 2933.858249
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 1.9431e-05
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 5.826e-06
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 14.89,
+        "measured_all_cell_percent": 14.83,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 144,
+      "gated_registers": 4217,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32e64_12041319/netlist/dp_top_q32e64_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32e64_12041319/netlist/dp_top_q32e64.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32e64_12041319/netlist/dp_top_q32e64.sdc",
+      "ratio": {
+        "Base": 0,
+        "QE": 4,
+        "Q": 0,
+        "E": 0
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32e64_12041319",
+      "points": [
+        {
+          "profile": "q32e64",
+          "top": "dp_top_q32e64",
+          "format": "mxfp8_e4m3",
+          "native_k": 32,
+          "dataset_key": "mxfp8_e4m3_K32",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 9547.223072,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_q32e64_12041319",
+          "export_id": "DP_verilog_q32e64_6b4b23590bad5f85",
+          "internal_mw": 9.4428663253784,
+          "switching_mw": 2.7459352016449,
+          "dynamic_mw": 12.188801527023301,
+          "static_mw": 0.076179171875,
+          "total_mw": 12.2649803161621,
+          "pj_per_mac": 0.38328063488006564,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_q32e64_window",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_q32e64_window/dp_top_q32e64__mxfp8_e4m3",
+          "annotated_pins": 137760,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3870,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 41484,
+            "Ports": 713,
+            "Pins": 137760
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 138473,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/q32e64",
+            "verification_sha256": "abee90d013db6d8ee3473f1708d480546fc070672371bebbe6d72e38d4e4f7a2",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "80700c29fdc53959e8a4dfd95ba2961d2f744c8457b4a57c99e7d044de897c4c",
+          "gls_results_sha256": "80700c29fdc53959e8a4dfd95ba2961d2f744c8457b4a57c99e7d044de897c4c",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_q32e64_window/dp_top_q32e64__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_q32e64_window/dp_top_q32e64__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K32",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "a9b860019cd86e128d6ed797b94c947504e2eec86d26c167ab5736a57aa7deb9",
+            "workload_reference_sha256": "f93a391b7f15998369df43afc68e66f59aa3aa628e62568a1f1976a5a70ee221"
+          }
+        },
+        {
+          "profile": "q32e64",
+          "top": "dp_top_q32e64",
+          "format": "mxfp4_e2m1",
+          "native_k": 64,
+          "dataset_key": "mxfp4_e2m1_K64",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 9547.223072,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_q32e64_12041319",
+          "export_id": "DP_verilog_q32e64_6b4b23590bad5f85",
+          "internal_mw": 6.8877286911011,
+          "switching_mw": 1.9483525753021,
+          "dynamic_mw": 8.8360812664032,
+          "static_mw": 0.071544140625,
+          "total_mw": 8.907604217529302,
+          "pj_per_mac": 0.13918131589889535,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_q32e64_window",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_q32e64_window/dp_top_q32e64__mxfp4_e2m1",
+          "annotated_pins": 137760,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3010,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 41484,
+            "Ports": 713,
+            "Pins": 137760
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 138473,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/q32e64",
+            "verification_sha256": "abee90d013db6d8ee3473f1708d480546fc070672371bebbe6d72e38d4e4f7a2",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "3f4e988e080b09945cb48c8a2cf246aefed6ab69fb158537732d49adb15dbb6b",
+          "gls_results_sha256": "3f4e988e080b09945cb48c8a2cf246aefed6ab69fb158537732d49adb15dbb6b",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_q32e64_window/dp_top_q32e64__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_q32e64_window/dp_top_q32e64__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K64",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "ccad8e83492bbeec7deb37365c5cc5e3df441e8e1942a4625c12804d0e5d7289",
+            "workload_reference_sha256": "a2d37e83e2f3075ed6fbe0f67a8c49622ee50171aed1959bda037a85a3d01e6f"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "q32",
+      "top": "dp_top_q32",
+      "run_id": "dc_dp_top_q32_12041656",
+      "export_id": "DP_verilog_q32_4a2affcf6b5589c1",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 6761.263103,
+        "combinational_area_um2": 4465.262636,
+        "sequential_area_um2": 2296.000467
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 1.6689e-05
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 2.4334e-05
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 4.19,
+        "measured_all_cell_percent": 4.18,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 60,
+      "gated_registers": 3337,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32_12041656/netlist/dp_top_q32_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32_12041656/netlist/dp_top_q32.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32_12041656/netlist/dp_top_q32.sdc",
+      "ratio": {
+        "Base": 0,
+        "QE": 0,
+        "Q": 4,
+        "E": 0
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_q32_12041656",
+      "points": [
+        {
+          "profile": "q32",
+          "top": "dp_top_q32",
+          "format": "mxfp8_e4m3",
+          "native_k": 32,
+          "area_um2": 6761.263103,
+          "frequency_mhz": 1000.0,
+          "export_id": "DP_verilog_q32_4a2affcf6b5589c1",
+          "status": "PASS",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_q32_n12_1000mhz_nonzero_c_20261204/dp_top_q32__mxfp8_e4m3",
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 27737,
+            "Ports": 665,
+            "Pins": 87623
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 88288,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "vcs_version": "X-2025.06-1_Full64",
+          "power_compiler_version": "X-2025.06",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_q32_n12_1000mhz_nonzero_c_20261204/dp_top_q32__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_q32_n12_1000mhz_nonzero_c_20261204/dp_top_q32__mxfp8_e4m3/native.saif.gz"
+          ],
+          "rtl_results_sha256": "4a83e3093a59d685e7c8e7599a7614b22b75d091d10b6609c796ae2ff0991d23",
+          "gls_results_sha256": "4a83e3093a59d685e7c8e7599a7614b22b75d091d10b6609c796ae2ff0991d23",
+          "dataset_key": "mxfp8_e4m3_K32",
+          "dc_run_id": "dc_dp_top_q32_12041656",
+          "power_campaign": "power_q32_n12_1000mhz_nonzero_c_20261204",
+          "internal_mw": 8.5833005905151,
+          "switching_mw": 2.4124083518982005,
+          "dynamic_mw": 10.9957089424133,
+          "static_mw": 0.0252672421875,
+          "total_mw": 11.0209732055664,
+          "pj_per_mac": 0.34440541267395,
+          "gate_priming_cycles": 0,
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K32",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "a9b860019cd86e128d6ed797b94c947504e2eec86d26c167ab5736a57aa7deb9",
+            "workload_reference_sha256": "f93a391b7f15998369df43afc68e66f59aa3aa628e62568a1f1976a5a70ee221"
+          },
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/q32_dc_ports_20261204",
+            "verification_sha256": "d3694b5b2a0067f6a60ee4e4b3fdb70f0c994f1acc531d611ec6e7e2a3363a2e",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "annotated_pins": 87623,
+          "active_clock_pins": 3526,
+          "pvt": "TT/0.7V/85C",
+          "gold_hit_1ulp": 1.0
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q32e96",
+      "top": "dp_top_t8h16q32e96",
+      "run_id": "dc_dp_top_t8h16q32e96_12041319",
+      "export_id": "DP_verilog_t8h16q32e96_a6a08044478d6b6a",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 16209.02718,
+        "combinational_area_um2": 12242.423987,
+        "sequential_area_um2": 3966.603193
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 3.815e-06
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 9.24e-07
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 14.75,
+        "measured_all_cell_percent": 14.68,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 288,
+      "gated_registers": 5610,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e96_12041319/netlist/dp_top_t8h16q32e96_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e96_12041319/netlist/dp_top_t8h16q32e96.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e96_12041319/netlist/dp_top_t8h16q32e96.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 0,
+        "Q": 0,
+        "E": 2
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e96_12041319",
+      "points": [
+        {
+          "profile": "t8h16q32e96",
+          "top": "dp_top_t8h16q32e96",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 16209.02718,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e96_12041319",
+          "export_id": "DP_verilog_t8h16q32e96_a6a08044478d6b6a",
+          "internal_mw": 9.5032196044922,
+          "switching_mw": 3.1866679191589005,
+          "dynamic_mw": 12.6898875236511,
+          "static_mw": 0.144216140625,
+          "total_mw": 12.834077835083,
+          "pj_per_mac": 0.8021298646926875,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e96",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96/dp_top_t8h16q32e96__bf16",
+          "annotated_pins": 231937,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3808,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 71591,
+            "Ports": 1025,
+            "Pins": 231937
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 232962,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e96",
+            "verification_sha256": "a25db321a835454ad8f3e464c8ddecc649ca001ddbb16f9d75ba87231c453f4f",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96/dp_top_t8h16q32e96__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96/dp_top_t8h16q32e96__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q32e96",
+          "top": "dp_top_t8h16q32e96",
+          "format": "mxfp8_e4m3",
+          "native_k": 32,
+          "dataset_key": "mxfp8_e4m3_K32",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 16209.02718,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e96_12041319",
+          "export_id": "DP_verilog_t8h16q32e96_a6a08044478d6b6a",
+          "internal_mw": 10.5875120162964,
+          "switching_mw": 3.4251008033752,
+          "dynamic_mw": 14.012612819671599,
+          "static_mw": 0.14590082812500002,
+          "total_mw": 14.1584997177124,
+          "pj_per_mac": 0.4424531161785125,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e96",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96/dp_top_t8h16q32e96__mxfp8_e4m3",
+          "annotated_pins": 231937,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 4240,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 71591,
+            "Ports": 1025,
+            "Pins": 231937
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 232962,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e96",
+            "verification_sha256": "a25db321a835454ad8f3e464c8ddecc649ca001ddbb16f9d75ba87231c453f4f",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "gls_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96/dp_top_t8h16q32e96__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96/dp_top_t8h16q32e96__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K32",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "a9b860019cd86e128d6ed797b94c947504e2eec86d26c167ab5736a57aa7deb9",
+            "workload_reference_sha256": "f93a391b7f15998369df43afc68e66f59aa3aa628e62568a1f1976a5a70ee221"
+          }
+        },
+        {
+          "profile": "t8h16q32e96",
+          "top": "dp_top_t8h16q32e96",
+          "format": "mxfp4_e2m1",
+          "native_k": 96,
+          "dataset_key": "mxfp4_e2m1_K96",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 16209.02718,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e96_12041319",
+          "export_id": "DP_verilog_t8h16q32e96_a6a08044478d6b6a",
+          "internal_mw": 9.9671192169189,
+          "switching_mw": 3.1118607521057,
+          "dynamic_mw": 13.0789799690246,
+          "static_mw": 0.14445684375,
+          "total_mw": 13.2233905792236,
+          "pj_per_mac": 0.1377436518669125,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e96",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96/dp_top_t8h16q32e96__mxfp4_e2m1",
+          "annotated_pins": 231937,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 4235,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 71591,
+            "Ports": 1025,
+            "Pins": 231937
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 232962,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e96",
+            "verification_sha256": "a25db321a835454ad8f3e464c8ddecc649ca001ddbb16f9d75ba87231c453f4f",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "bfb6bfb65ff0aa16e50382b151083fb6f00eba2e7e18d4e0ffd6f180f64405e6",
+          "gls_results_sha256": "bfb6bfb65ff0aa16e50382b151083fb6f00eba2e7e18d4e0ffd6f180f64405e6",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96/dp_top_t8h16q32e96__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e96/dp_top_t8h16q32e96__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K96",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "d3d6bcf1f292ef73f9fdd4b2a756f785aa64a6646855a1b3f170e92f3f90b2eb",
+            "workload_reference_sha256": "4bbf6bc0b67fa371cfb451c13ef529b18d76785984cdef3ad88009bdab11cb03"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q32e128",
+      "top": "dp_top_t8h16q32e128",
+      "run_id": "dc_dp_top_t8h16q32e128_12041316",
+      "export_id": "DP_verilog_t8h16q32e128_803787c19282fa18",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 18366.271615,
+        "combinational_area_um2": 13770.621137,
+        "sequential_area_um2": 4595.650478
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 3.58e-07
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 9.12e-06
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 13.58,
+        "measured_all_cell_percent": 13.52,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 320,
+      "gated_registers": 6504,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e128_12041316/netlist/dp_top_t8h16q32e128_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e128_12041316/netlist/dp_top_t8h16q32e128.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e128_12041316/netlist/dp_top_t8h16q32e128.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 0,
+        "Q": 0,
+        "E": 4
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e128_12041316",
+      "points": [
+        {
+          "profile": "t8h16q32e128",
+          "top": "dp_top_t8h16q32e128",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 18366.271615,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e128_12041316",
+          "export_id": "DP_verilog_t8h16q32e128_803787c19282fa18",
+          "internal_mw": 9.509468078613303,
+          "switching_mw": 3.1402387619019003,
+          "dynamic_mw": 12.649706840515202,
+          "static_mw": 0.152706265625,
+          "total_mw": 12.802409172058102,
+          "pj_per_mac": 0.8001505732536314,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e128",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128/dp_top_t8h16q32e128__bf16",
+          "annotated_pins": 261371,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3864,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 81096,
+            "Ports": 1337,
+            "Pins": 261371
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 262708,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e128",
+            "verification_sha256": "6b8d831e3ca33323cadde9e3311dedcfede3d606e813b15404d71a8fdc85b8ce",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128/dp_top_t8h16q32e128__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128/dp_top_t8h16q32e128__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q32e128",
+          "top": "dp_top_t8h16q32e128",
+          "format": "mxfp8_e4m3",
+          "native_k": 32,
+          "dataset_key": "mxfp8_e4m3_K32",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 18366.271615,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e128_12041316",
+          "export_id": "DP_verilog_t8h16q32e128_803787c19282fa18",
+          "internal_mw": 10.5828428268433,
+          "switching_mw": 3.3839616775513,
+          "dynamic_mw": 13.966804504394602,
+          "static_mw": 0.152699953125,
+          "total_mw": 14.1194849014282,
+          "pj_per_mac": 0.44123390316963124,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e128",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128/dp_top_t8h16q32e128__mxfp8_e4m3",
+          "annotated_pins": 261371,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 4296,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 81096,
+            "Ports": 1337,
+            "Pins": 261371
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 262708,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e128",
+            "verification_sha256": "6b8d831e3ca33323cadde9e3311dedcfede3d606e813b15404d71a8fdc85b8ce",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "gls_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128/dp_top_t8h16q32e128__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128/dp_top_t8h16q32e128__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K32",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "a9b860019cd86e128d6ed797b94c947504e2eec86d26c167ab5736a57aa7deb9",
+            "workload_reference_sha256": "f93a391b7f15998369df43afc68e66f59aa3aa628e62568a1f1976a5a70ee221"
+          }
+        },
+        {
+          "profile": "t8h16q32e128",
+          "top": "dp_top_t8h16q32e128",
+          "format": "mxfp4_e2m1",
+          "native_k": 128,
+          "dataset_key": "mxfp4_e2m1_K128",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 18366.271615,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e128_12041316",
+          "export_id": "DP_verilog_t8h16q32e128_803787c19282fa18",
+          "internal_mw": 12.0862493515015,
+          "switching_mw": 3.6735129356384,
+          "dynamic_mw": 15.759762287139898,
+          "static_mw": 0.15146856250000001,
+          "total_mw": 15.9111976623535,
+          "pj_per_mac": 0.12430623173713672,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e128",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128/dp_top_t8h16q32e128__mxfp4_e2m1",
+          "annotated_pins": 261371,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 5125,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 81096,
+            "Ports": 1337,
+            "Pins": 261371
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 262708,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e128",
+            "verification_sha256": "6b8d831e3ca33323cadde9e3311dedcfede3d606e813b15404d71a8fdc85b8ce",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "653c6f287076cf66548fb46ecc10e965e5b95e8835752063bf2c3b5098fd4730",
+          "gls_results_sha256": "653c6f287076cf66548fb46ecc10e965e5b95e8835752063bf2c3b5098fd4730",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128/dp_top_t8h16q32e128__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e128/dp_top_t8h16q32e128__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K128",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "f7350595961c54d93f14998ac0c71c1f71abddcfb781ae5def42ada438dc8a76",
+            "workload_reference_sha256": "f63666b1c598e0e44f6aaa8f4e5ada06849f10b0d95fe419dc5d71de8ae9dbeb"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q64e64",
+      "top": "dp_top_t8h16q64e64",
+      "run_id": "dc_dp_top_t8h16q64e64_12041319",
+      "export_id": "DP_verilog_t8h16q64e64_a1ea472bce1207e4",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 20110.528611,
+        "combinational_area_um2": 14684.074182,
+        "sequential_area_um2": 5426.454429
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 5.603e-06
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 9.12e-06
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 13.91,
+        "measured_all_cell_percent": 13.86,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 308,
+      "gated_registers": 7756,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e64_12041319/netlist/dp_top_t8h16q64e64_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e64_12041319/netlist/dp_top_t8h16q64e64.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e64_12041319/netlist/dp_top_t8h16q64e64.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 0,
+        "Q": 4,
+        "E": 0
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e64_12041319",
+      "points": [
+        {
+          "profile": "t8h16q64e64",
+          "top": "dp_top_t8h16q64e64",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 20110.528611,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q64e64_12041319",
+          "export_id": "DP_verilog_t8h16q64e64_a1ea472bce1207e4",
+          "internal_mw": 9.5655336380005,
+          "switching_mw": 3.1778817176819,
+          "dynamic_mw": 12.743415355682401,
+          "static_mw": 0.1724250625,
+          "total_mw": 12.9157981872559,
+          "pj_per_mac": 0.8072373867034938,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q64e64",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64/dp_top_t8h16q64e64__bf16",
+          "annotated_pins": 283312,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3860,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 86911,
+            "Ports": 1337,
+            "Pins": 283312
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 284649,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q64e64",
+            "verification_sha256": "e315af65e2037f4ef5b9f3fdd023db2f597c6082076a8b462d1a9383430bcb04",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64/dp_top_t8h16q64e64__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64/dp_top_t8h16q64e64__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q64e64",
+          "top": "dp_top_t8h16q64e64",
+          "format": "mxfp8_e4m3",
+          "native_k": 64,
+          "dataset_key": "mxfp8_e4m3_K64",
+          "gold_hit_1ulp": 0.9990234375,
+          "area_um2": 20110.528611,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q64e64_12041319",
+          "export_id": "DP_verilog_t8h16q64e64_a1ea472bce1207e4",
+          "internal_mw": 18.4941844940186,
+          "switching_mw": 5.6226711273193,
+          "dynamic_mw": 24.1168556213379,
+          "static_mw": 0.17501339062500001,
+          "total_mw": 24.2918567657471,
+          "pj_per_mac": 0.3795602619647984,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q64e64",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64/dp_top_t8h16q64e64__mxfp8_e4m3",
+          "annotated_pins": 283312,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 7381,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 86911,
+            "Ports": 1337,
+            "Pins": 283312
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 284649,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q64e64",
+            "verification_sha256": "e315af65e2037f4ef5b9f3fdd023db2f597c6082076a8b462d1a9383430bcb04",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "c989c9d6714eed732cdac6b2a4c68578c8c8a0dd43eb40f2335d9d7c72042d12",
+          "gls_results_sha256": "c989c9d6714eed732cdac6b2a4c68578c8c8a0dd43eb40f2335d9d7c72042d12",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64/dp_top_t8h16q64e64__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64/dp_top_t8h16q64e64__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K64",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "a3cef0f4edd2272e9572e6e307e68a78911315b425cd7ec1d109a4782d44f437",
+            "workload_reference_sha256": "402c98a3f786bdac320e2d454b176f5ad48ed5094648cade273228c124dd4659"
+          }
+        },
+        {
+          "profile": "t8h16q64e64",
+          "top": "dp_top_t8h16q64e64",
+          "format": "mxfp4_e2m1",
+          "native_k": 64,
+          "dataset_key": "mxfp4_e2m1_K64",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 20110.528611,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q64e64_12041319",
+          "export_id": "DP_verilog_t8h16q64e64_a1ea472bce1207e4",
+          "internal_mw": 7.9250841140747,
+          "switching_mw": 2.4868912696838,
+          "dynamic_mw": 10.4119753837585,
+          "static_mw": 0.16982478125,
+          "total_mw": 10.5817728042603,
+          "pj_per_mac": 0.1653402000665672,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q64e64",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64/dp_top_t8h16q64e64__mxfp4_e2m1",
+          "annotated_pins": 283312,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3452,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 86911,
+            "Ports": 1337,
+            "Pins": 283312
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 284649,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q64e64",
+            "verification_sha256": "e315af65e2037f4ef5b9f3fdd023db2f597c6082076a8b462d1a9383430bcb04",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "d43422bf11cf807f700a4c8ad5f17d2ff9e99634b1bc17f5e4c0918b29c56f28",
+          "gls_results_sha256": "d43422bf11cf807f700a4c8ad5f17d2ff9e99634b1bc17f5e4c0918b29c56f28",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64/dp_top_t8h16q64e64__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e64/dp_top_t8h16q64e64__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K64",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "ccad8e83492bbeec7deb37365c5cc5e3df441e8e1942a4625c12804d0e5d7289",
+            "workload_reference_sha256": "a2d37e83e2f3075ed6fbe0f67a8c49622ee50171aed1959bda037a85a3d01e6f"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q96e64",
+      "top": "dp_top_t8h16q96e64",
+      "run_id": "dc_dp_top_t8h16q96e64_12041305",
+      "export_id": "DP_verilog_t8h16q96e64_adc5918513edbad1",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 26632.175729,
+        "combinational_area_um2": 19101.192439,
+        "sequential_area_um2": 7530.98329
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 2.027e-06
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 9.12e-06
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 15.11,
+        "measured_all_cell_percent": 15.06,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 360,
+      "gated_registers": 10792,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e64_12041305/netlist/dp_top_t8h16q96e64_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e64_12041305/netlist/dp_top_t8h16q96e64.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e64_12041305/netlist/dp_top_t8h16q96e64.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 0,
+        "Q": 8,
+        "E": 0
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e64_12041305",
+      "points": [
+        {
+          "profile": "t8h16q96e64",
+          "top": "dp_top_t8h16q96e64",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 26632.175729,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q96e64_12041305",
+          "export_id": "DP_verilog_t8h16q96e64_adc5918513edbad1",
+          "internal_mw": 9.8005895614624,
+          "switching_mw": 3.190363407135,
+          "dynamic_mw": 12.9909529685974,
+          "static_mw": 0.24611146875,
+          "total_mw": 13.237010002136202,
+          "pj_per_mac": 0.8273131251335126,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q96e64_retry",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry/dp_top_t8h16q96e64__bf16",
+          "annotated_pins": 367030,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3964,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 113012,
+            "Ports": 1961,
+            "Pins": 367030
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 368991,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q96e64",
+            "verification_sha256": "5ebbdc81970ec326fb80f2d60b6b41ac40db3a77416716593e8279ae789a3bfa",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry/dp_top_t8h16q96e64__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry/dp_top_t8h16q96e64__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q96e64",
+          "top": "dp_top_t8h16q96e64",
+          "format": "mxfp8_e4m3",
+          "native_k": 96,
+          "dataset_key": "mxfp8_e4m3_K96",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 26632.175729,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q96e64_12041305",
+          "export_id": "DP_verilog_t8h16q96e64_adc5918513edbad1",
+          "internal_mw": 26.8382434844971,
+          "switching_mw": 7.9485359191895,
+          "dynamic_mw": 34.7867794036866,
+          "static_mw": 0.25121471875000007,
+          "total_mw": 35.0378913879395,
+          "pj_per_mac": 0.3649780352910365,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q96e64_retry",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry/dp_top_t8h16q96e64__mxfp8_e4m3",
+          "annotated_pins": 367030,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 10573,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 113012,
+            "Ports": 1961,
+            "Pins": 367030
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 368991,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q96e64",
+            "verification_sha256": "5ebbdc81970ec326fb80f2d60b6b41ac40db3a77416716593e8279ae789a3bfa",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "5ff442a2eced8eff859db4e872b0946d5ef1ed50bc4074eee19eec919f06408a",
+          "gls_results_sha256": "5ff442a2eced8eff859db4e872b0946d5ef1ed50bc4074eee19eec919f06408a",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry/dp_top_t8h16q96e64__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry/dp_top_t8h16q96e64__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K96",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "05273cddbe32fdecb6c535ee8ea8bdfa6be407e6a9c75a3ba316fc518f72b681",
+            "workload_reference_sha256": "d26a9145852e0e21f9c0527853de2ff152200aca54789e951c5b838e1fca46ec"
+          }
+        },
+        {
+          "profile": "t8h16q96e64",
+          "top": "dp_top_t8h16q96e64",
+          "format": "mxfp4_e2m1",
+          "native_k": 64,
+          "dataset_key": "mxfp4_e2m1_K64",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 26632.175729,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q96e64_12041305",
+          "export_id": "DP_verilog_t8h16q96e64_adc5918513edbad1",
+          "internal_mw": 8.1533870697021,
+          "switching_mw": 2.5267753601074,
+          "dynamic_mw": 10.680162429809501,
+          "static_mw": 0.24492618750000003,
+          "total_mw": 10.9250526428223,
+          "pj_per_mac": 0.17070394754409843,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q96e64_retry",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry/dp_top_t8h16q96e64__mxfp4_e2m1",
+          "annotated_pins": 367030,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3556,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 113012,
+            "Ports": 1961,
+            "Pins": 367030
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 368991,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q96e64",
+            "verification_sha256": "5ebbdc81970ec326fb80f2d60b6b41ac40db3a77416716593e8279ae789a3bfa",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "d43422bf11cf807f700a4c8ad5f17d2ff9e99634b1bc17f5e4c0918b29c56f28",
+          "gls_results_sha256": "d43422bf11cf807f700a4c8ad5f17d2ff9e99634b1bc17f5e4c0918b29c56f28",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry/dp_top_t8h16q96e64__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e64_retry/dp_top_t8h16q96e64__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K64",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "ccad8e83492bbeec7deb37365c5cc5e3df441e8e1942a4625c12804d0e5d7289",
+            "workload_reference_sha256": "a2d37e83e2f3075ed6fbe0f67a8c49622ee50171aed1959bda037a85a3d01e6f"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q128e64",
+      "top": "dp_top_t8h16q128e64",
+      "run_id": "dc_dp_top_t8h16q128e64_12041407",
+      "export_id": "DP_verilog_t8h16q128e64_2b055cdeb1b77d84",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 33836.61787,
+        "combinational_area_um2": 24103.96906,
+        "sequential_area_um2": 9732.64881
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 3.8743e-05
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 0.001011401
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 22.91,
+        "measured_all_cell_percent": 22.84,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 412,
+      "gated_registers": 13830,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e64_12041407/netlist/dp_top_t8h16q128e64_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e64_12041407/netlist/dp_top_t8h16q128e64.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e64_12041407/netlist/dp_top_t8h16q128e64.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 0,
+        "Q": 12,
+        "E": 0
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e64_12041407",
+      "points": [
+        {
+          "profile": "t8h16q128e64",
+          "top": "dp_top_t8h16q128e64",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 33836.61787,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q128e64_12041407",
+          "export_id": "DP_verilog_t8h16q128e64_2b055cdeb1b77d84",
+          "internal_mw": 10.0914096832275,
+          "switching_mw": 3.3501148223877006,
+          "dynamic_mw": 13.4415245056152,
+          "static_mw": 0.3806955,
+          "total_mw": 13.8221597671509,
+          "pj_per_mac": 0.8638849854469313,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q128e64",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64/dp_top_t8h16q128e64__bf16",
+          "annotated_pins": 450032,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 4070,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 139436,
+            "Ports": 2585,
+            "Pins": 450032
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 452617,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q128e64",
+            "verification_sha256": "17dcb4a1df9bb573b743f39246d63ec139fc3c01dc76a15797e5384a8fd69373",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64/dp_top_t8h16q128e64__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64/dp_top_t8h16q128e64__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q128e64",
+          "top": "dp_top_t8h16q128e64",
+          "format": "mxfp8_e4m3",
+          "native_k": 128,
+          "dataset_key": "mxfp8_e4m3_K128",
+          "gold_hit_1ulp": 0.9990234375,
+          "area_um2": 33836.61787,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q128e64_12041407",
+          "export_id": "DP_verilog_t8h16q128e64_2b055cdeb1b77d84",
+          "internal_mw": 35.1180648803711,
+          "switching_mw": 10.7109308242798,
+          "dynamic_mw": 45.8289957046509,
+          "static_mw": 0.3852459375,
+          "total_mw": 46.2139434814453,
+          "pj_per_mac": 0.3610464334487914,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q128e64",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64/dp_top_t8h16q128e64__mxfp8_e4m3",
+          "annotated_pins": 450032,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 13767,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 139436,
+            "Ports": 2585,
+            "Pins": 450032
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 452617,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q128e64",
+            "verification_sha256": "17dcb4a1df9bb573b743f39246d63ec139fc3c01dc76a15797e5384a8fd69373",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "0c809d701da26719cc9ecaea952e7f609a6966c1b0be119d95cf59071e0434d0",
+          "gls_results_sha256": "0c809d701da26719cc9ecaea952e7f609a6966c1b0be119d95cf59071e0434d0",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64/dp_top_t8h16q128e64__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64/dp_top_t8h16q128e64__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K128",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "590aeb0a3c4401279475c77c71bc9abfe07f3bb19ed5ef71556ba2c4b9ca5c27",
+            "workload_reference_sha256": "7c38be8ec363f3415e24977b85c8e755e5453a9c1401354e160b40e41ff59696"
+          }
+        },
+        {
+          "profile": "t8h16q128e64",
+          "top": "dp_top_t8h16q128e64",
+          "format": "mxfp4_e2m1",
+          "native_k": 64,
+          "dataset_key": "mxfp4_e2m1_K64",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 33836.61787,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q128e64_12041407",
+          "export_id": "DP_verilog_t8h16q128e64_2b055cdeb1b77d84",
+          "internal_mw": 8.4227714538574,
+          "switching_mw": 2.6899476051331,
+          "dynamic_mw": 11.1127190589905,
+          "static_mw": 0.37812928125,
+          "total_mw": 11.4908237457275,
+          "pj_per_mac": 0.1795441210269922,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q128e64",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64/dp_top_t8h16q128e64__mxfp4_e2m1",
+          "annotated_pins": 450032,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3662,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 139436,
+            "Ports": 2585,
+            "Pins": 450032
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 452617,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q128e64",
+            "verification_sha256": "17dcb4a1df9bb573b743f39246d63ec139fc3c01dc76a15797e5384a8fd69373",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "d43422bf11cf807f700a4c8ad5f17d2ff9e99634b1bc17f5e4c0918b29c56f28",
+          "gls_results_sha256": "d43422bf11cf807f700a4c8ad5f17d2ff9e99634b1bc17f5e4c0918b29c56f28",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64/dp_top_t8h16q128e64__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e64/dp_top_t8h16q128e64__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K64",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "ccad8e83492bbeec7deb37365c5cc5e3df441e8e1942a4625c12804d0e5d7289",
+            "workload_reference_sha256": "a2d37e83e2f3075ed6fbe0f67a8c49622ee50171aed1959bda037a85a3d01e6f"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q64e128",
+      "top": "dp_top_t8h16q64e128",
+      "run_id": "dc_dp_top_t8h16q64e128_12041337",
+      "export_id": "DP_verilog_t8h16q64e128_be9e6ec2b44b3538",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 23209.021571,
+        "combinational_area_um2": 17145.372913,
+        "sequential_area_um2": 6063.648658
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 2.265e-06
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 0.001000464
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 12.26,
+        "measured_all_cell_percent": 12.21,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 392,
+      "gated_registers": 8641,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e128_12041337/netlist/dp_top_t8h16q64e128_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e128_12041337/netlist/dp_top_t8h16q64e128.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e128_12041337/netlist/dp_top_t8h16q64e128.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 4,
+        "Q": 0,
+        "E": 0
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q64e128_12041337",
+      "points": [
+        {
+          "profile": "t8h16q64e128",
+          "top": "dp_top_t8h16q64e128",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 23209.021571,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q64e128_12041337",
+          "export_id": "DP_verilog_t8h16q64e128_be9e6ec2b44b3538",
+          "internal_mw": 9.5857276916504,
+          "switching_mw": 3.1471948623657,
+          "dynamic_mw": 12.732922554016099,
+          "static_mw": 0.177163984375,
+          "total_mw": 12.910053253173801,
+          "pj_per_mac": 0.8068783283233626,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q64e128",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128/dp_top_t8h16q64e128__bf16",
+          "annotated_pins": 341867,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3950,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 103877,
+            "Ports": 1337,
+            "Pins": 341867
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 343204,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q64e128",
+            "verification_sha256": "32260060d37430732e6dad27469315896a73dd81fa72415761a2e18a3122e4c3",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128/dp_top_t8h16q64e128__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128/dp_top_t8h16q64e128__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q64e128",
+          "top": "dp_top_t8h16q64e128",
+          "format": "mxfp8_e4m3",
+          "native_k": 64,
+          "dataset_key": "mxfp8_e4m3_K64",
+          "gold_hit_1ulp": 0.9990234375,
+          "area_um2": 23209.021571,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q64e128_12041337",
+          "export_id": "DP_verilog_t8h16q64e128_be9e6ec2b44b3538",
+          "internal_mw": 19.254228591918903,
+          "switching_mw": 5.9513382911682,
+          "dynamic_mw": 25.2055668830871,
+          "static_mw": 0.182023703125,
+          "total_mw": 25.3876132965088,
+          "pj_per_mac": 0.39668145775795,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q64e128",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128/dp_top_t8h16q64e128__mxfp8_e4m3",
+          "annotated_pins": 341867,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 7731,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 103877,
+            "Ports": 1337,
+            "Pins": 341867
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 343204,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q64e128",
+            "verification_sha256": "32260060d37430732e6dad27469315896a73dd81fa72415761a2e18a3122e4c3",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "c989c9d6714eed732cdac6b2a4c68578c8c8a0dd43eb40f2335d9d7c72042d12",
+          "gls_results_sha256": "c989c9d6714eed732cdac6b2a4c68578c8c8a0dd43eb40f2335d9d7c72042d12",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128/dp_top_t8h16q64e128__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128/dp_top_t8h16q64e128__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K64",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "a3cef0f4edd2272e9572e6e307e68a78911315b425cd7ec1d109a4782d44f437",
+            "workload_reference_sha256": "402c98a3f786bdac320e2d454b176f5ad48ed5094648cade273228c124dd4659"
+          }
+        },
+        {
+          "profile": "t8h16q64e128",
+          "top": "dp_top_t8h16q64e128",
+          "format": "mxfp4_e2m1",
+          "native_k": 128,
+          "dataset_key": "mxfp4_e2m1_K128",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 23209.021571,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q64e128_12041337",
+          "export_id": "DP_verilog_t8h16q64e128_be9e6ec2b44b3538",
+          "internal_mw": 13.9700584411621,
+          "switching_mw": 4.2123169898987,
+          "dynamic_mw": 18.182375431060798,
+          "static_mw": 0.177979125,
+          "total_mw": 18.3602886199951,
+          "pj_per_mac": 0.14343975484371171,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q64e128",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128/dp_top_t8h16q64e128__mxfp4_e2m1",
+          "annotated_pins": 341867,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 6031,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 103877,
+            "Ports": 1337,
+            "Pins": 341867
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 343204,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q64e128",
+            "verification_sha256": "32260060d37430732e6dad27469315896a73dd81fa72415761a2e18a3122e4c3",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "653c6f287076cf66548fb46ecc10e965e5b95e8835752063bf2c3b5098fd4730",
+          "gls_results_sha256": "653c6f287076cf66548fb46ecc10e965e5b95e8835752063bf2c3b5098fd4730",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128/dp_top_t8h16q64e128__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q64e128/dp_top_t8h16q64e128__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K128",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "f7350595961c54d93f14998ac0c71c1f71abddcfb781ae5def42ada438dc8a76",
+            "workload_reference_sha256": "f63666b1c598e0e44f6aaa8f4e5ada06849f10b0d95fe419dc5d71de8ae9dbeb"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q32e192",
+      "top": "dp_top_t8h16q32e192",
+      "run_id": "dc_dp_top_t8h16q32e192_12041329",
+      "export_id": "DP_verilog_t8h16q32e192_7a1fb89cf444f0ca",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 22829.617317,
+        "combinational_area_um2": 16978.010381,
+        "sequential_area_um2": 5851.606935
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 0.0
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 0.001001343
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 17.08,
+        "measured_all_cell_percent": 17.01,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 384,
+      "gated_registers": 8288,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e192_12041329/netlist/dp_top_t8h16q32e192_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e192_12041329/netlist/dp_top_t8h16q32e192.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e192_12041329/netlist/dp_top_t8h16q32e192.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 0,
+        "Q": 0,
+        "E": 8
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e192_12041329",
+      "points": [
+        {
+          "profile": "t8h16q32e192",
+          "top": "dp_top_t8h16q32e192",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 22829.617317,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e192_12041329",
+          "export_id": "DP_verilog_t8h16q32e192_7a1fb89cf444f0ca",
+          "internal_mw": 9.7462148666382,
+          "switching_mw": 3.1209449768066,
+          "dynamic_mw": 12.8671598434448,
+          "static_mw": 0.21231115625000002,
+          "total_mw": 13.0794372558594,
+          "pj_per_mac": 0.8174648284912125,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e192",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192/dp_top_t8h16q32e192__bf16",
+          "annotated_pins": 317113,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 3972,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 99526,
+            "Ports": 1961,
+            "Pins": 317113
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 319074,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e192",
+            "verification_sha256": "c7984d7efedd948739c49bd6c1ce6777cb260b0e8c3f1d42c2ba05e12053928f",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192/dp_top_t8h16q32e192__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192/dp_top_t8h16q32e192__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q32e192",
+          "top": "dp_top_t8h16q32e192",
+          "format": "mxfp8_e4m3",
+          "native_k": 32,
+          "dataset_key": "mxfp8_e4m3_K32",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 22829.617317,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e192_12041329",
+          "export_id": "DP_verilog_t8h16q32e192_7a1fb89cf444f0ca",
+          "internal_mw": 10.85484790802,
+          "switching_mw": 3.3653168678284,
+          "dynamic_mw": 14.2201647758484,
+          "static_mw": 0.21312787500000002,
+          "total_mw": 14.4332637786865,
+          "pj_per_mac": 0.45103949308395314,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e192",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192/dp_top_t8h16q32e192__mxfp8_e4m3",
+          "annotated_pins": 317113,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 4404,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 99526,
+            "Ports": 1961,
+            "Pins": 317113
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 319074,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e192",
+            "verification_sha256": "c7984d7efedd948739c49bd6c1ce6777cb260b0e8c3f1d42c2ba05e12053928f",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "gls_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192/dp_top_t8h16q32e192__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192/dp_top_t8h16q32e192__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K32",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "a9b860019cd86e128d6ed797b94c947504e2eec86d26c167ab5736a57aa7deb9",
+            "workload_reference_sha256": "f93a391b7f15998369df43afc68e66f59aa3aa628e62568a1f1976a5a70ee221"
+          }
+        },
+        {
+          "profile": "t8h16q32e192",
+          "top": "dp_top_t8h16q32e192",
+          "format": "mxfp4_e2m1",
+          "native_k": 192,
+          "dataset_key": "mxfp4_e2m1_K192",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 22829.617317,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e192_12041329",
+          "export_id": "DP_verilog_t8h16q32e192_7a1fb89cf444f0ca",
+          "internal_mw": 16.779375076293903,
+          "switching_mw": 5.0119528770447,
+          "dynamic_mw": 21.7913279533386,
+          "static_mw": 0.21345050000000002,
+          "total_mw": 22.0047588348389,
+          "pj_per_mac": 0.1146081189314526,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e192",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192/dp_top_t8h16q32e192__mxfp4_e2m1",
+          "annotated_pins": 317113,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 6901,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 99526,
+            "Ports": 1961,
+            "Pins": 317113
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 319074,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e192",
+            "verification_sha256": "c7984d7efedd948739c49bd6c1ce6777cb260b0e8c3f1d42c2ba05e12053928f",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "2c8e3a75e23099bb54cbc99b8ffcf70a89ccd71553ac48ab6a388aa47a7abbea",
+          "gls_results_sha256": "2c8e3a75e23099bb54cbc99b8ffcf70a89ccd71553ac48ab6a388aa47a7abbea",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192/dp_top_t8h16q32e192__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e192/dp_top_t8h16q32e192__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K192",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "4575f79dfe4f366663219c1c9835eb1a44457a30054061241d73f7720758d1b5",
+            "workload_reference_sha256": "d910fe9f135b15400607565e679d810ac65edb3219139cad4d5303e22d9498b1"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q32e256",
+      "top": "dp_top_t8h16q32e256",
+      "run_id": "dc_dp_top_t8h16q32e256_12041339",
+      "export_id": "DP_verilog_t8h16q32e256_b2dd3ef6b29660f4",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 28300.787902,
+        "combinational_area_um2": 21169.152312,
+        "sequential_area_um2": 7131.635591
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 2.98e-06
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 0.001007617
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 19.19,
+        "measured_all_cell_percent": 19.11,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 448,
+      "gated_registers": 10074,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e256_12041339/netlist/dp_top_t8h16q32e256_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e256_12041339/netlist/dp_top_t8h16q32e256.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e256_12041339/netlist/dp_top_t8h16q32e256.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 0,
+        "Q": 0,
+        "E": 12
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q32e256_12041339",
+      "points": [
+        {
+          "profile": "t8h16q32e256",
+          "top": "dp_top_t8h16q32e256",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 28300.787902,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e256_12041339",
+          "export_id": "DP_verilog_t8h16q32e256_b2dd3ef6b29660f4",
+          "internal_mw": 9.9574003219604,
+          "switching_mw": 3.3056139945984,
+          "dynamic_mw": 13.2630143165588,
+          "static_mw": 0.2906466875,
+          "total_mw": 13.553599357605,
+          "pj_per_mac": 0.8470999598503125,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e256",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256/dp_top_t8h16q32e256__bf16",
+          "annotated_pins": 373456,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 4082,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 118076,
+            "Ports": 2585,
+            "Pins": 373456
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 376041,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e256",
+            "verification_sha256": "03f3829456b2ae39b46482bd81ddbef76c2315226921b2189d7a9edc279343e8",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256/dp_top_t8h16q32e256__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256/dp_top_t8h16q32e256__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q32e256",
+          "top": "dp_top_t8h16q32e256",
+          "format": "mxfp8_e4m3",
+          "native_k": 32,
+          "dataset_key": "mxfp8_e4m3_K32",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 28300.787902,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e256_12041339",
+          "export_id": "DP_verilog_t8h16q32e256_b2dd3ef6b29660f4",
+          "internal_mw": 11.033935546875,
+          "switching_mw": 3.5739502906799,
+          "dynamic_mw": 14.6078858375549,
+          "static_mw": 0.291005875,
+          "total_mw": 14.8988361358643,
+          "pj_per_mac": 0.4655886292457594,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e256",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256/dp_top_t8h16q32e256__mxfp8_e4m3",
+          "annotated_pins": 373456,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 4514,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 118076,
+            "Ports": 2585,
+            "Pins": 373456
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 376041,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e256",
+            "verification_sha256": "03f3829456b2ae39b46482bd81ddbef76c2315226921b2189d7a9edc279343e8",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "gls_results_sha256": "18a49d7a33212fa3d68a637debb59d0563331214d6ba1fa087d34c4beacc4360",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256/dp_top_t8h16q32e256__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256/dp_top_t8h16q32e256__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K32",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "a9b860019cd86e128d6ed797b94c947504e2eec86d26c167ab5736a57aa7deb9",
+            "workload_reference_sha256": "f93a391b7f15998369df43afc68e66f59aa3aa628e62568a1f1976a5a70ee221"
+          }
+        },
+        {
+          "profile": "t8h16q32e256",
+          "top": "dp_top_t8h16q32e256",
+          "format": "mxfp4_e2m1",
+          "native_k": 256,
+          "dataset_key": "mxfp4_e2m1_K256",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 28300.787902,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q32e256_12041339",
+          "export_id": "DP_verilog_t8h16q32e256_b2dd3ef6b29660f4",
+          "internal_mw": 21.3074169158936,
+          "switching_mw": 6.619056701660201,
+          "dynamic_mw": 27.9264736175538,
+          "static_mw": 0.292446625,
+          "total_mw": 28.2190551757812,
+          "pj_per_mac": 0.11023068428039531,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q32e256",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256/dp_top_t8h16q32e256__mxfp4_e2m1",
+          "annotated_pins": 373456,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 8679,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 118076,
+            "Ports": 2585,
+            "Pins": 373456
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 376041,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q32e256",
+            "verification_sha256": "03f3829456b2ae39b46482bd81ddbef76c2315226921b2189d7a9edc279343e8",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "0fb5ece088c341954cf6c70f14a9ff6e99322cef629ce978568df1cae4ff6696",
+          "gls_results_sha256": "0fb5ece088c341954cf6c70f14a9ff6e99322cef629ce978568df1cae4ff6696",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256/dp_top_t8h16q32e256__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q32e256/dp_top_t8h16q32e256__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K256",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "179897877ea791befea7d778c7de2bfae8cc5416a98815f1d9dd4311c2c96a70",
+            "workload_reference_sha256": "694657b79f015c4d722c3d17a5a1e2eccb92e83df7a459039467576f991bdd76"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q96e192",
+      "top": "dp_top_t8h16q96e192",
+      "run_id": "dc_dp_top_t8h16q96e192_12041406",
+      "export_id": "DP_verilog_t8h16q96e192_b20b1f6b48329591",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-incremental",
+      "area": {
+        "total_cell_area_um2": 32629.137579,
+        "combinational_area_um2": 23830.511944,
+        "sequential_area_um2": 8798.625635
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 1.192e-06
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 0.001009688
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 14.61,
+        "measured_all_cell_percent": 14.56,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 528,
+      "gated_registers": 12557,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e192_12041406/netlist/dp_top_t8h16q96e192_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e192_12041406/netlist/dp_top_t8h16q96e192.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e192_12041406/netlist/dp_top_t8h16q96e192.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 8,
+        "Q": 0,
+        "E": 0
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q96e192_12041406",
+      "points": [
+        {
+          "profile": "t8h16q96e192",
+          "top": "dp_top_t8h16q96e192",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 32629.137579,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q96e192_12041406",
+          "export_id": "DP_verilog_t8h16q96e192_b20b1f6b48329591",
+          "internal_mw": 9.8705253601074,
+          "switching_mw": 3.1694555282593,
+          "dynamic_mw": 13.0399808883667,
+          "static_mw": 0.28098690625,
+          "total_mw": 13.3209171295166,
+          "pj_per_mac": 0.8325573205947875,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q96e192",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192/dp_top_t8h16q96e192__bf16",
+          "annotated_pins": 475428,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 4138,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 144543,
+            "Ports": 1961,
+            "Pins": 475428
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 477389,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q96e192",
+            "verification_sha256": "f1fd398a149f8155441fecb8bb46f0141c83660e2a0a9264111812bed305ed01",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192/dp_top_t8h16q96e192__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192/dp_top_t8h16q96e192__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q96e192",
+          "top": "dp_top_t8h16q96e192",
+          "format": "mxfp8_e4m3",
+          "native_k": 96,
+          "dataset_key": "mxfp8_e4m3_K96",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 32629.137579,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q96e192_12041406",
+          "export_id": "DP_verilog_t8h16q96e192_b20b1f6b48329591",
+          "internal_mw": 28.3291320800781,
+          "switching_mw": 8.6142320632935,
+          "dynamic_mw": 36.943364143371596,
+          "static_mw": 0.28761271875000005,
+          "total_mw": 37.2308921813965,
+          "pj_per_mac": 0.38782179355621355,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q96e192",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192/dp_top_t8h16q96e192__mxfp8_e4m3",
+          "annotated_pins": 475428,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 11267,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 144543,
+            "Ports": 1961,
+            "Pins": 475428
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 477389,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q96e192",
+            "verification_sha256": "f1fd398a149f8155441fecb8bb46f0141c83660e2a0a9264111812bed305ed01",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "5ff442a2eced8eff859db4e872b0946d5ef1ed50bc4074eee19eec919f06408a",
+          "gls_results_sha256": "5ff442a2eced8eff859db4e872b0946d5ef1ed50bc4074eee19eec919f06408a",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192/dp_top_t8h16q96e192__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192/dp_top_t8h16q96e192__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K96",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "05273cddbe32fdecb6c535ee8ea8bdfa6be407e6a9c75a3ba316fc518f72b681",
+            "workload_reference_sha256": "d26a9145852e0e21f9c0527853de2ff152200aca54789e951c5b838e1fca46ec"
+          }
+        },
+        {
+          "profile": "t8h16q96e192",
+          "top": "dp_top_t8h16q96e192",
+          "format": "mxfp4_e2m1",
+          "native_k": 192,
+          "dataset_key": "mxfp4_e2m1_K192",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 32629.137579,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q96e192_12041406",
+          "export_id": "DP_verilog_t8h16q96e192_b20b1f6b48329591",
+          "internal_mw": 20.511295318603505,
+          "switching_mw": 6.1213178634644,
+          "dynamic_mw": 26.632613182067903,
+          "static_mw": 0.28205834375,
+          "total_mw": 26.9145641326904,
+          "pj_per_mac": 0.14018002152442918,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q96e192",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192/dp_top_t8h16q96e192__mxfp4_e2m1",
+          "annotated_pins": 475428,
+          "gate_priming_cycles": 0,
+          "active_clock_pins": 8707,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 144543,
+            "Ports": 1961,
+            "Pins": 475428
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 477389,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q96e192",
+            "verification_sha256": "f1fd398a149f8155441fecb8bb46f0141c83660e2a0a9264111812bed305ed01",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "2c8e3a75e23099bb54cbc99b8ffcf70a89ccd71553ac48ab6a388aa47a7abbea",
+          "gls_results_sha256": "2c8e3a75e23099bb54cbc99b8ffcf70a89ccd71553ac48ab6a388aa47a7abbea",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192/dp_top_t8h16q96e192__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q96e192/dp_top_t8h16q96e192__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K192",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "4575f79dfe4f366663219c1c9835eb1a44457a30054061241d73f7720758d1b5",
+            "workload_reference_sha256": "d910fe9f135b15400607565e679d810ac65edb3219139cad4d5303e22d9498b1"
+          }
+        }
+      ]
+    },
+    {
+      "profile": "t8h16q128e256",
+      "top": "dp_top_t8h16q128e256",
+      "run_id": "dc_dp_top_t8h16q128e256_12041354",
+      "export_id": "DP_verilog_t8h16q128e256_1b0a73ea87d59411",
+      "core_export_id": "DP_verilog_9b5d13ef410fddbf",
+      "constraint_id": "dp-mixed-l8-1000mhz-align-flat-incremental",
+      "area": {
+        "total_cell_area_um2": 40910.487769,
+        "combinational_area_um2": 29407.2611,
+        "sequential_area_um2": 11503.226669
+      },
+      "setup": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 1.3232e-05
+      },
+      "hold": {
+        "status": "PASS",
+        "wns_ns": 0.0,
+        "tns_ns": 0.0,
+        "violating_paths": 0,
+        "worst_reported_slack_ns": 0.001000345
+      },
+      "multi_vt": {
+        "max_cell_percent": 25.0,
+        "measured_nonblackbox_cell_percent": 16.48,
+        "measured_all_cell_percent": 16.42,
+        "status": "PASS"
+      },
+      "flow_pass": true,
+      "electrical_violations": [],
+      "icg_instances": 664,
+      "gated_registers": 16475,
+      "mapped_verilog": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e256_12041354/netlist/dp_top_t8h16q128e256_mapped.v",
+      "ddc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e256_12041354/netlist/dp_top_t8h16q128e256.ddc",
+      "sdc": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e256_12041354/netlist/dp_top_t8h16q128e256.sdc",
+      "ratio": {
+        "Base": 4,
+        "QE": 12,
+        "Q": 0,
+        "E": 0
+      },
+      "run": "hw/dc_syn/runs/dp_ratios_1ghz/2026-12-04-v1/dc_dp_top_t8h16q128e256_12041354",
+      "points": [
+        {
+          "profile": "t8h16q128e256",
+          "top": "dp_top_t8h16q128e256",
+          "format": "bf16",
+          "native_k": 16,
+          "dataset_key": "bf16_K16",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 40910.487769,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q128e256_12041354",
+          "export_id": "DP_verilog_t8h16q128e256_1b0a73ea87d59411",
+          "internal_mw": 10.024317741394002,
+          "switching_mw": 3.2618701457977,
+          "dynamic_mw": 13.286187887191701,
+          "static_mw": 0.38042071875,
+          "total_mw": 13.666591644287102,
+          "pj_per_mac": 0.8541619777679439,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q128e256_primed",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed/dp_top_t8h16q128e256__bf16",
+          "annotated_pins": 591320,
+          "gate_priming_cycles": 128,
+          "active_clock_pins": 4328,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 180185,
+            "Ports": 2585,
+            "Pins": 591320
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 593905,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q128e256",
+            "verification_sha256": "d94b87a6af0e112cf47a2eef7133ee6152223716908d5c0aec5e03d4c429689f",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "gls_results_sha256": "f0e1bbc7ff3a3a00f980e4481393537bb06c383dd5713b5fe8e05c2414467371",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed/dp_top_t8h16q128e256__bf16/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed/dp_top_t8h16q128e256__bf16/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "bf16_K16",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "85207329a54da1f511dc238ea26a8af0b99a357e4bd4beb2869a3e7824b0d772",
+            "workload_reference_sha256": "eed0594dc74a22c2fcf5a6d59b35e61db154306f47b2d9e504bb4a0621e1e44a"
+          }
+        },
+        {
+          "profile": "t8h16q128e256",
+          "top": "dp_top_t8h16q128e256",
+          "format": "mxfp8_e4m3",
+          "native_k": 128,
+          "dataset_key": "mxfp8_e4m3_K128",
+          "gold_hit_1ulp": 0.9990234375,
+          "area_um2": 40910.487769,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q128e256_12041354",
+          "export_id": "DP_verilog_t8h16q128e256_1b0a73ea87d59411",
+          "internal_mw": 36.9468116760254,
+          "switching_mw": 11.2885589599609,
+          "dynamic_mw": 48.2353706359863,
+          "static_mw": 0.3996785,
+          "total_mw": 48.6345901489258,
+          "pj_per_mac": 0.37995773553848283,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q128e256_primed",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed/dp_top_t8h16q128e256__mxfp8_e4m3",
+          "annotated_pins": 591320,
+          "gate_priming_cycles": 128,
+          "active_clock_pins": 14805,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 180185,
+            "Ports": 2585,
+            "Pins": 591320
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 593905,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q128e256",
+            "verification_sha256": "d94b87a6af0e112cf47a2eef7133ee6152223716908d5c0aec5e03d4c429689f",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "0c809d701da26719cc9ecaea952e7f609a6966c1b0be119d95cf59071e0434d0",
+          "gls_results_sha256": "0c809d701da26719cc9ecaea952e7f609a6966c1b0be119d95cf59071e0434d0",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed/dp_top_t8h16q128e256__mxfp8_e4m3/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed/dp_top_t8h16q128e256__mxfp8_e4m3/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp8_e4m3_K128",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "590aeb0a3c4401279475c77c71bc9abfe07f3bb19ed5ef71556ba2c4b9ca5c27",
+            "workload_reference_sha256": "7c38be8ec363f3415e24977b85c8e755e5453a9c1401354e160b40e41ff59696"
+          }
+        },
+        {
+          "profile": "t8h16q128e256",
+          "top": "dp_top_t8h16q128e256",
+          "format": "mxfp4_e2m1",
+          "native_k": 256,
+          "dataset_key": "mxfp4_e2m1_K256",
+          "gold_hit_1ulp": 1.0,
+          "area_um2": 40910.487769,
+          "frequency_mhz": 1000.0,
+          "pvt": "TT/0.7V/85C",
+          "dc_run_id": "dc_dp_top_t8h16q128e256_12041354",
+          "export_id": "DP_verilog_t8h16q128e256_1b0a73ea87d59411",
+          "internal_mw": 26.8572463989258,
+          "switching_mw": 8.0079040527344,
+          "dynamic_mw": 34.8651504516602,
+          "static_mw": 0.385736125,
+          "total_mw": 35.250480651855504,
+          "pj_per_mac": 0.13769719004631056,
+          "status": "PASS",
+          "power_campaign": "power_v20_n12_nonzero_20261204_t8h16q128e256_primed",
+          "point": "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed/dp_top_t8h16q128e256__mxfp4_e2m1",
+          "annotated_pins": 591320,
+          "gate_priming_cycles": 128,
+          "active_clock_pins": 11385,
+          "duration_ns": 512.0,
+          "annotation": {
+            "Nets": 180185,
+            "Ports": 2585,
+            "Pins": 591320
+          },
+          "saif_audit": {
+            "status": "PASS",
+            "duration_fs": 512000000.0,
+            "timescale_fs": 1.0,
+            "checked_power_pins": 593905,
+            "missing_power_pins": 0,
+            "power_pin_xz": 0,
+            "missing_examples": [],
+            "unknown_examples": [],
+            "scope": "dp_power_tb/dut",
+            "activity_format": "saif",
+            "capture": "vcs_native"
+          },
+          "power_compiler_version": "X-2025.06",
+          "clock_slew_ns": 0.1,
+          "workload_verification": {
+            "verify_run": "test/runs/dp_top_eval/v20_n12_1000mhz_nonzero_c_20261204/t8h16q128e256",
+            "verification_sha256": "d94b87a6af0e112cf47a2eef7133ee6152223716908d5c0aec5e03d4c429689f",
+            "dataset_manifest_sha256": "2f158507000c6e7afb3d8eaa51640385725e113b225772e6d884db5c61428a84"
+          },
+          "rtl_results_sha256": "0fb5ece088c341954cf6c70f14a9ff6e99322cef629ce978568df1cae4ff6696",
+          "gls_results_sha256": "0fb5ece088c341954cf6c70f14a9ff6e99322cef629ce978568df1cae4ff6696",
+          "vcs_version": "X-2025.06-1_Full64",
+          "saifs": [
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed/dp_top_t8h16q128e256__mxfp4_e2m1/activity.saif.gz",
+            "hw/power/runs/dp_ratios_1ghz/2026-12-04-v1/power_v20_n12_nonzero_20261204_t8h16q128e256_primed/dp_top_t8h16q128e256__mxfp4_e2m1/native.saif.gz"
+          ],
+          "workload_provenance": {
+            "dataset_key": "mxfp4_e2m1_K256",
+            "dataset_seed": 20261204,
+            "workload_cases": 1024,
+            "workload_input_sha256": "179897877ea791befea7d778c7de2bfae8cc5416a98815f1d9dd4311c2c96a70",
+            "workload_reference_sha256": "694657b79f015c4d722c3d17a5a1e2eccb92e83df7a459039467576f991bdd76"
+          }
+        }
+      ]
+    }
+  ]
+}

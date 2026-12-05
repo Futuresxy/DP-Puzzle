@@ -1,6 +1,6 @@
 # 单 DP 真实负载功耗
 
-当前入口 `scripts/run_power.py` 使用通过 v2 门禁的 DC run 和对应的 Verilator 原生 K 回执。每点使用仓库 `dataset_power_multik_v1/<格式>/K<原生K>` 的前 1,024 笔 Qwen3-8B 数据，未参与的物理组输入保持为零。真实负载运行流程见 [EDA 流程](../eda-flow.md) 和 [记录索引](records/README.md)。
+当前入口 `scripts/run_power.py` 使用通过 v2 门禁的 DC run 和对应的 Verilator 原生 K 回执。每点使用仓库 `dataset_power_multik_v1/<格式>/K<原生K>` 的前 1,024 笔 Qwen3-8B 数据，未参与的物理组输入保持为零。真实负载运行流程见 [EDA 流程](../eda-flow.md) 和 [实验索引](../lab/README.md)。
 
 ## 运行
 
@@ -8,13 +8,14 @@
 
 ```bash
 python3.11 hw/power/scripts/setup_dependency.py --source-repo /path/to/Quant_LLM_Chip_Codesign
+lab=dp_high_frequency/2026-12-05-v2
 
 # RTL 重放与逐位核对，允许仅 prepare 的 DC run
-python3.11 hw/power/scripts/run_power.py --dc-run "hw/dc_syn/runs/$run_id" \
+python3.11 hw/power/scripts/run_power.py --dc-run "hw/dc_syn/runs/$lab/$run_id" --lab "$lab" \
   --formats bf16 --run-id power_base_rtl_check --rtl-only
 
 # 完整功耗测量，使用已完成且通过门禁的 DC run
-python3.11 hw/power/scripts/run_power.py --dc-run "hw/dc_syn/runs/$run_id" \
+python3.11 hw/power/scripts/run_power.py --dc-run "hw/dc_syn/runs/$lab/$run_id" --lab "$lab" \
   --machine hw/power/configs/machine.local.json --formats bf16 \
   --run-id power_base_bf16
 ```
@@ -27,6 +28,6 @@ python3.11 hw/power/scripts/run_power.py --dc-run "hw/dc_syn/runs/$run_id" \
 
 每个格式保留 `power_audit.json`、`run.log`、测量报告与压缩 SAIF。有经证明的电气别名补全时，保留原生压缩 SAIF 和补全证据。测量成功后清理编译和回放中间件，失败点保留日志和最小诊断输入。汇总位于批次 `README.md`、`power_summary.json` 和 CSV。诊断模式的 `--allow-timing-fail` 记录 DC 时序状态。
 
-## 历史记录
+## 实验输出
 
-旧六架构的测量数值与计划作为历史记录保存。原始产物的当前保留情况见实验索引。 [原六架构结果](records/latest_six_retained.md) · [历史功耗计划](plans/latest_six_retained.json) · [现用记录](records/README.md)
+`--lab <实验名>/YYYY-MM-DD-vN` 将功耗批次写入 `hw/power/runs/<实验名>/<版本>/`，并允许从其他实验版本复用通过门禁的 DC。发布时将数据汇总和批次链接放入 [对应实验版本](../lab/README.md)。

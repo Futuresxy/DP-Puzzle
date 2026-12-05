@@ -10,4 +10,4 @@
 | [lab/](lab/README.md) | 论文 DP 实验的绘图数据与原始产物索引 |
 | [characterization/](characterization/README.md) | 面向 `ratio_dse` 的可追溯特征数据 |
 
-RTL 从 `src/` 冻结到 `hw/rtl/<export-id>/`，由 `test/` 回归。DC 和功耗按显式 export ID 与真实通过回执选定输入。DC 的网表、完整报告和日志放在本机 `dc_syn/runs/`，可共享的精简结果进入 `records/`。
+RTL 从 `src/` 冻结到 `hw/rtl/<export-id>/`，由 `test/` 回归。DC 和功耗按显式 export ID 与真实通过回执选定输入。网表、完整报告和日志按实验与版本放在本机 `dc_syn/runs/` 和 `power/runs/`。论文数据、报告及原始产物索引统一进入 [hw/lab](lab/README.md)。

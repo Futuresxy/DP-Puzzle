@@ -116,11 +116,11 @@ def generate(campaign, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-id', required=True)
+    parser.add_argument('--output', type=Path, required=True, help='Output stem in the experiment version')
     args = parser.parse_args()
     if not re.fullmatch(r'power_[A-Za-z0-9_]+', args.run_id):
         parser.error('Invalid run ID')
-    generate(ROOT / 'hw/power/runs' / args.run_id,
-             ROOT / 'hw/power/records' / args.run_id)
+    generate(ROOT / 'hw/power/runs' / args.run_id, args.output)
     print('PASS complete power summary ' + args.run_id)
 
 

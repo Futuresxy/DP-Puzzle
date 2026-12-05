@@ -11,7 +11,7 @@ from plot_area import (
 
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parents[1] / 'hw/dc_syn/records/dp_top_area_breakdown_1200mhz_20261204_views.csv'
+SOURCE = HERE.parents[1] / 'hw/lab/dp_top_area_breakdown/2026-12-04-v1/data.csv'
 OUTPUT = HERE / 'dp_top_1200mhz_area_breakdown.pdf'
 STYLE_KEYS = {
     'multiply': 'Mantissa & scale multiplication',

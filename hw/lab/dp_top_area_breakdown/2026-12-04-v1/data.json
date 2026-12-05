@@ -1,0 +1,533 @@
+{
+  "schema_version": 1,
+  "dc_run": "dc_dp_top_12041740",
+  "export_id": "DP_verilog_9b5d13ef410fddbf",
+  "frequency_mhz": 1200.0,
+  "technology": {
+    "corner": "TT",
+    "voltage_v": 0.7,
+    "temperature_c": 85
+  },
+  "full_area_um2": "14276.653056",
+  "logic_area_um2": "10925.236224",
+  "area_report": "hw/lab/dp_top_area_breakdown/2026-12-04-v1/breakdown.json",
+  "area_report_sha256": "1fc4e7c919e999b91f332b939fb2429a3254817978bf067214c20cb437da9926",
+  "cell_assignment_sha256": "ce51cffe08bc9ae123e7480e3222863ead9cb807b9ef7fc6bfa8df4779c4c8d8",
+  "script_sha256": "7550a1f6329e4ba7400d7c5389ed905b2908c8304304733cda7db2a80f5a9215",
+  "register_policy": "Attribute dedicated payload registers to their producer; all ICG and remaining shared/control or transport registers in Others.",
+  "combinational_groups": {
+    "unpack": [
+      "unpack"
+    ],
+    "multiply": [
+      "mantissa"
+    ],
+    "align": [
+      "local_align",
+      "global_align"
+    ],
+    "accumulate": [
+      "csa_cpa",
+      "scale_coeff",
+      "group_sum_scale",
+      "group_norm"
+    ],
+    "fp32": [
+      "output_round"
+    ],
+    "others": [
+      "front_exponent",
+      "shared"
+    ]
+  },
+  "categories": [
+    {
+      "category": "unpack",
+      "label": "Unpack",
+      "logic_um2": "1997.438976",
+      "register_um2": "721.907712",
+      "icg_um2": "0",
+      "total_um2": "2719.346688",
+      "logic_percent": 18.282798971541943,
+      "total_percent": 19.04750838542756
+    },
+    {
+      "category": "multiply",
+      "label": "Mantissa multiply",
+      "logic_um2": "2973.487104",
+      "register_um2": "568.184832",
+      "icg_um2": "0",
+      "total_um2": "3541.671936",
+      "logic_percent": 27.216684774906703,
+      "total_percent": 24.80743856496221
+    },
+    {
+      "category": "align",
+      "label": "Shift & align",
+      "logic_um2": "2524.852224",
+      "register_um2": "744.026112",
+      "icg_um2": "0",
+      "total_um2": "3268.878336",
+      "logic_percent": 23.110275807616258,
+      "total_percent": 22.89667139194224
+    },
+    {
+      "category": "accumulate",
+      "label": "Accumulation & scaling",
+      "logic_um2": "2175.455232",
+      "register_um2": "394.039296",
+      "icg_um2": "0",
+      "total_um2": "2569.494528",
+      "logic_percent": 19.912203154207972,
+      "total_percent": 17.997877499167267
+    },
+    {
+      "category": "fp32",
+      "label": "FP32 output",
+      "logic_um2": "302.469120",
+      "register_um2": "24.109056",
+      "icg_um2": "0",
+      "total_um2": "326.578176",
+      "logic_percent": 2.7685362018585127,
+      "total_percent": 2.2874981602410664
+    },
+    {
+      "category": "others",
+      "label": "Others",
+      "logic_um2": "951.533568",
+      "register_um2": "748.744704",
+      "icg_um2": "150.405120",
+      "total_um2": "1850.683392",
+      "logic_percent": 8.709501089868608,
+      "total_percent": 12.963005998259652
+    }
+  ],
+  "register_details": [
+    {
+      "group": "accumulate",
+      "field": "s1_s2_scale_coeff",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "accumulate",
+      "field": "s2_s3_scale_coeff",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "accumulate",
+      "field": "s3_s4_scale_coeff",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "accumulate",
+      "field": "s3_s4_sop_hi SOP bits",
+      "area_um2": "75.018240",
+      "cell_count": 112
+    },
+    {
+      "group": "accumulate",
+      "field": "s3_s4_sop_lo",
+      "area_um2": "84.934656",
+      "cell_count": 128
+    },
+    {
+      "group": "accumulate",
+      "field": "s4_s5_flags[3] group sum sign",
+      "area_um2": "2.654208",
+      "cell_count": 4
+    },
+    {
+      "group": "accumulate",
+      "field": "s4_s5_float_meta",
+      "area_um2": "60.788736",
+      "cell_count": 88
+    },
+    {
+      "group": "accumulate",
+      "field": "s4_s5_mag_hi",
+      "area_um2": "37.638144",
+      "cell_count": 56
+    },
+    {
+      "group": "accumulate",
+      "field": "s4_s5_mag_lo",
+      "area_um2": "21.270528",
+      "cell_count": 32
+    },
+    {
+      "group": "accumulate",
+      "field": "s4_s5_mag_mid",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "accumulate",
+      "field": "s6_s7_sum_hi",
+      "area_um2": "24.145920",
+      "cell_count": 36
+    },
+    {
+      "group": "accumulate",
+      "field": "s6_s7_sum_lo",
+      "area_um2": "2.654208",
+      "cell_count": 4
+    },
+    {
+      "group": "align",
+      "field": "s2_s3_ctrl[4:2] in lane",
+      "area_um2": "15.925248",
+      "cell_count": 24
+    },
+    {
+      "group": "align",
+      "field": "s2_s3_leaf_hi",
+      "area_um2": "254.803968",
+      "cell_count": 384
+    },
+    {
+      "group": "align",
+      "field": "s2_s3_leaf_lo",
+      "area_um2": "339.738624",
+      "cell_count": 512
+    },
+    {
+      "group": "align",
+      "field": "s5_s6_cin_sum",
+      "area_um2": "1.990656",
+      "cell_count": 3
+    },
+    {
+      "group": "align",
+      "field": "s5_s6_fp_meta",
+      "area_um2": "8.810496",
+      "cell_count": 13
+    },
+    {
+      "group": "align",
+      "field": "s5_s6_leaf",
+      "area_um2": "122.757120",
+      "cell_count": 185
+    },
+    {
+      "group": "fp32",
+      "field": "s7_s8_out_d",
+      "area_um2": "24.109056",
+      "cell_count": 32
+    },
+    {
+      "group": "multiply",
+      "field": "s1_s2_e_payload[31:0]",
+      "area_um2": "169.869312",
+      "cell_count": 256
+    },
+    {
+      "group": "multiply",
+      "field": "s1_s2_prod_hi6",
+      "area_um2": "68.272128",
+      "cell_count": 96
+    },
+    {
+      "group": "multiply",
+      "field": "s1_s2_prod_lo8",
+      "area_um2": "169.869312",
+      "cell_count": 256
+    },
+    {
+      "group": "multiply",
+      "field": "s1_s2_prod_mid",
+      "area_um2": "160.174080",
+      "cell_count": 240
+    },
+    {
+      "group": "others",
+      "field": "s0_s1_c_datatype",
+      "area_um2": "0.663552",
+      "cell_count": 1
+    },
+    {
+      "group": "others",
+      "field": "s0_s1_c_raw",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "others",
+      "field": "s0_s1_ctrl",
+      "area_um2": "14.598144",
+      "cell_count": 22
+    },
+    {
+      "group": "others",
+      "field": "s0_s1_type_s1",
+      "area_um2": "26.247168",
+      "cell_count": 32
+    },
+    {
+      "group": "others",
+      "field": "s0_s1_valid",
+      "area_um2": "8.331264",
+      "cell_count": 12
+    },
+    {
+      "group": "others",
+      "field": "s1_s2_c_datatype",
+      "area_um2": "0.663552",
+      "cell_count": 1
+    },
+    {
+      "group": "others",
+      "field": "s1_s2_c_raw",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "others",
+      "field": "s1_s2_ctrl",
+      "area_um2": "96.878592",
+      "cell_count": 146
+    },
+    {
+      "group": "others",
+      "field": "s1_s2_e_payload",
+      "area_um2": "31.850496",
+      "cell_count": 48
+    },
+    {
+      "group": "others",
+      "field": "s1_s2_exp_q23",
+      "area_um2": "63.700992",
+      "cell_count": 96
+    },
+    {
+      "group": "others",
+      "field": "s1_s2_exp_thq",
+      "area_um2": "144.654336",
+      "cell_count": 216
+    },
+    {
+      "group": "others",
+      "field": "s1_s2_prod_exp_max",
+      "area_um2": "24.551424",
+      "cell_count": 36
+    },
+    {
+      "group": "others",
+      "field": "s1_s2_scale_exp",
+      "area_um2": "23.887872",
+      "cell_count": 36
+    },
+    {
+      "group": "others",
+      "field": "s1_s2_valid",
+      "area_um2": "7.962624",
+      "cell_count": 12
+    },
+    {
+      "group": "others",
+      "field": "s2_s3_c_datatype",
+      "area_um2": "0.663552",
+      "cell_count": 1
+    },
+    {
+      "group": "others",
+      "field": "s2_s3_c_raw",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "others",
+      "field": "s2_s3_ctrl",
+      "area_um2": "63.111168",
+      "cell_count": 94
+    },
+    {
+      "group": "others",
+      "field": "s2_s3_msb_exp",
+      "area_um2": "26.542080",
+      "cell_count": 40
+    },
+    {
+      "group": "others",
+      "field": "s2_s3_valid",
+      "area_um2": "7.962624",
+      "cell_count": 12
+    },
+    {
+      "group": "others",
+      "field": "s3_s4_c_datatype",
+      "area_um2": "0.663552",
+      "cell_count": 1
+    },
+    {
+      "group": "others",
+      "field": "s3_s4_c_raw",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "others",
+      "field": "s3_s4_ctrl",
+      "area_um2": "14.598144",
+      "cell_count": 22
+    },
+    {
+      "group": "others",
+      "field": "s3_s4_msb_exp",
+      "area_um2": "26.542080",
+      "cell_count": 40
+    },
+    {
+      "group": "others",
+      "field": "s3_s4_sop_hi",
+      "area_um2": "22.265856",
+      "cell_count": 32
+    },
+    {
+      "group": "others",
+      "field": "s3_s4_valid",
+      "area_um2": "7.999488",
+      "cell_count": 12
+    },
+    {
+      "group": "others",
+      "field": "s4_s5_c_datatype",
+      "area_um2": "0.700416",
+      "cell_count": 1
+    },
+    {
+      "group": "others",
+      "field": "s4_s5_c_int",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "others",
+      "field": "s4_s5_ctrl",
+      "area_um2": "1.363968",
+      "cell_count": 2
+    },
+    {
+      "group": "others",
+      "field": "s4_s5_flags",
+      "area_um2": "8.810496",
+      "cell_count": 12
+    },
+    {
+      "group": "others",
+      "field": "s4_s5_out_valid",
+      "area_um2": "2.654208",
+      "cell_count": 4
+    },
+    {
+      "group": "others",
+      "field": "s5_s6_c_datatype",
+      "area_um2": "0.663552",
+      "cell_count": 1
+    },
+    {
+      "group": "others",
+      "field": "s5_s6_ctrl",
+      "area_um2": "1.327104",
+      "cell_count": 2
+    },
+    {
+      "group": "others",
+      "field": "s6_s7_c_datatype",
+      "area_um2": "0.774144",
+      "cell_count": 1
+    },
+    {
+      "group": "others",
+      "field": "s6_s7_ctrl",
+      "area_um2": "1.327104",
+      "cell_count": 2
+    },
+    {
+      "group": "others",
+      "field": "s6_s7_fp_meta",
+      "area_um2": "8.626176",
+      "cell_count": 13
+    },
+    {
+      "group": "others",
+      "field": "s7_s8_c_datatype",
+      "area_um2": "0.663552",
+      "cell_count": 1
+    },
+    {
+      "group": "others",
+      "field": "s7_s8_ctrl",
+      "area_um2": "1.327104",
+      "cell_count": 2
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_exp_all in u_lane_unpack",
+      "area_um2": "106.168320",
+      "cell_count": 160
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_exp_low in u_lane_unpack",
+      "area_um2": "10.616832",
+      "cell_count": 16
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_exp_upper in u_lane_unpack",
+      "area_um2": "95.551488",
+      "cell_count": 144
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_mant_hi5 in u_lane_unpack",
+      "area_um2": "106.168320",
+      "cell_count": 160
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_mant_low8 in u_lane_unpack",
+      "area_um2": "169.869312",
+      "cell_count": 256
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_mant_mid3 in u_lane_unpack",
+      "area_um2": "63.700992",
+      "cell_count": 96
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_pair_flags in u_lane_unpack",
+      "area_um2": "69.009408",
+      "cell_count": 104
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_scale_exp",
+      "area_um2": "45.121536",
+      "cell_count": 68
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_scale_mag",
+      "area_um2": "21.233664",
+      "cell_count": 32
+    },
+    {
+      "group": "unpack",
+      "field": "s0_s1_special in u_lane_unpack",
+      "area_um2": "10.616832",
+      "cell_count": 16
+    },
+    {
+      "group": "unpack",
+      "field": "s4_s5_c_fp_meta",
+      "area_um2": "23.851008",
+      "cell_count": 35
+    }
+  ]
+}

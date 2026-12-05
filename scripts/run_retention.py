@@ -12,6 +12,11 @@ import shutil
 import subprocess
 import sys
 
+if __package__:
+    from .eda_paths import list_runs, validate_run_path
+else:
+    from eda_paths import list_runs, validate_run_path
+
 ROOT = Path(__file__).resolve().parents[1]
 FLOWS = {
     "cmodel": "test/runs/cmodel",
@@ -35,6 +40,8 @@ def plain_path(root, path):
 def run_dirs(root, flow):
     base = root / FLOWS[flow]
     if base.is_dir() and plain_path(root, base):
+        if flow in ("dc", "power"):
+            return list_runs(base)
         return sorted(p for p in base.iterdir() if p.is_dir() and not p.is_symlink())
     return []
 
@@ -95,11 +102,11 @@ def references(root, run_ids):
         # scopes and gate receipt are the live references.
         found.update(pattern.findall(json.dumps([data.get(key) for key in ("verification", "verified_scopes")])))
     # A newly published local record can precede its Git commit.
-    for base in ("hw/dc_syn/records", "hw/power/records", "test/results"):
+    for base in ("hw/lab", "hw/dc_syn/records", "hw/power/records", "test/results"):
         folder = root / base
         if not folder.is_dir():
             continue
-        for record in folder.iterdir():
+        for record in (folder.rglob("*") if base == "hw/lab" else folder.iterdir()):
             if record.suffix in (".json", ".md") and record.is_file():
                 if not plain_path(root, record):
                     raise ValueError("Unsafe record path: " + str(record.relative_to(root)))
@@ -142,8 +149,19 @@ def plan(root):
             yield path, "KEEP" if index < KEEP else "DELETE"
 
 
+def run_flow(root, path):
+    for flow, relative in FLOWS.items():
+        base = root / relative
+        if path.parent == base:
+            return flow
+        if flow in ("dc", "power") and base in path.parents:
+            validate_run_path(base, path)
+            return flow
+    raise ValueError("Expected a run in a supported workflow directory")
+
+
 def remove_run(root, path):
-    flow = next(flow for flow, base in FLOWS.items() if path.parent == root / base)
+    flow = run_flow(root, path)
     if not plain_path(root, path) or finish_time(flow, path) is None or (path / PIN).exists() or (path / PIN).is_symlink():
         raise ValueError("Run changed after planning: " + str(path.relative_to(root)))
     if not is_ignored_untracked(root, path):
@@ -169,8 +187,8 @@ def mutation_lock(root):
 
 
 def pin_run(root, path, reason):
-    if (path.parent not in [root / base for base in FLOWS.values()] or not path.is_dir()
-            or not plain_path(root, path) or not is_ignored_untracked(root, path)):
+    run_flow(root, path)
+    if not path.is_dir() or not plain_path(root, path) or not is_ignored_untracked(root, path):
         raise ValueError("Pin requires an explicit ignored run directory")
     with (path / PIN).open("x", encoding="utf-8") as stream:
         json.dump({"reason": reason, "confirmed_utc": datetime.now(timezone.utc).isoformat()},
