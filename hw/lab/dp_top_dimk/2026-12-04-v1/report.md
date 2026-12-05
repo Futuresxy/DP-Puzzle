@@ -1,6 +1,6 @@
 # 基础 `dp_top` 的 BF16 DIMK 面积实验 · N12 TT / 1.00 GHz · 2026-12-04
 
-五点均使用同一保留乘法器复用的 RTL 冻结快照 `DP_verilog_9b5d13ef410fddbf`，以 `(G, 0, 0, 0)` 展开原 `dp_top`。BF16 原生 K 为 `4 × G`，映射单元仍支持原有 11 种格式。保持 `LOCAL_W=27`、`GLOBAL_W=37`、L8、II=1 和 INT8 使能，A/B/C 接口遵循原合同。K=16 引用已采用的 1.00 GHz 基础网表，其余点使用相同约束重新综合。 [参数化说明](../../../../src/spec/dp/dptop/dimk-sweep.md) · [1.00 GHz 基础结果](../../dp_ratios_1ghz/2026-12-04-v1/report.md)
+五点均使用同一保留乘法器复用的 RTL 冻结快照 `DP_verilog_9b5d13ef410fddbf`，以 `(G, 0, 0, 0)` 展开原 `dp_top`。BF16 原生 K 为 `4 × G`，映射单元仍支持原有 11 种格式。保持 `LOCAL_W=27`、`GLOBAL_W=37`、L8、II=1 和 INT8 使能，A/B/C 接口遵循原合同。K=16 引用已采用的 1.00 GHz 基础网表，其余点使用相同约束重新综合。 [参数化说明](../../../../src/spec/dp/dptop/dimk-sweep.md) · [1.00 GHz 基础结果](../../dp_ratios_1ghz/2026-12-04-v1/README.md)
 
 DC X-2025.06，TSMC CLN12FFCLL BWP6T 120a，TT、0.7 V、85 °C。目标周期 1.000 ns，setup/hold uncertainty 100/30 ps，I/O max/min delay 200/0 ps。ICG 开启，LVT 上限 25%，仅展开 DFF 包装层。各点均为综合后、CTS 与布线前标准单元面积。 [约束](../../../dc_syn/constraints/dp-mixed-1000mhz-incremental.json) · [工艺](../../../dc_syn/configs/technologies/n12-base-lvt25-tt-0p7v-85c.json)
 

@@ -15,7 +15,7 @@ python3.11 figure/DP_area_power/plot_dp_dimk.py --efficiency-only
 
 [最新绘图宽表](../../hw/lab/dp_ratios_1ghz/2026-12-04-v1/data.csv) 每种配比一行，记录原生 H/Q/E 容量、物理组数、标准单元面积，以及 BF16、MXFP8 E4M3、MXFP4 E2M1 的原生 K、动态/静态/总功耗和 pJ/MAC。功耗列的空单元格表示该配比不支持相应精度。`ratio` 是原生 H/Q/E 容量各除以 16，`dc_run_id` 和 `export_id` 对应实际测量。
 
-宽表来自当前已审计的 14 个 DC 结果与 37 个非零 C 功耗点，采用 N12 TT、0.7 V、85 °C、1.00 GHz，开启 ICG。逐精度一行的数据含 SAIF 与报告路径。 [实测总表](../../hw/lab/dp_ratios_1ghz/2026-12-04-v1/report.md) · [逐点 CSV](../../hw/lab/dp_ratios_1ghz/2026-12-04-v1/measurements.csv) · [来源 JSON](../../hw/lab/dp_ratios_1ghz/2026-12-04-v1/data.json)
+宽表来自当前已审计的 14 个 DC 结果与 37 个非零 C 功耗点，采用 N12 TT、0.7 V、85 °C、1.00 GHz，开启 ICG。来源 JSON 保存逐精度的 SAIF 与报告路径。 [实测总表](../../hw/lab/dp_ratios_1ghz/2026-12-04-v1/README.md) · [来源 JSON](../../hw/lab/dp_ratios_1ghz/2026-12-04-v1/data.json)
 
 ```bash
 python3.11 figure/DP_area_power/export_latest14.py
