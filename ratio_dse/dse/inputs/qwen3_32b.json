@@ -1,0 +1,25 @@
+{
+  "arch": "transformer",
+  "name": "Qwen3-32B",
+  "max_context": 1048576,
+  "num_layers": 64,
+  "hidden_size": 5120,
+  "num_attention_heads": 64,
+  "num_kv_heads": 8,
+  "head_dim": 128,
+  "intermediate_size": 25600,
+  "vocab_size": 151936,
+  "causal": true,
+  "default_precisions": {
+    "q_proj": "BF16",
+    "k_proj": "BF16",
+    "v_proj": "BF16",
+    "o_proj": "BF16",
+    "attn.qk": "BF16",
+    "attn.pv": "BF16",
+    "mlp.gate": "BF16",
+    "mlp.up": "BF16",
+    "mlp.down": "BF16",
+    "lm_head": "BF16"
+  }
+}

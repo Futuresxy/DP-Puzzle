@@ -1,0 +1,14 @@
+{
+  "arch": "gemm_template",
+  "name": "gpt-oss-120b",
+  "max_context": 1048576,
+  "operators": [
+    {"name": "moe_routed_ffn", "role": "ffn_routed", "precision": "FP4",  "layers": 36, "formula": "dense",       "token_mult": 4, "n": 2880, "k": 2880, "repeat": 3},
+    {"name": "attn_q_proj",    "role": "attn_proj",  "precision": "BF16", "layers": 36, "formula": "dense",       "n": 4096, "k": 2880},
+    {"name": "attn_kv_proj",   "role": "attn_proj",  "precision": "BF16", "layers": 36, "formula": "dense",       "n": 512,  "k": 2880, "repeat": 2},
+    {"name": "attn_o_proj",    "role": "attn_proj",  "precision": "BF16", "layers": 36, "formula": "dense",       "n": 2880, "k": 4096},
+    {"name": "attn_swa_qkpv",  "role": "attn_core",  "precision": "BF16", "layers": 18, "formula": "swa_attn",    "heads": 64, "head_dim": 64, "window": 128},
+    {"name": "attn_full_qkpv", "role": "attn_core",  "precision": "BF16", "layers": 18, "formula": "causal_attn", "heads": 64, "head_dim": 64},
+    {"name": "lm_head",        "role": "head_ctrl",  "precision": "BF16", "layers": 1,  "formula": "fixed_dense", "m": 1, "n": 201088, "k": 2880}
+  ]
+}

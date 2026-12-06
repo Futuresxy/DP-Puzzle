@@ -1,0 +1,17 @@
+{
+  "arch": "gemm_template",
+  "name": "Qwen4-35B-A3B",
+  "max_context": 1048576,
+  "operators": [
+    {"name": "moe_routed_ffn",       "role": "ffn_routed", "precision": "BF16", "layers": 40, "formula": "dense",       "token_mult": 8, "n": 512,  "k": 2048, "repeat": 3},
+    {"name": "moe_shared_ffn",       "role": "ffn_shared", "precision": "BF16", "layers": 40, "formula": "dense",       "n": 512,  "k": 2048, "repeat": 3},
+    {"name": "deltanet_in_proj",     "role": "attn_proj",  "precision": "BF16", "layers": 30, "formula": "dense",       "n": 2048, "k": 2048, "repeat": 4},
+    {"name": "deltanet_out_proj",    "role": "attn_proj",  "precision": "BF16", "layers": 30, "formula": "dense",       "n": 2048, "k": 2048},
+    {"name": "deltanet_chunk_state", "role": "attn_core",  "precision": "BF16", "layers": 30, "formula": "dense",       "n": 128,  "k": 2048, "repeat": 2},
+    {"name": "qsa_qo_proj",          "role": "attn_proj",  "precision": "BF16", "layers": 10, "formula": "dense",       "n": 2048, "k": 2048, "repeat": 2},
+    {"name": "qsa_kv_proj",          "role": "attn_proj",  "precision": "BF16", "layers": 10, "formula": "dense",       "n": 256,  "k": 2048, "repeat": 2},
+    {"name": "qsa_sparse_qkpv",      "role": "attn_core",  "precision": "BF16", "layers": 10, "formula": "sparse_attn", "heads": 16, "head_dim": 128, "topk": 2048},
+    {"name": "qsa_block_indexer",    "role": "head_ctrl",  "precision": "FP8",  "layers": 10, "formula": "causal_attn", "heads": 16, "head_dim": 128, "qk_pv_mult": 1, "kv_compress": 4},
+    {"name": "lm_head",              "role": "head_ctrl",  "precision": "BF16", "layers": 1,  "formula": "fixed_dense", "m": 1, "n": 248320, "k": 2048}
+  ]
+}

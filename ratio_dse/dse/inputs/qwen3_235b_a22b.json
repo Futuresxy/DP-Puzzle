@@ -1,0 +1,30 @@
+{
+  "arch": "transformer",
+  "name": "Qwen3-235B-A22B",
+  "max_context": 1048576,
+  "num_layers": 94,
+  "hidden_size": 4096,
+  "num_attention_heads": 64,
+  "num_kv_heads": 4,
+  "head_dim": 128,
+  "intermediate_size": 12288,
+  "num_routed_experts": 128,
+  "num_active_experts": 8,
+  "moe_intermediate_size": 1536,
+  "num_shared_experts": 0,
+  "first_k_dense_replace": 0,
+  "vocab_size": 151936,
+  "causal": true,
+  "default_precisions": {
+    "q_proj": "BF16",
+    "k_proj": "BF16",
+    "v_proj": "BF16",
+    "o_proj": "BF16",
+    "attn.qk": "BF16",
+    "attn.pv": "BF16",
+    "routed.gate": "BF16",
+    "routed.up": "BF16",
+    "routed.down": "BF16",
+    "lm_head": "BF16"
+  }
+}

@@ -217,10 +217,9 @@ def template_prefill_work(seq_len, config: GemmTemplateConfig):
         elif formula == 'causal_attn':
             heads, hd = int(spec['heads']), int(spec['head_dim'])
             qk_pv = int(spec.get('qk_pv_mult', 2))
-            compress = int(spec.get('compress_ratio', 1))
-            eff_len = max(1, seq_len // compress)
-            pairs = (eff_len * (eff_len + 1)) // 2
-            m, n, k = eff_len, eff_len, hd
+            kv_compress = int(spec.get('kv_compress', 1))
+            pairs = ((seq_len * (seq_len + 1)) // 2) // kv_compress
+            m, n, k = seq_len, max(1, seq_len // kv_compress), hd
             flops = 2 * heads * hd * pairs * qk_pv * repeat * layers
         elif formula in ('swa_attn', 'sparse_attn'):
             heads, hd = int(spec['heads']), int(spec['head_dim'])

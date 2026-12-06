@@ -49,7 +49,17 @@ $$R_{j,p}(\alpha, \beta) = N_{\text{act},j,p}(\alpha, \beta) \cdot D \cdot K_{\t
 模型计算量坚持**“输入模型结构参数 $\rightarrow$ 公式实时解析 $\rightarrow$ 真实 Trace 加权”**的主路径：
 1. **专用复杂架构解析器（`deepseek_v41.py`）**：精确建模 Encoder/Decoder 分段、KV/Indexer 层间复用、SWA 滑窗与 CSA2 稀疏 TopK 可见位置对数。
 2. **通用 Transformer / MoE 解析器（`generic_model.py`，`arch: "transformer"`）**：用户仅需提供超参 JSON（层数、隐藏维、GQA 头数、FFN/MoE 维度与原生精度），自动按稠密 GEMM ($2MNK$) 与因果注意力 ($L(L+1)/2$) 生成任意上下文长度 $L$ 的算子账本，并自动打上标准角色标签。
-3. **声明式核心 GEMM 模板（`generic_model.py`，`arch: "gemm_template"`）**：专为复杂模型“抓大放小”设计（示例见 `inputs/deepseek_v41_simplified.json`，仅 10 行即可描述 DeepSeek-V4.1 核心 GEMM 与 KV 复用层数）。每个算子只需声明 `name`、`role`、`precision`、`layers`、`formula`（`dense` / `fixed_dense` / `causal_attn` / `swa_attn` / `sparse_attn`）及维度参数，系统按 Trace 分桶上界（`upper_edge`）实时计算全部上下文的 FLOPs。
+3. **声明式核心 GEMM 模板（`generic_model.py`，`arch: "gemm_template"`，推荐用于复杂异构模型）**：抓大放小、只拆解占主体计算量的核心 GEMM（同角色、同精度、同公式的对称矩阵乘可合并为 1 行），每个算子仅需声明 `name`、`role`、`precision`、`layers`、`formula`（`dense` / `fixed_dense` / `causal_attn` / `swa_attn` / `sparse_attn`）及维度参数，系统按 Trace 分桶上界（`upper_edge`）实时计算全部上下文的 FLOPs。
+   - **实测保真度验证**：以 [deepseek_v41_simplified.json](../inputs/deepseek_v41_simplified.json)（仅 11 行核心算子，含 `index_full_qk`）对照 8,294 行完整详细账本，Trace 加权总计算量误差仅 **`-3.9%`**（BF16 `-0.2%`、FP8 `-5.3%`、FP4 `-0.1%`，1M 上下文 FP4 误差 `0.0%`），在降低一个数量级建模复杂度的同时保持了高保真度。
+   - **内置 5 种标准计算公式（`formula`）**：
+
+     | `formula` | $M$ / 位置对数与 $L$ 的关系 | 典型适用算子 |
+     |---|---|---|
+     | `dense` | 线性 $\propto L$（$M = L \times \text{token\_mult}$） | QKV/O 投影、Dense MLP、MoE Experts、DeltaNet 投影 |
+     | `fixed_dense` | 常量 $\propto 1$（固定 `m`） | Prefill 末尾 `lm_head` |
+     | `causal_attn` | 二次方 $\propto L^2$（$U = \frac{L(L+1)}{2\cdot\text{kv\_compress}}$） | 全因果注意力、压缩 KV 的 `index_full_qk` / `qsa_block_indexer` |
+     | `swa_attn` | 滑窗 $\propto L \cdot W$ | 滑窗注意力（SWA） |
+     | `sparse_attn` | 稀疏 TopK $\propto L \cdot K$ | 全局稀疏注意力（Global / CSA2 / QSA） |
 4. **外部算子账本导入（`operator_ledger` CSV，备用接口）**：用于直接接入 PyTorch Profiler 导出或非 Transformer 模型明细。
 
 所有算子 FLOPs 按真实请求长度直方图（`trace` CSV：`input_tokens, requests`）加权，反映真实线上业务中短/中/长上下文的混合负载比例。
@@ -132,10 +142,24 @@ $$T_j(s, L) = \sum_{p \in \{\text{BF16, MXFP8, MXFP4}\}} \frac{W_{s,L,p}}{R_{j,p
 
 ---
 
-## 7. 典型跨模型对比发现（基于最新 12-04 11 配比 1 GHz 实测数据）
+## 7. 跨 5 大代表模型的统一实证分析与架构启示（Insights）
 
-- **预算敏感性规律**：在面积占比 $\alpha \in [0.25, 0.50]$ 内最优配比高度稳定，主要由功耗墙 $\beta$ 决定。
-- **架构代际分化**：
-  - **稀疏注意力 MoE（DeepSeek-V4.1）**：在 $\beta \in [1.0, 1.2)$ 下 `1:4:8` 综合第一（`All` 1.13×, `Geomean` 1.18×），随 $\beta$ 放宽依次切换至 `1:6:12`（1.2–1.8）与 `1:8:16`（1.8–2.0）；按 `Max Regret` 看 `1:6:12`（11.2%）与 `1:4:8`（11.5%）最稳健。
-  - **传统稠密全注意力（Qwen3-8B）**：长上下文下 $O(L^2)$ 注意力主导计算，在注意力最高迁至 FP8 的阶段内，扩 FP4 反而挤占物理核；扫描 $\beta \in [1.1, 2.0]$ 全面收敛至强化 MXFP8 的 **`1:4:4`**（1.00×–1.10×，Max Regret 13.9%）。
-- **实现路线对比**：同等配比与预算下，共享后端的 **K-扩展** 在面积和功耗效率上全面优于并联独立低精度单元的 **N-扩展**。
+在统一最新 12-04 实测 11 配比 1 GHz 数据（`dp11_k_ext.csv`）、统一 `P0–P5` 标准量化迁移协议（`migrations_canonical.json`）与同一份真实 Prefill Trace（`agent_first_histogram.csv`，`upper_edge` 分桶）下，我们对横跨三代架构的 5 个代表性开源大模型进行了固定点（$\alpha=0.327, \beta=1.0$）与二维预算扫描（$\alpha\in[0.25,0.50],\ \beta\in[1.0,2.0]$）实验：
+
+### 7.1 5 大模型横向对比总表（$\alpha = 0.327$，统一 `P0–P5`）
+
+| 模型（按注意力稀疏度递增） | 架构与原生精度 | 固定点 ($\beta=1$) `All` / `Geomean` 最优 | `Minimax Regret` 最优 | `1:4:8` 表现 (`All` / `GM` / `Regret`) | $\beta \in [1.0, 2.0]$ 扫描最优演进轨迹 |
+|---|---|---|---|---|---|
+| **Qwen3-32B** | 64 层同构 Dense，全注意力，原生 BF16 | `1:2:4` (1.00×) / **`1:4:8`** (1.03×) | **`1:4:8`** (20.6%) | 0.93× / **1.03×** / **20.6%** | `[1.0,1.2)`: `1:2:4` $\rightarrow$ `[1.2,2.0)`: **`1:4:4`** (1.02–1.08×) |
+| **Qwen3-235B-A22B** | 94 层同构 MoE，全注意力，原生 BF16 | `1:2:4` (1.00×) / **`1:4:8`** (1.03×) | **`1:4:8`** (20.6%) | 0.93× / **1.03×** / **20.6%** | `[1.0,1.2)`: `1:2:4` $\rightarrow$ `[1.2,2.0)`: **`1:4:4`** (1.02–1.08×) |
+| **gpt-oss-120b** | 36 层 MoE，18 SWA + 18 Full，**原生 MXFP4+BF16** | `1:2:4` (1.00×) / **`1:4:8`** (1.04×) | **`1:2:8`** (19.4%) | 0.94× / **1.04×** / 20.6% | `[1.0,1.2)`: `1:2:4` $\rightarrow$ `[1.2,2.0)`: **`1:4:8`** (1.02–1.07×) |
+| **Qwen4-35B-A3B** | 40 层 MoE，**30 DeltaNet + 10 QSA**，原生 BF16/FP8 | **`1:4:8`** (1.02×) / **`1:4:8`** (1.08×) | **`1:4:8`** (**15.2%**) | **1.02×** / **1.08×** / **15.2%** | `[1.0,1.6)`: **`1:4:8`** (1.07–1.31×) $\rightarrow$ `[1.6,2.0)`: **`1:6:12`** (1.30–1.36×) |
+| **DeepSeek-V4.1-Flash** | 11 行稀疏 MoE 模板，**原生 FP8+BF16+FP4** | **`1:4:8`** (1.13×) / `1:8:16` (1.20×) | `1:8:16` (17.6%) | **1.13×** / 1.19× / 20.6% | `[1.0,1.2)`: **`1:4:8`** (1.18–1.26×) $\rightarrow$ `[1.2,1.4)`: **`1:6:12`** $\rightarrow$ `[1.4,2.0)`: **`1:8:16`** (1.48–1.74×) |
+
+### 7.2 核心架构启示（Insights）
+
+1. **Insight 1 — 功耗墙是比面积更强的第一主导约束**：在所有 5 个模型上，最优配比对面积占比 $\alpha \in [0.25, 0.50]$ 均呈高度稳定（水平条带），而主要由功耗墙倍率 $\beta$ 决定。在严格等功耗（$\beta=1$）下，宽配比（如 `1:8:16`）的 MXFP8 开启核数被压到仅剩 10/21 核，导致纸面算力严重折损；只有当 $\beta$ 放宽解锁暗硅后，宽配比优势才能释放。
+2. **Insight 2 — `1:4:8` 是跨代际模型的“最大公约数（通用甜点）”**：在 5 个横跨 Dense、标准 MoE、原生 MXFP4 MoE、线性+稀疏 MoE 和全稀疏 MoE 的模型中，`1:4:8` 在其中 **4 个模型拿下 Geomean 第一**、**3 个模型拿下 Minimax Regret 第一**、并在 **Qwen4 与 DeepSeek-V4.1 上同时拿下时间加权 `All` 第一**。对于需要兼顾多代模型的通用 AI 芯片，`1:4:8` 是当前 12 nm 实测 PPA 下最稳健的选型。
+3. **Insight 3 — 注意力稀疏化程度直接决定了最优算力配比的演进阶梯**：随着大模型注意力机制从“纯全注意力 $O(L^2)$”（Qwen3）$\rightarrow$ “交替 SWA + 全注意力”（`gpt-oss-120b`）$\rightarrow$ “线性 DeltaNet + 稀疏 QSA”（Qwen4）$\rightarrow$ “全稀疏 + FP4 Indexer”（DeepSeek-V4.1）演进，长上下文下的计算重心持续从 BF16/FP8 向 FP4 转移，推动芯片在 $\beta$ 放宽后的最优配比沿 **`1:4:4` $\rightarrow$ `1:4:8` $\rightarrow$ `1:6:12` $\rightarrow$ `1:8:16`** 清晰阶梯跃迁。
+4. **Insight 4 — “固定高/中精度辅助算子”会封杀极端偏科配比**：在 Qwen4-35B-A3B 中，由于 10 层 `qsa_block_indexer` 始终以 FP8 运行且随 $L^2$ 增长，即使进入全 FP4 的 P5 阶段，极端偏科 FP4 而压低 FP8 的 `1:2:16` 依然无法胜出，反而是同步扩展 FP8/FP4 的 `1:8:16`（1.29×）和 `1:4:8`（1.23×）表现最佳。这说明在真实大模型中，**放弃 FP8 换取极端 FP4（`1:2:12 / 1:2:16`）或放弃 FP4 换取极端 FP8（`1:6:4 / 1:8:4`）都是脆弱设计**，均衡比例扩展家族（`1:4:8 / 1:6:12 / 1:8:16`）才具有长期生命力。
+5. **Insight 5 — K-扩展在同预算下全面优于 N-扩展**：对比 `dp11_kn_ext.csv` 中同配比的 K-扩展（单 DP 共享后端）与 N-扩展（并联独立低精度单元 `e64 / q32 / q32e64`），K-扩展因共享累加归约与输出路径而具备更低的单位算力面积与动态功耗，在面积功耗双约束下可开启更多有效核，综合加速比全面领先 N-扩展。
