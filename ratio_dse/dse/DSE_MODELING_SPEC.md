@@ -95,15 +95,17 @@ $$R_{j,p}(\alpha, \beta) = N_{\text{act},j,p}(\alpha, \beta) \cdot D \cdot K_{\t
 
 ## 3. K-扩展 vs N-扩展设计实现建模
 
-本工具通过硬件表中的 `ext_type` 字段（`baseline` / `k_ext` / `n_ext`）支持将两种主流算力扩展路线纳入**同一套面积与功耗预算**同台对比（实测数据见 [inputs/dp_kn_compare.csv](file:///home/songxy/workspace/DP-Puzzel/ratio_dse/dse/inputs/dp_kn_compare.csv)）：
+本工具通过 `build_dp11_inputs.py` 直接从最新 1 GHz 14 点实测表 [hw/lab/dp_ratios_1ghz/2026-12-04-v1/data.csv](file:///home/songxy/workspace/DP-Puzzel/hw/lab/dp_ratios_1ghz/2026-12-04-v1/data.csv) 生成两份标准硬件输入：
+- [inputs/dp11_k_ext.csv](file:///home/songxy/workspace/DP-Puzzel/ratio_dse/dse/inputs/dp11_k_ext.csv)：11 种全精度 K-扩展配比（`1:2:4`、`1:2:6/8/12/16`、`1:4/6/8:4`、`1:4:8`、`1:6:12`、`1:8:16`）。
+- [inputs/dp11_kn_ext.csv](file:///home/songxy/workspace/DP-Puzzel/ratio_dse/dse/inputs/dp11_kn_ext.csv)：上述 11 种 K-扩展 + 由独立低精度单元（`e64`、`q32`、`q32e64`）与 `dp_top` 并联组成的 9 种 N-扩展对照组（共 20 个候选）。
 
-1. **K-扩展（`k_ext`）**：在单个多精度 DP 内部加宽低精度点积维度 $K$（例如 `dp_top_t8h16q64e128_opt`）。
-   - **优势**：复用后端累加、归一化与输出逻辑，单位算力的面积与动态功耗更低。
-   - **建模**：直接填入综合/功耗实测的单 DP 面积与三精度功耗。
-2. **N-扩展（`n_ext`）**：在阵列层面并联独立低精度子单元（例如 `1×dp_top + m×dp_top_q32e64` 或 `1×dp_top + m×dp_top_e64`），等效于扩展输出通道/并行度 $N$。
-   - **建模**：每个逻辑阵列槽位（对应基线 1 个 DP 位置）的等效面积为各子单元面积之和；运行某一精度 $p$ 时，支持该精度的子单元计入活动功耗，不支持该精度的子单元计入空闲功耗 $P_{\text{idle}}$。
+## 3a. 多口径评价模块（`evaluate.py`）
 
-在默认 DeepSeek-V4.1 五场景（$\alpha = 0.327, \beta = 1$）下，基于 N12 v1.9 实测 PPA 的同台对比表明：**相同目标配比下，K-扩展因共享后端而具有更优的面积/功耗效率，综合加速比全面领先 N-扩展**（如 `1:4:8_k` 1.15× vs `1:4:8_n` 1.12×，`1:8:16_k` 1.10× vs `1:8:16_n` 1.06×）。
+为避免单一主观权重左右结论，`evaluate.py` 对每个候选配比统一输出 4 类互补指标：
+1. **硬件纯算力倍率**：相对基线 `1:2:4` 的 `BF16 / MXFP8 / MXFP4` 有效 TFLOPS 倍率。
+2. **时间加权 `All` 与几何平均 `Geomean`**：分别衡量总机时吞吐与各场景等权相对加速。
+3. **最小最大遗憾值 `Max Regret`**：$\max_s (1 - \text{Speedup}_j(s)/\max_k \text{Speedup}_k(s))$，用于识别跨未来演进最稳健、不踩大坑的配比。
+4. **带底线红线的专精峰值（Constrained Peak）**：在满足所有场景不低于基线 $\tau$（默认展示 `90%` 与 `80%` 两档）的前提下，找出目标场景峰值增益最高的配比。
 
 ---
 

@@ -28,6 +28,14 @@ def read_measurements(source):
     return widths, rows
 
 
+def save_plot(fig, output, title, subject):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output.with_suffix('.png'), dpi=300, bbox_inches='tight', facecolor='white',
+                metadata={'Title': title, 'Description': subject})
+    save_figure(fig, output.with_suffix('.pdf'), 600,
+                {'Title': title, 'Subject': subject, 'CreationDate': None})
+
+
 def draw(source, output):
     widths, rows = read_measurements(source)
     positions = range(len(rows))
@@ -70,10 +78,7 @@ def draw(source, output):
     if any(row['flow_pass'] != 'True' for row in rows):
         note = '* and open markers indicate a mapped point that missed a 1.00 GHz acceptance check.'
     fig.text(.5, .032, note, ha='center', fontsize=9)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    metadata = {'Title': 'DP area versus BF16 parallelism',
-                'Subject': figure_metadata(source, font)['Description'], 'CreationDate': None}
-    save_figure(fig, output, 600, metadata)
+    save_plot(fig, output, 'DP area versus BF16 parallelism', figure_metadata(source, font)['Description'])
 
 
 def draw_efficiency(source, output):
@@ -115,16 +120,15 @@ def draw_efficiency(source, output):
     ax.set_axisbelow(True)
     ax.grid(axis='y', color='#E6E6E6', linewidth=.8)
     fig.tight_layout(pad=.55)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    save_figure(fig, output, 600, {'Title': 'BF16 DIMK area efficiency', 'CreationDate': None,
-                                   'Subject': f'Peak TFLOPS per mapped mm² at the target clock, with 2 FLOPs per MAC. '
-                                              f'Timing failures show target estimates. Data: {source.name}.'})
+    subject = ('Peak TFLOPS per mapped mm² at the target clock, with 2 FLOPs per MAC. '
+               f'Timing failures show target estimates. Data: {source.name}.')
+    save_plot(fig, output, 'BF16 DIMK area efficiency', subject)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, default=SOURCE)
-    parser.add_argument('--output', type=Path)
+    parser.add_argument('--output', type=Path, help='Output path used as the shared stem for PDF and PNG')
     parser.add_argument('--efficiency-only', action='store_true', help='Plot peak BF16 TFLOPS per unit cell area')
     args = parser.parse_args()
     if args.efficiency_only:

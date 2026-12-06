@@ -3,39 +3,45 @@
 % MiniFloats FP16 energy efficiency: MPICC comparison (DOI 10.1145/3658617.3697641).
 % The comparison excerpt is archived in 7ab9c4b:paper/data/evidence/related_native_20261116/.
 % DP-Puzzle 1.20 GHz results: hw/lab/dp_high_frequency/2026-12-05-v1/{dc_runs,data}.csv.
+% DeepScaleTool.xlsm, pinned in dependencies/deepscaletool.json, VBA/Module1.
+% The 14/7 ratios of the area, delay, and energy coefficients are 0.08/0.011,
+% 0.60/0.53, and 0.19/0.11. Use the lookup ratios before display rounding.
+% Scale 25.2/50.4 GFLOP/s (FP16/FP8) and 1.58 GHz by the inverse delay ratio,
+% 4650 um^2 by the area ratio, and the reported 2.771 TFLOP/s/W by the inverse energy ratio.
 \begin{table*}[!b]
 \centering
-\caption{Implementation conditions and efficiency at the reported process nodes}
+\caption{Implementation conditions and efficiency with a process-scaled estimate for Ten-Four}
 \label{tab:related_dp_high_frequency}
 \begingroup\footnotesize\setlength{\tabcolsep}{1.5pt}
 \def\Eff#1{\begin{tabular}{@{}lr@{}}#1\end{tabular}}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l*{5}{c}@{}}\toprule
-Metric & Ten-Four v3~\cite{rout2026tenfourv3} & TransDot~\cite{transdot2026}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l*{6}{c}@{}}\toprule
+Metric & \multicolumn{2}{c}{Ten-Four v3~\cite{rout2026tenfourv3}} & TransDot~\cite{transdot2026}
  & MiniFloats~\cite{bertaccini2024minifloats} & \multicolumn{2}{c}{DP-Puzzle} \\
-\cmidrule(lr){5-6}
- & & & & All formats & Low precision \\
+\cmidrule(lr){2-3}\cmidrule(lr){6-7}
+ & Reported & Estimated$^\ddagger$ & & & All formats & Low precision \\
 \midrule
-Structure & Fused DP & DP & wDotp & MX DP & MX DP \\
-Technology (nm) & 7 & 12 & 12 & 12 & 12 \\
-Voltage (V) & 0.70 & 0.80 & 0.80 & 0.70 & 0.70 \\
-Frequency (GHz) & 1.58 & 1.00 & 1.26 & 1.20 & 1.20 \\
-Area ($\mu$m$^2$) & 4650 & $\approx 6000$ & 19\,000 & 14\,277 & 9302 \\
-Accumulation & FP32/INT32 & FP32 & FP16/FP32 & FP32/INT32 & FP32 \\
+Structure & Fused DP & Fused DP & DP & wDotp & MX DP & MX DP \\
+Technology (nm) & 7 & 14 & 12 & 12 & 12 & 12 \\
+Voltage (V) & 0.70 & --- & 0.80 & 0.80 & 0.70 & 0.70 \\
+Frequency (GHz) & 1.58 & 1.40 & 1.00 & 1.26 & 1.20 & 1.20 \\
+Area ($\mu$m$^2$) & 4650 & 33\,800 & $\approx 6000$ & 19\,000 & 14\,277 & 9302 \\
+Accumulation & FP32/INT32 & FP32/INT32 & FP32 & FP16/FP32 & FP32/INT32 & FP32 \\
 \midrule
 \shortstack[l]{Energy efficiency\\(TFLOP/s/W)}
- &FP8 2.77$^*$ & \Eff{FP16 & 0.56\\FP8 & 1.19\\FP4 & 2.44} & \Eff{FP8 & 1.63\\FP16 & 0.82$^\dagger$}
+ & Peak 2.77$^*$ & Peak 1.60$^*$ & \Eff{FP16 & 0.56\\FP8 & 1.19\\FP4 & 2.44} & \Eff{FP8 & 1.63\\FP16 & 0.82$^\dagger$}
  & \Eff{BF16 & 2.45\\MXFP8 & 4.49\\MXFP4 & 11.99} & \Eff{MXFP8 & 5.30\\MXFP4 & 14.29} \\
 \midrule
 \shortstack[l]{Area efficiency\\(TFLOP/s/mm$^2$)}
  & \Eff{BF16/FP16 & 5.42\\FP8/BF8 & 10.84}
+ & \Eff{BF16/FP16 & 0.66\\FP8/BF8 & 1.32}
  & \Eff{FP16 & $\approx 0.67$\\FP8 & $\approx 1.33$\\FP4 & $\approx 2.67$} & \Eff{FP16 & 0.53\\FP8 & 1.06}
  & \Eff{BF16 & 2.69\\MXFP8 & 5.38\\MXFP4 & 10.76} & \Eff{MXFP8 & 8.26\\MXFP4 & 16.51} \\
 \bottomrule\end{tabular*}
 \par\smallskip
 \parbox{\textwidth}{\scriptsize\raggedright
-Values use the reported process nodes and operating points.
 $^*$Ten-Four reports a Tensor Core peak of 2.77\,TFLOP/s/W (NT=32). Pairing its quoted FP8/BF8 throughput (1.617\,TFLOP/s) with 291.92\,mW would yield 5.54\,TFLOP/s/W, so the precision associated with the reported peak is unclear.
 Ten-Four's area and area efficiency use the full-format Q16 datapath row (NT=16/32) in Table~II.\par
+$^\ddagger$DeepScaleTool~\cite{sarangi2021deepscaletool} scales 7\,nm to 14\,nm as a proxy for 12\,nm. Area, delay, and energy per FLOP increase by factors of $7.273$, $1.132$, and $1.727$, respectively. With FLOPs per cycle fixed, frequency and throughput scale by the inverse delay factor. Area efficiency scales by the inverse product of the area and delay factors. The estimated peak energy efficiency scales by the inverse energy factor. The estimate has no specified target voltage and does not account for differences in cell libraries, activity, or implementation stage.\par
 TransDot's cell area is estimated from Fig.~7(a) at 1\,ns.
 Area efficiency divides the FP16/FP8/FP4 dot-product throughputs (4/8/16\,GFLOP/s from Table~II) by this estimated area.
 Table~II reports 1.80/0.84/0.41\,pJ/FLOP for the same modes after routing at TT.

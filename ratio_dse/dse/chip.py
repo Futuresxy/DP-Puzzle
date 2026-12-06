@@ -63,7 +63,7 @@ class Chip:
         ]
         self.area = [number(r['area_um2']) for r in rows]
         self.on = [[number(r[f]) for f in POWER_FIELDS] for r in rows]
-        self.idle = [number(r['idle_mw']) for r in rows]
+        self.idle = [number(r['idle_mw']) if r.get('idle_mw') else number(0) for r in rows]
         rates = []
         for j, row in enumerate(rows):
             if self.area[j] <= 0 or not 0 <= self.idle[j] < min(self.on[j]):

@@ -47,6 +47,7 @@ def draw_combined(source, output):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, default=SOURCE)
-    parser.add_argument('--output', type=Path, default=OUTPUT)
+    parser.add_argument('--output', type=Path, default=OUTPUT,
+                        help='Output path used as the shared stem for PDF and PNG')
     args = parser.parse_args()
     draw_combined(args.data, args.output)

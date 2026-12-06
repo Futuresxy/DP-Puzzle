@@ -97,5 +97,7 @@ htmlcov/
 
 # Generated figure previews and historical replays
 /figure/**/out/*.png
+!/figure/DP_area_power/out/*.png
 !/figure/H16Q32E64_area/out/dp_top_1200mhz_area_breakdown.png
+!/figure/dp_dimk_select/out/*.png
 /figure/DP_area_power/history/out/

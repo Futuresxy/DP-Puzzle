@@ -1,0 +1,17 @@
+{
+  "arch": "gemm_template",
+  "name": "DeepSeek-V4.1-Flash-Simplified-Core-GEMM",
+  "max_context": 1048576,
+  "operators": [
+    {"name": "moe_routed_ffn", "role": "ffn_routed", "precision": "FP8",  "layers": 40, "formula": "dense",       "token_mult": 6, "n": 2304, "k": 5120, "repeat": 3},
+    {"name": "moe_shared_ffn", "role": "ffn_shared", "precision": "FP8",  "layers": 40, "formula": "dense",       "n": 2304, "k": 5120, "repeat": 3},
+    {"name": "attn_q_down",    "role": "attn_proj",  "precision": "FP8",  "layers": 40, "formula": "dense",       "n": 1280, "k": 5120},
+    {"name": "attn_q_up",      "role": "attn_proj",  "precision": "FP8",  "layers": 40, "formula": "dense",       "n": 32768, "k": 1280},
+    {"name": "attn_o_final",   "role": "attn_proj",  "precision": "FP8",  "layers": 40, "formula": "dense",       "n": 5120, "k": 8192},
+    {"name": "attn_o_group",   "role": "attn_proj",  "precision": "BF16", "layers": 40, "formula": "dense",       "n": 1024, "k": 4096, "repeat": 8},
+    {"name": "attn_kv_reuse",  "role": "attn_proj",  "precision": "FP8",  "layers": 6,  "formula": "dense",       "n": 512,  "k": 5120},
+    {"name": "attn_swa_qkpv",  "role": "attn_core",  "precision": "BF16", "layers": 2,  "formula": "swa_attn",    "heads": 64, "head_dim": 512, "window": 128},
+    {"name": "attn_csa2_qkpv", "role": "attn_core",  "precision": "BF16", "layers": 38, "formula": "sparse_attn", "heads": 64, "head_dim": 512, "topk": 512},
+    {"name": "lm_head",        "role": "head_ctrl",  "precision": "BF16", "layers": 1,  "formula": "fixed_dense", "m": 1, "n": 129280, "k": 5120}
+  ]
+}

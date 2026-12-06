@@ -12,6 +12,7 @@ import numpy as np
 
 from budgets import sweep
 from chip import Chip, MODES, number, service_times
+from evaluate import write_summary
 from workload import work_inputs
 
 HERE = Path(__file__).resolve().parent
@@ -86,89 +87,6 @@ def upper_edge_times(chip, hw, cases, bins, scores, cfg):
         for key,time in totals.items():
             np.testing.assert_allclose(time,expected[key],rtol=2e-13,atol=0)
     return rows
-
-
-def write_summary(path, chip, hw, scores, cfg):
-    """Write a human-readable Markdown summary of absolute throughput and scenario speedups."""
-    by_ratio = {r: {} for r in chip.ratios}
-    for row in hw:
-        by_ratio[row['ratio']][row['mode']] = row
-    area_budget = hw[0]['area_budget_mm2']
-    power_budget = hw[0]['array_budget_w']
-    lines = [
-        '# DP-Puzzle DSE Summary Report',
-        '',
-        f"- **Baseline**: `{cfg['baseline']}` ({chip.n0} cores, {chip.d} DP/core)",
-        f"- **Fixed Budget**: `alpha={cfg['alpha']}` (area budget `{area_budget:.2f} mm²`), `beta={cfg['beta']}` (array power budget `{power_budget:.2f} W`)",
-        f"- **Scenarios**: {', '.join(cfg['scenarios'])} (length mode: `{cfg['fixed_lengths']}`)",
-        '',
-        '## 1. Effective Cores & Absolute Throughput (TFLOPS)',
-        '',
-        '| Ratio | Ext | Physical Cores | Active Cores (BF16/MXFP8/MXFP4) | BF16 (TFLOPS) | MXFP8 (TFLOPS) | MXFP4 (TFLOPS) |',
-        '|---|---|---:|---:|---:|---:|---:|',
-    ]
-    for j, ratio in enumerate(chip.ratios):
-        h, q, e = by_ratio[ratio]['BF16'], by_ratio[ratio]['MXFP8'], by_ratio[ratio]['MXFP4']
-        lines.append(
-            f"| `{ratio}` | {chip.ext_types[j]} | {h['physical']} | "
-            f"{h['active']} / {q['active']} / {e['active']} | "
-            f"{h['tflops']:.3f} | {q['tflops']:.3f} | {e['tflops']:.3f} |"
-        )
-    stages = [*cfg['scenarios'], 'All']
-    only_stages = list(cfg['scenarios'])
-    score_map = {(r['ratio'], r['scenario']): r for r in scores}
-    best_per_stage = {
-        s: max(score_map[(ratio, s)]['speedup'] for ratio in chip.ratios)
-        for s in only_stages
-    }
-    metrics = {}
-    for ratio in chip.ratios:
-        sps = [score_map[(ratio, s)]['speedup'] for s in only_stages]
-        geomean = float(np.exp(np.mean(np.log(sps))))
-        regrets = {s: 1.0 - score_map[(ratio, s)]['speedup'] / best_per_stage[s] for s in only_stages}
-        worst_stage = max(regrets, key=regrets.get)
-        best_stage = max(only_stages, key=lambda s: score_map[(ratio, s)]['speedup'])
-        metrics[ratio] = dict(
-            geomean=geomean,
-            max_regret=regrets[worst_stage],
-            worst_stage=worst_stage,
-            best_stage=best_stage,
-            best_speedup=score_map[(ratio, best_stage)]['speedup'],
-        )
-    ordered = sorted((r for r in scores if r['scenario'] == 'All'), key=lambda r: r['rank'])
-    lines.extend([
-        '',
-        '## 2. Speedup vs Baseline & Robustness (Ranked by `All`)',
-        '',
-        '| Rank | Ratio | Ext | ' + ' | '.join(stages) + ' | Geomean | Max Regret | Peak Scene |',
-        '|---:|---|---|' + '|'.join(['---:'] * len(stages)) + '|---:|---:|---|',
-    ])
-    for r in ordered:
-        ratio = r['ratio']
-        ext = chip.ext_types[chip.ratios.index(ratio)]
-        vals = ' | '.join(f"{score_map[(ratio, s)]['speedup']:.2f}×" for s in stages)
-        m = metrics[ratio]
-        lines.append(
-            f"| {r['rank']} | `{ratio}` | {ext} | {vals} | "
-            f"{m['geomean']:.2f}× | {m['max_regret']*100:.1f}% ({m['worst_stage']}) | "
-            f"{m['best_stage']} ({m['best_speedup']:.2f}×) |"
-        )
-    robust_ratio = min(chip.ratios, key=lambda rt: metrics[rt]['max_regret'])
-    rm = metrics[robust_ratio]
-    peak_ratio = max(chip.ratios, key=lambda rt: metrics[rt]['best_speedup'])
-    pm = metrics[peak_ratio]
-    lines.extend([
-        '',
-        '## 3. Architecture Decision Insights',
-        '',
-        f"- **Most Balanced / Robust Choice (Minimax Regret)**: `{robust_ratio}` — "
-        f"max regret **{rm['max_regret']*100:.1f}%** (worst in `{rm['worst_stage']}`), "
-        f"Geomean **{rm['geomean']:.2f}×**, time-weighted `All` **{score_map[(robust_ratio, 'All')]['speedup']:.2f}×**.",
-        f"- **Highest Specialist Peak (Betting on Target Scenario)**: `{peak_ratio}` — "
-        f"achieves **{pm['best_speedup']:.2f}×** in `{pm['best_stage']}` "
-        f"(with max regret **{pm['max_regret']*100:.1f}%** in `{pm['worst_stage']}`).",
-    ])
-    path.write_text('\n'.join(lines) + '\n')
 
 
 def main():

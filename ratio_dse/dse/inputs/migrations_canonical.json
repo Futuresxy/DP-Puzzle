@@ -1,0 +1,12 @@
+{
+  "match_by": "role",
+  "monotonic": true,
+  "scenarios": [
+    {"id": "P0", "parent": null, "changes": {}},
+    {"id": "P1", "parent": "P0", "changes": {"ffn_routed": "FP8", "ffn_shared": "FP8", "attn_proj": "FP8"}},
+    {"id": "P2", "parent": "P1", "changes": {"attn_core": "FP8"}},
+    {"id": "P3", "parent": "P2", "changes": {"ffn_routed": "FP4", "ffn_shared": "FP4"}},
+    {"id": "P4", "parent": "P3", "changes": {"attn_proj": "FP4"}},
+    {"id": "P5", "parent": "P4", "changes": {"attn_core": "FP4"}}
+  ]
+}

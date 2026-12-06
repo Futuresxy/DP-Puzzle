@@ -85,7 +85,10 @@ def power_baseline_legend():
 
 def save_plot(figure, output, title, source):
     output.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(output, metadata={'Title': title, 'Subject': source.name, 'CreationDate': None})
+    figure.savefig(output.with_suffix('.pdf'),
+                   metadata={'Title': title, 'Subject': source.name, 'CreationDate': None})
+    figure.savefig(output.with_suffix('.png'), dpi=300,
+                   metadata={'Title': title, 'Description': source.name})
     plt.close(figure)
 
 
