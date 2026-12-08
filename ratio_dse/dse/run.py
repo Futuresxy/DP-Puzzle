@@ -5,17 +5,23 @@ import fcntl
 import hashlib
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path
 
 import numpy as np
 
-from budgets import sweep
-from chip import Chip, MODES, number, service_times
-from evaluate import write_summary
-from workload import work_inputs
-
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from area_model.chip import Chip, MODES, number, service_times
+from budgets import sweep
+from compute_model.workload import work_inputs
+from evaluate import write_summary
+
+RESULTS_ROOT = ROOT / 'results'
 METHODS = ('upper_edge', 'observed')
 
 
@@ -91,13 +97,14 @@ def upper_edge_times(chip, hw, cases, bins, scores, cfg):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config',type=Path,default=HERE/'study.json')
+    parser.add_argument('--config',type=Path,default=ROOT/'configs/canonical_deepseek_v41.json')
     parser.add_argument('--hardware',type=Path,help='Override the hardware CSV (relative to current directory)')
     parser.add_argument('--scenarios',nargs='+',help='Score these scenario IDs in the given order')
     parser.add_argument('--sweep-lengths',choices=METHODS)
     parser.add_argument('--fixed-lengths',choices=METHODS)
-    parser.add_argument('--output',type=Path,default=HERE/'results')
-    parser.add_argument('--no-plots',action='store_true',help='Compute tables without a TeX installation')
+    parser.add_argument('--output',type=Path,default=RESULTS_ROOT/'canonical_deepseek_v41')
+    parser.add_argument('--no-plots',action='store_true',help='Skip generating per-model figures under <output>/out/')
+    parser.add_argument('--verbose',action='store_true',help='Also emit all intermediate audit CSV tables')
     args = parser.parse_args()
     cfg = json.loads(args.config.read_text())
     for field in ('scenarios','sweep_lengths','fixed_lengths'):
@@ -125,16 +132,22 @@ def main():
         _, tables['sweep_reference_scores'] = fixed_case(chip,workloads[cfg['sweep_lengths']],weights,cfg)
     tables.update(sweep(chip,weights @ workloads[cfg['sweep_lengths']],cfg))
     summary = sorted((r for r in scores if r['scenario']=='All'),key=lambda r:r['rank'])
+    core_tables = ('hardware', 'fixed_scores', 'weighted_work')
+    selected_tables = tables if args.verbose else {k: tables[k] for k in core_tables}
+    work_by_stage = {
+        stage: workloads[cfg['sweep_lengths']][i]
+        for i, stage in enumerate(cfg['scenarios'])
+    }
     # Publish complete results only after calculations and requested figures succeed.
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.dse-',dir=out.parent) as temp:
         tmp = Path(temp)
-        for name,rows in tables.items():
+        for name,rows in selected_tables.items():
             save(tmp/(name+'.csv'),rows)
         write_summary(tmp/'summary.md', chip, hw, scores, cfg)
         if not args.no_plots:
-            from plot import render
-            render(tmp,number(cfg['alpha']),tmp/'out')
+            from plot_single import render_single
+            render_single(chip, scores, work_by_stage, cfg, tmp/'out')
         manifest = dict(format='dp-puzzle-dse-v1',status='analytical_uncalibrated',config=cfg,
                         scenario_weights=dict(zip(cfg['scenarios'],weights)),
                         input_files={k:dict(name=p.name,sha256=digest(p)) for k,p in paths.items()},
@@ -163,17 +176,15 @@ def main():
                 destination = out/name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 (tmp/name).replace(destination)
-            for name in ('five_scenarios_compare.pdf','budget_sweep.pdf'):
-                for relative in (name, f'out/{name}'):
-                    if relative in old_outputs and relative not in manifest['outputs']:
-                        (out/relative).unlink(missing_ok=True)
+            for relative in old_outputs:
+                if relative not in manifest['outputs']:
+                    (out/relative).unlink(missing_ok=True)
             marker.replace(prior)
         finally:
             os.close(lock)
-    print(f"Fixed ({cfg['fixed_lengths']}), {','.join(cfg['scenarios'])}, best overall:")
-    for r in summary:
-        print(f"{r['ratio']:>8}  {r['mean_seconds']:.6f} s  {r['speedup']:.6f}x")
-    print(f"Sweep ({cfg['sweep_lengths']}): {out/'reference_bands.csv'}")
+    print(f"Summary: {out/'summary.md'}")
+    if not args.no_plots:
+        print(f"Figures: {out/'out'}")
 
 
 if __name__ == '__main__':

@@ -10,15 +10,21 @@ Follows .skill/dac2027_picture_skill/SKILL.md:
   4. fig4_scenario_heatmap: P0-P5 heatmaps with unified GM and Max-Regret evaluation columns.
 """
 import csv
+import sys
 from pathlib import Path
 
 import numpy as np
 
-from chip import Chip, number, service_times
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from area_model.chip import Chip, number, service_times
 from figure_style import TEXT_WIDTH, configure
 
-HERE = Path(__file__).resolve().parent
-OUT_DIR = HERE / 'results-multi-model'
+RESULTS_ROOT = ROOT / 'results'
+OUT_DIR = RESULTS_ROOT / 'multi_model_figures'
 
 configure(Path('/tmp/mpl-dp-puzzle'))
 import matplotlib
@@ -41,17 +47,17 @@ PALETTE = {
 }
 
 MODELS_5 = [
-    ('(a) Qwen3-32B',       'results-canonical-qwen3-32b'),
-    ('(b) Qwen3-235B',      'results-canonical-qwen3-235b'),
-    ('(c) gpt-oss-120b',    'results-canonical-gpt-oss'),
-    ('(d) Qwen4-35B',       'results-canonical-qwen4'),
-    ('(e) DeepSeek-V4.1',   'results-canonical-v41'),
+    ('(a) Qwen3-32B',       'canonical_qwen3_32b'),
+    ('(b) Qwen3-235B',      'canonical_qwen3_235b'),
+    ('(c) gpt-oss-120b',    'canonical_gpt_oss_120b'),
+    ('(d) Qwen4-35B',       'canonical_qwen4_35b'),
+    ('(e) DeepSeek-V4.1',   'canonical_deepseek_v41'),
 ]
 
 
 def load_weighted_work(folder):
     work = {}
-    with (HERE / folder / 'weighted_work.csv').open(newline='') as f:
+    with (RESULTS_ROOT / folder / 'weighted_work.csv').open(newline='') as f:
         for r in csv.DictReader(f):
             if r['length_method'] == 'upper_edge':
                 work[r['scenario']] = np.array([
@@ -65,7 +71,7 @@ def load_weighted_work(folder):
 def load_fixed_speedups(folder):
     sp = {}
     ratios = []
-    with (HERE / folder / 'fixed_scores.csv').open(newline='') as f:
+    with (RESULTS_ROOT / folder / 'fixed_scores.csv').open(newline='') as f:
         for r in csv.DictReader(f):
             rt = r['ratio']
             if rt not in ratios:
@@ -83,7 +89,7 @@ def _save(fig, stem):
 
 def plot_fig1_hardware():
     """(a) Physical vs power-capped active cores; (b) Ideal (area-only) vs Capped (area+power) throughput."""
-    hw_path = HERE / 'results-canonical-v41/hardware.csv'
+    hw_path = RESULTS_ROOT / 'canonical_deepseek_v41/hardware.csv'
     by_ratio, ratios = {}, []
     with hw_path.open(newline='') as f:
         for r in csv.DictReader(f):
@@ -169,9 +175,9 @@ def plot_fig1_hardware():
 def plot_fig2_pareto():
     """Clean DAC 2027 2x3 Pareto frontiers with shaded floor zones and zero label overlap."""
     chosen = [
-        ('Qwen3-32B',     'results-canonical-qwen3-32b'),
-        ('Qwen4-35B-A3B', 'results-canonical-qwen4'),
-        ('DeepSeek-V4.1', 'results-canonical-v41'),
+        ('Qwen3-32B',     'canonical_qwen3_32b'),
+        ('Qwen4-35B-A3B', 'canonical_qwen4_35b'),
+        ('DeepSeek-V4.1', 'canonical_deepseek_v41'),
     ]
     scopes = [
         ('P0--P4', ['P0', 'P1', 'P2', 'P3', 'P4']),
@@ -279,7 +285,7 @@ def plot_fig2_pareto():
 
 def plot_fig3_alpha_beta_minimax():
     """2x5 (alpha, beta) Minimax-Regret phase maps using 5x5 sub-cell majority voting to suppress grid jitter."""
-    chip = Chip(HERE / 'inputs/dp11_k_ext.csv', {'baseline': '1:2:4', 'baseline_cores': 36, 'dp_per_core': 256})
+    chip = Chip(ROOT / 'area_model/hardware/dp11_k_ext.csv', {'baseline': '1:2:4', 'baseline_cores': 36, 'dp_per_core': 256})
     n_a, n_b, sub = 25, 10, 5
     a_edges = np.linspace(0.25, 0.50, n_a + 1)
     b_edges = np.linspace(1.00, 2.00, n_b + 1)
@@ -348,9 +354,9 @@ def plot_fig3_alpha_beta_minimax():
 def plot_fig4_heatmaps():
     """1x3 heatmaps (P0-P5) + unified GM and Max-Regret evaluation columns (no equal-weight All)."""
     chosen = [
-        ('(a) Qwen3-32B',     'results-canonical-qwen3-32b'),
-        ('(b) Qwen4-35B-A3B', 'results-canonical-qwen4'),
-        ('(c) DeepSeek-V4.1', 'results-canonical-v41'),
+        ('(a) Qwen3-32B',     'canonical_qwen3_32b'),
+        ('(b) Qwen4-35B-A3B', 'canonical_qwen4_35b'),
+        ('(c) DeepSeek-V4.1', 'canonical_deepseek_v41'),
     ]
     stages = ['P0', 'P1', 'P2', 'P3', 'P4', 'P5']
     col_labels = [*stages, 'GM', 'R4\\%', 'R5\\%']

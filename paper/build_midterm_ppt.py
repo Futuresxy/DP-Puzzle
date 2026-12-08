@@ -28,6 +28,11 @@ FIG_Q32_GRP = os.path.join(ASSETS_DIR, "Q32_GROUP.png")
 FIG_WIDTH_SWEEP = os.path.join(REPO_DIR, "lab", "shift_width", "figures", "out", "s3_s6_width_sweep.png")
 FIG_DIMK_EFF = os.path.join(REPO_DIR, "figure", "dp_dimk_select", "out", "dp_top_dimk_area_efficiency_20261204.png")
 FIG_11_RATIOS = os.path.join(REPO_DIR, "figure", "DP_area_power", "out", "dp_area_power_11_ratios_20261204.png")
+DSE_OUT_DIR = os.path.join(REPO_DIR, "ratio_dse", "dse", "results-multi-model")
+FIG_DSE_BUDGET = os.path.join(DSE_OUT_DIR, "fig1_hardware_budget.png")
+FIG_DSE_PARETO = os.path.join(DSE_OUT_DIR, "fig2_pareto_strategy.png")
+FIG_DSE_PHASE = os.path.join(DSE_OUT_DIR, "fig3_alpha_beta_minimax.png")
+FIG_DSE_HEATMAP = os.path.join(DSE_OUT_DIR, "fig4_scenario_heatmap.png")
 
 # Tsinghua Palette
 PURPLE = RGBColor(0x82, 0x31, 0x8E)      # Official Tsinghua Purple from template
@@ -283,9 +288,10 @@ def build_deck():
                 ("二、研究内容与进展", [
                     "多精度格式模型量化精度与压缩成本",
                     "多精度资源复用点积单元微架构与精度/PPA 评估",
-                    "11 种非对称算力配比点积单元设计与成本分析",
+                    "11 种非对称算力配比点积单元设计与 PPA 分析",
+                    "面积-功耗双约束下的多模型软硬件联合 DSE 选型",
                 ]),
-                ("三、下一步工作计划", ["软硬件联合成本收益建模优化", "毕业论文撰写与图表优化"]),
+                ("三、下一步工作计划", ["片上存储/访存带宽耦合深化与毕业论文撰写"]),
                 ("四、附录", ["阶段性研究成果与主要参考文献"]),
             ]
             for idx, (sec, subs) in enumerate(toc_items):
@@ -405,7 +411,7 @@ def build_deck():
 
     # Right (THIRD): 4-Stage Overall Research Roadmap & Current Progress
     add_card(s4, 8.20, 0.95, 4.78, 5.45, fill_color=BG_LIGHT, border_color=BORDER_PURPLE, border_pt=1.2)
-    add_tag_bar(s4, 8.35, 1.08, 4.48, 0.38, "3. 课题总体路线与中期进度（已完成 ~75%）", fill_color=DARK_PURPLE, font_size=12.0)
+    add_tag_bar(s4, 8.35, 1.08, 4.48, 0.38, "3. 课题总体路线与中期进度（已完成 ~85%）", fill_color=DARK_PURPLE, font_size=12.0)
 
     stages = [
         ("阶段一：大模型多格式量化实证", "已完成 100%", ACCENT_GREEN, LIGHT_GREEN,
@@ -414,8 +420,8 @@ def build_deck():
          "提出 Lane-Group-DP 三层复用解耦架构，完成 B200 精度位宽扫描、K=16 并行度折中与同类对比。"),
         ("阶段三：11种非对称配比与 PPA", "已完成 95%", ACCENT_GREEN, LIGHT_GREEN,
          "在 Group 层按 K 维扩展低精度专用计算单元，完成 11 种配比面积与真实负载门级功耗剖析。"),
-        ("阶段四：软硬件联合建模与论文撰写", "下一步计划", ACCENT_BLUE, LIGHT_BLUE,
-         "围绕面积、功耗、DP 基础成本与大模型计算负载需求深化联合建模实验，完成毕业论文撰写。"),
+        ("阶段四：多模型联合 DSE 与论文撰写", "已完成 75%", ACCENT_BLUE, LIGHT_BLUE,
+         "已完成 5 大架构双约束 DSE 选型分析；下一步补齐片上存储/带宽耦合与毕业论文撰写。"),
     ]
     y_cur = 1.60
     for title, badge, col, bg, desc in stages:
@@ -700,208 +706,196 @@ def build_deck():
     add_bottom_banner(s8, "基于后端复用，低精度扩容带来面效与能效双提升；但 4× FP8 功耗达 46.2 mW（高于 4× FP4 的 28.2 mW），门控有效隔离高精度。")
 
     # =========================================================================
-    # SLIDE 10 (NEW): 二、研究内容与进展 — 面积+功耗约束的算力建模公式与绝对算力对比
+    # SLIDE 10: 二、研究内容与进展 — 进展四(1/3)：双约束有效算力建模与暗硅截断
     # =========================================================================
     s_dse1 = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s_dse1, "进展四：面积与功耗约束下的真实算力建模及各配比算力对比")
+    set_slide_title(s_dse1, "进展四（1/3）：芯片级面积-功耗双约束建模与暗硅截断效应")
     add_section_pill(s_dse1, "二、研究内容与进展")
 
     # Left Column: 3-Step Area + Power Budget Modeling Formulas
-    add_card(s_dse1, 0.35, 0.95, 4.65, 5.48, fill_color=BG_LIGHT, border_color=BORDER_PURPLE, border_pt=1.2)
-    add_tag_bar(s_dse1, 0.48, 1.07, 4.39, 0.36, "面积 + 功耗双约束有效算力建模方法", fill_color=DARK_PURPLE, font_size=11.8)
-    add_textbox(s_dse1, 0.48, 1.48, 4.39, 0.56, [
-        ("基线锚点：", "1:2:4 (N₀=36 核, 每核 D=256 DP, f=1 GHz, II=1；面积 455.59 mm², 阵列功耗上限 147.47 W)。", TEXT_DARK, 10.2)
-    ], default_size=10.2, line_spacing=1.16)
+    add_card(s_dse1, 0.35, 0.95, 4.42, 5.48, fill_color=BG_LIGHT, border_color=BORDER_PURPLE, border_pt=1.2)
+    add_tag_bar(s_dse1, 0.48, 1.07, 4.16, 0.34, "面积 + 功耗双约束有效算力建模方法", fill_color=DARK_PURPLE, font_size=11.4)
+    add_textbox(s_dse1, 0.48, 1.46, 4.16, 0.56, [
+        ("基线锚点：", "1:2:4 (N₀=36 核, 每核 4×8×8=256 DP, f=1 GHz, II=1；参考点 α=32.7%, β=1.0)。", TEXT_DARK, 9.8)
+    ], default_size=9.8, line_spacing=1.15)
 
     f_cards = [
         ("1. 等面积约束 → 物理核数 N_phys", PURPLE, LIGHT_PURPLE,
-         "N_phys,j = ⌊ N₀ / (1 + α·(r_j − 1)) ⌋",
-         "α 为基线 DP 阵列占单核面积比，r_j = A_j / A_base，外围逻辑面积固定。"),
-        ("2. 等功耗约束 → 各精度开启核数 N_act", ACCENT_ORANGE, LIGHT_ORANGE,
-         "P_budget = β · N₀ · D · max_p(P_on,base,p)\nN_act,j,p = min(N_phys,j , ⌊ (P_budget/D − N_phys,j·P_idle,j) / (P_on,j,p − P_idle,j) ⌋)",
-         "未开启物理核仍计入空闲功耗 P_idle,j，捕捉宽配比的功耗墙暗硅截断。"),
-        ("3. 各精度芯片真实有效算力 R_j,p", ACCENT_BLUE, LIGHT_BLUE,
-         "R_j,p = N_act,j,p · D · K_native,j,p · (2f / II)",
-         "按 2 FLOP/MAC 折算 BF16 / MXFP8 / MXFP4 实际整片算力 (TFLOPS)。"),
+         "N_phys,j(α) = ⌊ N₀ / (1 + α·(r_j − 1)) ⌋",
+         "α 为基线阵列占单核面积比，r_j = A_j / A_base，外围逻辑与存储固定。"),
+        ("2. 等功耗约束 → 精度开启核数 N_act", ACCENT_ORANGE, LIGHT_ORANGE,
+         "P_budget(β) = β · N₀ · D · max_p(P_on,base,p)\nN_act,j,p = min(N_phys,j , ⌊ (P_budget/D − N_phys,j·P_idle,j) / (P_on,j,p − P_idle,j) ⌋)",
+         "扣除静态空闲功耗 P_idle,j；当 N_act < N_phys 即发生功耗墙暗硅截断。"),
+        ("3. 芯片真实有效算力 R_j,p", ACCENT_BLUE, LIGHT_BLUE,
+         "R_j,p(α,β) = N_act,j,p · D · K_native,j,p · (2f / II)",
+         "定频限核与全核降频在定压下等价，零电压曲线外推误差。"),
     ]
-    yf = 2.10
+    yf = 2.06
     for ftitle, fcol, fbg, fexpr, fdesc in f_cards:
         fh = 1.56 if "2." in ftitle else 1.28
-        add_card(s_dse1, 0.48, yf, 4.39, fh, fill_color=fbg, border_color=fcol, radius=0.06, border_pt=1.0)
-        add_textbox(s_dse1, 0.58, yf + 0.05, 4.19, 0.28, [(ftitle, "", fcol, 10.8)])
-        add_textbox(s_dse1, 0.58, yf + 0.34, 4.19, fh - 0.72, [(fexpr, "", TEXT_DARK, 10.2)], default_size=10.2, line_spacing=1.18)
-        add_textbox(s_dse1, 0.58, yf + fh - 0.42, 4.19, 0.38, [fdesc], default_size=9.5, default_color=TEXT_GRAY, line_spacing=1.10)
+        add_card(s_dse1, 0.48, yf, 4.16, fh, fill_color=fbg, border_color=fcol, radius=0.06, border_pt=1.0)
+        add_textbox(s_dse1, 0.57, yf + 0.05, 3.98, 0.26, [(ftitle, "", fcol, 10.4)])
+        add_textbox(s_dse1, 0.57, yf + 0.32, 3.98, fh - 0.68, [(fexpr, "", TEXT_DARK, 9.5)], default_size=9.5, line_spacing=1.16)
+        add_textbox(s_dse1, 0.57, yf + fh - 0.40, 3.98, 0.36, [fdesc], default_size=9.0, default_color=TEXT_GRAY, line_spacing=1.08)
         yf += fh + 0.12
 
-    # Right Column: Native 10x7 Table of Absolute TFLOPS at alpha=32.7%, beta=1
-    add_tag_bar(s_dse1, 5.18, 0.95, 7.80, 0.38, "参考预算 (α = 32.7%, β = 1：455.59 mm², 147.47 W, 1 GHz) 下各配比绝对算力值", fill_color=PURPLE, font_size=11.5)
-    t_abs = s_dse1.shapes.add_table(10, 7, Inches(5.18), Inches(1.42), Inches(7.80), Inches(4.52)).table
-    abs_widths = [1.18, 0.78, 1.62, 1.08, 1.12, 1.16, 0.86]
-    abs_headers = ["配比", "物理核", "开启核数\n(BF16/FP8/FP4)", "BF16\n(TFLOPS)", "MXFP8\n(TFLOPS)", "MXFP4\n(TFLOPS)", "All\n加速比"]
-    abs_rows = [
-        ["1:2:4 (基线)", "36", "36 / 36 / 36", "294.912", "589.824", "1179.648", "1.00×"],
-        ["1:2:6",        "34", "34 / 34 / 34", "278.528", "557.056", "1671.168", "1.09×"],
-        ["1:2:8",        "32", "32 / 32 / 32", "262.144", "524.288", "2097.152", "1.11×"],
-        ["1:4:8",        "29", "29 / 19 / 28", "237.568", "622.592", "1835.008", "1.15×"],
-        ["1:4:4",        "31", "31 / 21 / 31", "253.952", "688.128", "1015.808", "0.98×"],
-        ["1:2:12",       "29", "29 / 29 / 24", "237.568", "475.136", "2359.296", "1.05×"],
-        ["1:2:16",       "28", "28 / 28 / 19", "229.376", "458.752", "2490.368", "1.04×"],
-        ["1:6:12",       "24", "24 / 13 / 19", "196.608", "638.976", "1867.776", "1.11×"],
-        ["1:8:16",       "22", "22 / 10 / 14", "180.224", "655.360", "1835.008", "1.10×"],
-    ]
-    style_table(t_abs, abs_widths, abs_headers, abs_rows, header_bg=DARK_PURPLE, font_size=10.2, highlight_rows={2, 3})
-    # Emphasize 1:4:8 All=1.15x in purple bold & 1:8:16 dark-silicon throttling in orange
-    for r_i in [9]:
-        for c_i in range(7):
-            t_abs.cell(r_i, c_i).fill.solid()
-            t_abs.cell(r_i, c_i).fill.fore_color.rgb = LIGHT_ORANGE
-        for run in t_abs.cell(r_i, 2).text_frame.paragraphs[0].runs:
-            run.font.color.rgb = ACCENT_ORANGE
-            run.font.bold = True
-    for run in t_abs.cell(4, 6).text_frame.paragraphs[0].runs:
-        run.font.color.rgb = ACCENT_ORANGE
-        run.font.bold = True
+    # Right Column: Hero Fig 1 (Dark Silicon + Ideal Dashed vs Capped Solid Throughput)
+    add_card(s_dse1, 4.92, 0.95, 8.06, 5.48, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
+    add_tag_bar(s_dse1, 5.06, 1.07, 7.78, 0.34, "参考预算 (α=32.7%, β=1.0) 下暗硅限核与“理想算力 vs 功耗墙实际算力”对比", fill_color=PURPLE, font_size=11.0)
+    add_picture_fit(s_dse1, FIG_DSE_BUDGET, 5.02, 1.48, 7.86, 3.82)
+    add_textbox(s_dse1, 5.06, 5.36, 7.78, 1.00, [
+        ("• 震撼的功耗墙截断：", "浅色虚线柱为“仅受面积约束的理想算力”，深色实心柱为“叠加功耗墙的实际算力”——1:8:16 理想 MXFP8/MXFP4 均达 2.33×，被功耗墙直接砍成 1.11× 与 1.56×（FP8 仅开 10 核）；1:2:16 理想 FP4 2.89× 被砍至 1.89×。", ACCENT_ORANGE),
+        ("• 高效无暗硅区：", "1:2:8 几近零暗硅（32/32/31 核），以极小高精度代价换取 1.72× 真实 MXFP4 算力；1:4:8 同步提升 FP8 (1.06×) 与 FP4 (1.50×)。", PURPLE),
+    ], default_size=9.5, line_spacing=1.15)
 
-    add_textbox(s_dse1, 5.18, 6.02, 7.80, 0.42, [
-        ("• 直观对比：", "1:2:8 全精度 32 核满开，MXFP4 达 2097.2 TFLOPS (+77.8%)；1:4:8 兼顾 FP8(622.6T) 与 FP4(1835.0T)，取得最高 All 综合加速比 1.15×。", PURPLE, 10.5)
-    ], default_size=10.5, line_spacing=1.15)
-
-    add_bottom_banner(s_dse1, "功耗墙截断效应显著：1:8:16 虽单 DP 宽度 4×，但受限于面积(22核)与功耗(FP8仅开10核/FP4仅开14核)，实测 FP4 算力(1835.0T)仅与 1:4:8 持平，却使 BF16 暴跌 39%。", "核心洞察：")
+    add_bottom_banner(s_dse1, "忽视功耗墙的“纸面理想算力”严重高估宽配比收益：1:8:16 实际 FP8/FP4 有效算力仅 1.11×/1.56×，且使 BF16 暴跌至 0.58×。", "核心洞察：")
 
     # =========================================================================
-    # SLIDE 11: 二、研究内容与进展 — 面积+功耗约束下的配比初步建模探索 (DeepSeek-V4.1)
+    # SLIDE 11: 二、研究内容与进展 — 进展四(2/3)：多模型负载建模、P0–P5 迁移与热力图
     # =========================================================================
-    s9 = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s9, "进展四：面积与功耗约束下的配比初步建模探索（DeepSeek-V4.1）")
-    add_section_pill(s9, "二、研究内容与进展")
+    s_dse2 = prs.slides.add_slide(layout_title_only)
+    set_slide_title(s_dse2, "进展四（2/3）：多模型负载建模、P0–P5 迁移与无偏分场景热力图")
+    add_section_pill(s_dse2, "二、研究内容与进展")
 
-    # Col 1 (Left): Native Table V (5 Precision Migration Scenarios) + (alpha, beta) Model Summary
-    add_card(s9, 0.35, 0.95, 3.88, 5.48, fill_color=BG_LIGHT, border_color=BORDER_PURPLE, border_pt=1.1)
-    add_tag_bar(s9, 0.48, 1.07, 3.62, 0.34, "模型设定与 5 种精度迁移场景", fill_color=DARK_PURPLE, font_size=11.2)
+    # Top-Left: Declarative Model JSON + Real Agent Trace + Unbiased Metrics
+    add_card(s_dse2, 0.35, 0.94, 6.22, 1.72, fill_color=BG_LIGHT, border_color=BORDER_PURPLE, radius=0.06, border_pt=1.1)
+    add_tag_bar(s_dse2, 0.47, 1.02, 5.98, 0.28, "通用模型 JSON 模板 + 真实 Agent Trace + 无偏评价体系", fill_color=DARK_PURPLE, font_size=10.4)
+    add_textbox(s_dse2, 0.47, 1.34, 5.98, 1.28, [
+        ("• 声明式模型抽象：", "按 5 类标准角色（ffn_routed / ffn_shared / attn_proj / attn_core / head_ctrl）用轻量 JSON 描述 5 大代表架构（11 项模板误差仅 −3.9%）。"),
+        ("• 真实 Trace 加权：", "采集 2,047 条 Agent 首次请求 Prefill 长度分布（1K–1M 共 11 档）加权计算期望耗时 T̄_j(s)。"),
+        ("• 去等权偏见指标：", "引入几何平均 GM、近期 P0–P4 最大遗憾 R4% 与全周期 P0–P5 最大遗憾 R5%（越低越稳健）。", PURPLE),
+    ], default_size=9.0, line_spacing=1.14)
 
-    add_textbox(s9, 0.48, 1.48, 3.62, 1.48, [
-        ("• 锚点与预算：", "以 1:2:4 (36核×256DP, 1GHz, 455.6mm², 147.5W) 为基准，用面积占比 α 与功耗倍率 β 约束物理核数 N_phys 与各精度开启核数 N_act(含空闲漏电)。"),
-        ("• 负载计算：", "基于 FreeInference 真实上下文 Trace 加权，按理想 FLOPs / 有效算力估算 5 场景加速比。"),
-    ], default_size=10.2, line_spacing=1.16)
-
-    # Native Table V (5 Scenarios A-E)
-    tv5 = s9.shapes.add_table(6, 4, Inches(0.48), Inches(3.04), Inches(3.62), Inches(1.82)).table
+    # Top-Right: Compact P0-P5 Monotonic Migration Table
+    add_card(s_dse2, 6.72, 0.94, 6.26, 1.72, fill_color=WHITE, border_color=BORDER_GRAY, radius=0.06)
+    add_tag_bar(s_dse2, 6.84, 1.02, 6.02, 0.28, "跨模型统一的 P0–P5 六阶段单调递进量化迁移范式", fill_color=PURPLE, font_size=10.4)
+    tm = s_dse2.shapes.add_table(7, 5, Inches(6.82), Inches(1.33), Inches(6.06), Inches(1.26)).table
     style_table(
-        tv5, [0.58, 0.88, 1.12, 1.04],
-        ["场景", "Routed", "Shared+Q/O", "QK/PV"],
+        tm, [0.58, 1.18, 1.02, 1.06, 2.22],
+        ["阶段", "FFN(R/S)", "Attn投影", "Attn核心", "对应量化部署演进阶段"],
         [
-            ["A", "FP8", "FP8", "BF16"],
-            ["B", "FP4", "FP8", "BF16"],
-            ["C", "FP4", "FP8", "FP8"],
-            ["D", "FP4", "FP4", "FP8"],
-            ["E", "FP4", "FP4", "FP4"],
+            ["P0", "原生", "原生", "原生", "模型官方原生发布状态"],
+            ["P1", "FP8",  "FP8",  "原生", "主流稳健 FP8（线性层 FP8）"],
+            ["P2", "FP8",  "FP8",  "FP8",  "全 FP8 推理（含 FP8 注意力）"],
+            ["P3", "FP4",  "FP8",  "FP8",  "混合 FP4（前馈层先上 FP4）"],
+            ["P4", "FP4",  "FP4",  "FP8",  "全线性层 FP4 + 注意力 FP8（近期终局）"],
+            ["P5", "FP4",  "FP4",  "FP4",  "主注意力微缩放 FP4（远期极限）"],
         ],
-        header_bg=PURPLE, font_size=9.8, highlight_rows={4}
+        header_bg=DARK_PURPLE, font_size=7.6, highlight_rows={4}
     )
 
-    add_textbox(s9, 0.48, 4.96, 3.62, 1.40, [
-        ("• 初步建模发现：", "", ACCENT_ORANGE, 10.6),
-        ("  1) ", "最优配比由功耗墙 β 主导，宽配比在低 β 下遭暗硅限核截断；", TEXT_DARK, 10.2),
-        ("  2) ", "α=32.7%, β=1 下无单一通吃配比，1:4:8 跨阶段综合最优(1.15×)。", TEXT_DARK, 10.2),
-    ], default_size=10.2, line_spacing=1.15)
+    # Bottom Hero: Fig 4 (3 Representative Models Heatmap + Unified GM / R4% / R5%)
+    add_card(s_dse2, 0.35, 2.74, 12.63, 3.72, fill_color=WHITE, border_color=ACCENT_BLUE, border_pt=1.2)
+    add_picture_fit(s_dse2, FIG_DSE_HEATMAP, 0.46, 2.79, 12.41, 3.62)
 
-    # Col 2 (Center): Fig. 3 (alpha-beta budget sweep)
-    add_card(s9, 4.38, 0.95, 4.22, 5.48, fill_color=WHITE, border_color=BORDER_GRAY, border_pt=1.0)
-    add_tag_bar(s9, 4.50, 1.07, 3.98, 0.34, "实验一：α-β 预算空间扫描（功耗分层效应）", fill_color=PURPLE, font_size=10.8)
-    add_picture_fit(s9, os.path.join(UPLOAD_DIR, "media_1796361832010_77cf7a1a.png"), 4.46, 1.46, 4.06, 4.38)
-    add_textbox(s9, 4.50, 5.88, 3.98, 0.48, [
-        ("分层规律：", "随功耗倍率 β 放宽，优势配比呈水平阶梯演进：1:4:8(1.19–1.24×) → 1:6:12(1.31–1.37×) → 1:8:16(1.44–1.62×)。", PURPLE, 9.6)
-    ], default_size=9.6, line_spacing=1.12)
-
-    # Col 3 (Right): Fig. 4 (Reference budget alpha=0.327, beta=1)
-    add_card(s9, 8.75, 0.95, 4.23, 5.48, fill_color=WHITE, border_color=BORDER_GRAY, border_pt=1.0)
-    add_tag_bar(s9, 8.87, 1.07, 3.99, 0.34, "实验二：α=32.7%, β=1 限核截断与五场景热力图", fill_color=ACCENT_BLUE, font_size=10.6)
-    add_picture_fit(s9, os.path.join(UPLOAD_DIR, "media_1796361840452_7c329f8c.jpg"), 8.83, 1.46, 4.07, 4.38)
-    add_textbox(s9, 8.87, 5.88, 3.99, 0.48, [
-        ("功耗截断：", "1:8:16 受限仅开 10/14 核(FP8/FP4)，算力不及预期；1:4:8 跨 A–E 场景稳健最优(All=1.15×)。", ACCENT_BLUE, 9.6)
-    ], default_size=9.6, line_spacing=1.12)
-
-    add_bottom_banner(s9, "本节为理想“计算量/峰值算力”初步探索，尚未计入宽端口 SRAM 面积/搬移功耗、分块利用率及 K/N 扩展差异 → 下一步引入 Timeloop+CACTI 深化建模。", "当前模型局限：")
+    add_bottom_banner(s_dse2, "Qwen4 上 1:4:8 拿下 GM(1.08×)/R4%(15%)/R5%(15%) 三料最优；DeepSeek 上 1:4:8 近期遗憾仅 8%；FP8 辅助算子封杀纯偏 FP4。")
 
     # =========================================================================
-    # SLIDE 12 (NEW): 二、研究内容与进展 — 阶段性核心发现与总结
+    # SLIDE 12: 二、研究内容与进展 — 进展四(3/3)：战略帕累托前沿与 5 大模型预算相图
+    # =========================================================================
+    s_dse3 = prs.slides.add_slide(layout_title_only)
+    set_slide_title(s_dse3, "进展四（3/3）：芯片战略帕累托前沿与 5 大模型 (α, β) 预算相图")
+    add_section_pill(s_dse3, "二、研究内容与进展")
+
+    # Top Row: Left Takeaway Card + Right Fig 2 (Pareto Strategy Frontier)
+    add_card(s_dse3, 0.35, 0.94, 12.63, 2.74, fill_color=WHITE, border_color=ACCENT_GREEN, border_pt=1.1)
+    add_tag_bar(s_dse3, 0.48, 1.02, 3.82, 0.28, "1. 战略帕累托前沿：均衡 vs 保底专精", fill_color=ACCENT_GREEN, font_size=10.2)
+    add_textbox(s_dse3, 0.48, 1.36, 3.82, 2.24, [
+        ("• 均衡抗风险 (* 星标)：", "1:4:8 在 Qwen4(R5%=15%) 与 Qwen3(R5%=21%) 稳居均衡第一，DeepSeek 全场景保底 0.99×。", PURPLE),
+        ("• ≥90% 安全区专精(浅绿)：", "1:2:8 守住 90–92% 底线且在 DeepSeek 打出 1.51×/1.72× 领先；1:2:6 全模型保底 94–96%。", ACCENT_GREEN),
+        ("• 80–90% 极致专精(浅橙)：", "1:2:12 以 81–83% 保底换取 1.83× 峰值；继续扩至 1:2:16 底线跌破 75%。", ACCENT_ORANGE),
+    ], default_size=9.1, line_spacing=1.16)
+    add_picture_fit(s_dse3, FIG_DSE_PARETO, 4.38, 1.00, 8.48, 2.62)
+
+    # Bottom Row: Left Takeaway Card + Right Fig 3 (5-Model Alpha-Beta Minimax Phase Maps)
+    add_card(s_dse3, 0.35, 3.78, 12.63, 2.68, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.1)
+    add_tag_bar(s_dse3, 0.48, 3.86, 3.82, 0.28, "2. 5 大模型 (α, β) 预算相图规律", fill_color=PURPLE, font_size=10.2)
+    add_textbox(s_dse3, 0.48, 4.20, 3.82, 2.18, [
+        ("• 功耗墙主导阶梯跃迁：", "在常规面积区间 α∈[0.25,0.40] 呈干净水平色带，最优配比对 α 不敏感，随 β 放宽单调变宽。", PURPLE),
+        ("• 注意力稀疏化演进阶梯：", "近期 P0–P4 中，全注意模型(Qwen3/gpt-oss) 偏 1:4:4，混合线性(Qwen4) 跃升 1:4:8，全稀疏(DeepSeek) 进至 1:6:12。", ACCENT_BLUE),
+        ("• 5×5 子格积分平滑：", "消除离散核数跳变锯齿，清晰界定架构切换边界。"),
+    ], default_size=9.1, line_spacing=1.16)
+    add_picture_fit(s_dse3, FIG_DSE_PHASE, 4.38, 3.84, 8.48, 2.56)
+
+    add_bottom_banner(s_dse3, "α∈[0.25,0.40] 呈干净水平色带，功耗墙 β 主导阶梯跃迁；1:4:8 跨代际均衡最优，1:2:8(≥90%) 与 1:2:12(≥80%) 领跑 FP4 专精。")
+
+    # =========================================================================
+    # SLIDE 13: 二、研究内容与进展 — 阶段性核心发现与总结 (Insights Updated!)
     # =========================================================================
     s_sum = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s_sum, "阶段性总结：核心技术贡献与关键硬件发现")
+    set_slide_title(s_sum, "阶段性总结：核心技术贡献与多模型 DSE 选型洞察")
     add_section_pill(s_sum, "二、研究内容与进展")
 
     sum_cards = [
-        (0.35, 0.98, 6.18, 2.62, "发现一：高复用、可扩展的多精度点积微架构设计", PURPLE, LIGHT_PURPLE, [
-            ("• 三层解耦高复用：", "提出 Lane-Group-DP 分层微架构，在单一核芯内高复用支持 TF32 / FP16 / BF16 / MXFP8 / MXFP6 / INT8 / MXFP4 / NVFP4 / HiF4 共 9 种格式及多级缩放。"),
-            ("• 插件式配比扩展：", "支持在归约维 K 按需增配 E / QE / Q 专用低精度计算单元，并联动 S6/S7 自适应后端，一套架构无缝覆盖 11 种非对称算力配比。"),
+        (0.35, 0.98, 6.18, 2.62, "贡献一：高复用、可扩展的多精度点积微架构设计", PURPLE, LIGHT_PURPLE, [
+            ("• 三层解耦高复用：", "提出 Lane-Group-DP 分层微架构，单一核芯支持 9 种主流浮点/整数/微缩放格式及多级缩放，12nm 1.2GHz 全格式能效/面效达 11.99 TFLOPS/W 与 10.76 TFLOPS/mm²，显著领先同类设计。"),
+            ("• 插件式配比扩展：", "沿归约维 K 按需增配 E / QE / Q 专用低精度组并联动自适应后端，一套架构无缝生成全部 11 种非对称算力配比。"),
         ]),
-        (6.80, 0.98, 6.18, 2.62, "发现二：对标商业 GPU 确立两级移位精度边界", ACCENT_GREEN, LIGHT_GREEN, [
-            ("• 完备基准验证：", "以 256b MPFR 为真值、实测 NVIDIA B200 为标尺，构建覆盖 Qwen3-8B 真实切片与极端压测的 30.85 万笔点积验证集。"),
-            ("• 精准位宽收敛：", "锁定 S3=27 bit / S6=36 bit 精度边界，在全格式压测分桶达到不低于 B200 的计算精度（INT8 逐位精确），避免盲目加宽导致的硬件冗余。"),
+        (6.80, 0.98, 6.18, 2.62, "贡献二：对标 B200 确立精度位宽与并行度边界", ACCENT_GREEN, LIGHT_GREEN, [
+            ("• 完备基准验证：", "以 256-bit MPFR 为无损真值、实测 NVIDIA B200 为标尺，构建覆盖 Qwen3-8B 切片与极端压测的 308,500 笔点积验证集。"),
+            ("• 精准设计边界：", "锁定 S3=27 bit / S6=36 bit 达不低于 B200 精度（INT8 逐位精确），并综合面积摊薄与 1 GHz 时序定型基础并行度 K_BF16=16。"),
         ]),
-        (0.35, 3.78, 6.18, 2.62, "发现三：低精度扩展的“亚线性杠杆收益”与 FP8/FP4 功耗分化", ACCENT_ORANGE, LIGHT_ORANGE, [
-            ("• 亚线性面积杠杆：", "基于 11 种配比 N12 真实综合与门级功耗，FP4 算力 2×(1:2:8) 面积仅 +32.7%、单 MAC 能耗降 22.6%；FP4 算力 4×(1:2:16) 面积 2.04×、能耗降 31.4%。"),
-            ("• FP8 扩容功耗陡增：", "同等倍数下 FP8 功耗增长显著猛于 FP4 —— 4× FP8(1:8:4) 面积 2.44× 但功耗飙升至 3.32× (46.2 mW)，而 4× FP4 仅 2.75× (28.2 mW)，揭示功耗墙风险。"),
+        (0.35, 3.78, 6.18, 2.62, "发现三：低精度扩容“亚线性杠杆”与 FP8/FP4 功耗分化", ACCENT_ORANGE, LIGHT_ORANGE, [
+            ("• 亚线性面积与能效红利：", "11 配比 12nm 实测表明，2× FP4 (1:2:8) 仅增 32.7% 面积，面效 +50.7%、能效 +29.2%；4× FP4 (1:2:16) 面积 2.04×，面效 +95.7%、能效 +45.7%。"),
+            ("• FP8 扩容功耗陡增：", "4× FP8 (1:8:4) 总功耗飙升至 3.32× (46.2 mW)，为同倍数 FP4 (28.2 mW) 的 1.64×，成为后续功耗墙暗硅截断的根本物理诱因。"),
         ]),
-        (6.80, 3.78, 6.18, 2.62, "发现四：软硬件联合成本-收益建模启示（持续完善中）", ACCENT_BLUE, LIGHT_BLUE, [
-            ("• 预算约束下的配比权衡：", "将实测 11 种配比 DP 面积/功耗成本与大模型各阶段计算需求耦合，初步揭示了面积与功耗双约束下的核数截断效应与非单一最优规律。"),
-            ("• 后续深化方向（待更新）：", "下一步将进一步完善软硬件联合建模方法与多维工作负载实验，系统凝练面向不同约束场景的算力配比选型准则。"),
+        (6.80, 3.78, 6.18, 2.62, "发现四：多模型 DSE 揭示暗硅截断与分层芯片选型法则", ACCENT_BLUE, LIGHT_BLUE, [
+            ("• 功耗墙主导 & 均衡首选：", "真实面积区间 α∈[0.25,0.40] 内最优配比由功耗墙 β 主导；1:4:8 跨代际模型均衡抗风险最优（Qwen4 三料第一，DeepSeek R4% 仅 8% 且全场景保底 0.99×）。"),
+            ("• 保底专精 & 封杀极端偏科：", "守 ≥90% 安全线选 1:2:8 (FP4 1.72×)，近期偏 FP8 选 1:4:4 (R4%=14%)，≥80% 专精选 1:2:12 (1.83×)；FP8 辅助算子封杀纯偏 FP4。"),
         ]),
     ]
     for sx, sy, sw, sh, stitle, scol, sbg, slines in sum_cards:
         add_card(s_sum, sx, sy, sw, sh, fill_color=sbg, border_color=scol, radius=0.06, border_pt=1.2)
-        add_tag_bar(s_sum, sx + 0.14, sy + 0.12, sw - 0.28, 0.36, stitle, fill_color=scol, text_color=WHITE, font_size=11.6)
-        add_textbox(s_sum, sx + 0.16, sy + 0.56, sw - 0.32, sh - 0.64, slines, default_size=10.8, line_spacing=1.20)
+        add_tag_bar(s_sum, sx + 0.14, sy + 0.12, sw - 0.28, 0.36, stitle, fill_color=scol, text_color=WHITE, font_size=11.4)
+        add_textbox(s_sum, sx + 0.16, sy + 0.54, sw - 0.32, sh - 0.62, slines, default_size=10.2, line_spacing=1.18)
 
-    add_bottom_banner(s_sum, "前期已完成“量化需求→高复用微架构→精度边界→11种配比真实PPA”全链路实证，为核心的软硬件联合配比建模奠定了坚实电路物理底座。")
+    add_bottom_banner(s_sum, "已完整打通“量化需求 → 高复用微架构 → 精度边界 → 11 配比实测 PPA → 5 模型双约束 DSE 选型法则”全链路闭环。")
 
     # =========================================================================
-    # SLIDE 13: 三、下一步工作计划 — 软硬件联合建模优化与毕业论文撰写（待细化）
+    # SLIDE 14: 三、下一步工作计划 — 片上存储/带宽耦合深化与毕业论文撰写
     # =========================================================================
     s10 = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s10, "下一步工作计划：软硬件联合建模优化与毕业论文撰写")
+    set_slide_title(s10, "下一步工作计划：系统存储/带宽耦合深化与毕业论文撰写")
     add_section_pill(s10, "三、下一步工作计划")
 
-    # Left: 2 Main Focus Areas (concise, flexible for upcoming DSE exploration)
     tasks = [
-        ("核心工作一：完善软硬件联合成本-收益建模与系统实验（重点推进）", ACCENT_BLUE, LIGHT_BLUE,
-         "• 模型优化与完善：基于已实测的 11 种算力配比真实 DP 面积与分模式功耗数据，进一步完善芯片级/核级面积、功耗与工作负载计算需求的联合建模框架（具体建模细节持续探索优化中）；\n• 多维实验与规律凝练：面向典型大模型推理与训练负载，系统评估不同面积/功耗预算与量化策略下的有效算力、能效及收益拐点，形成可指导芯片选型的定量结论。"),
-        ("核心工作二：毕业论文全稿撰写、图表规范化与答辩准备", ACCENT_GREEN, LIGHT_GREEN,
-         "• 论文撰写与整合：系统梳理“多格式量化分析 → 高复用多精度 DP 微架构与精度验证 → 11 种非对称配比 PPA 剖析 → 软硬件联合成本收益建模”四章主体内容；\n• 修改与答辩：完成全链路实验数据核验与论文图表规范化，推进导师多轮审阅修改、盲审及最终毕业答辩。"),
+        ("核心工作一：深化片上存储 / HBM 访存带宽耦合与扩展路径对照", ACCENT_BLUE, LIGHT_BLUE,
+         "• 系统级约束补齐：在现有多模型 Prefill 双约束 DSE 框架基础上，进一步引入片上 SRAM 宽端口面积与搬移能耗税、算子分块利用率及 Decode 阶段片外 HBM 访存带宽约束；\n• 扩展路径权衡：完善同配比下归约维 K 扩展与空间列 N 扩展的系统级供数带宽与能效对照，使算力配比选型准则更加贴近真实芯片端到端执行。"),
+        ("核心工作二：毕业论文全稿撰写、全链路图表规范化与答辩准备", ACCENT_GREEN, LIGHT_GREEN,
+         "• 论文撰写与整合：系统梳理“多格式量化实证 → 高复用多精度 DP 微架构与精度验证 → 11 种非对称配比 PPA 剖析 → 多模型软硬件联合 DSE 选型”四章主体内容；\n• 修改与答辩：完成全链路实验数据核验与论文图表规范化，推进校企导师多轮审阅修改、盲审送审及最终毕业答辩。"),
     ]
     yt = 1.02
     for title, col, bg, body in tasks:
         ht = 2.52 if "一" in title else 2.48
         add_card(s10, 0.35, yt, 7.25, ht, fill_color=bg, border_color=col, radius=0.06, border_pt=1.2)
-        add_textbox(s10, 0.50, yt + 0.10, 6.95, 0.34, [(title, "", col, 12.8)])
-        add_textbox(s10, 0.50, yt + 0.48, 6.95, ht - 0.56, [body], default_size=11.4, line_spacing=1.24)
+        add_textbox(s10, 0.50, yt + 0.10, 6.95, 0.34, [(title, "", col, 12.6)])
+        add_textbox(s10, 0.50, yt + 0.48, 6.95, ht - 0.56, [body], default_size=11.2, line_spacing=1.22)
         yt += ht + 0.22
 
-    # Right: Clean Modeling Loop Concept + Milestone Table (tentative)
     add_card(s10, 7.82, 1.02, 5.16, 2.25, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
-    add_tag_bar(s10, 7.97, 1.14, 4.86, 0.34, "软硬件联合成本-收益建模闭环（持续完善）", fill_color=DARK_PURPLE, font_size=11.4)
+    add_tag_bar(s10, 7.97, 1.14, 4.86, 0.34, "端到端芯片级协同评估深化路线", fill_color=DARK_PURPLE, font_size=11.4)
     add_card(s10, 8.00, 1.62, 1.46, 1.46, fill_color=LIGHT_PURPLE, border_color=PURPLE, radius=0.08)
-    add_textbox(s10, 8.04, 1.72, 1.38, 1.28, [("硬件实测成本\n", "", PURPLE, 10.8), ("11种配比 DP\n面积与门级功耗\n基础硬件开销", "", TEXT_DARK, 9.8)], align=PP_ALIGN.CENTER, line_spacing=1.18)
+    add_textbox(s10, 8.04, 1.72, 1.38, 1.28, [("已完成底座\n", "", PURPLE, 10.6), ("11 配比实测 PPA\n5 模型双约束 DSE\n暗硅与帕累托前沿", "", TEXT_DARK, 9.4)], align=PP_ALIGN.CENTER, line_spacing=1.18)
     add_textbox(s10, 9.48, 2.12, 0.28, 0.40, [("+", "", PURPLE, 16)], align=PP_ALIGN.CENTER)
     add_card(s10, 9.78, 1.62, 1.46, 1.46, fill_color=LIGHT_BLUE, border_color=ACCENT_BLUE, radius=0.08)
-    add_textbox(s10, 9.82, 1.72, 1.38, 1.28, [("系统与负载需求\n", "", ACCENT_BLUE, 10.8), ("面积/功耗约束\nLLM 多精度\n计算负载特征", "", TEXT_DARK, 9.8)], align=PP_ALIGN.CENTER, line_spacing=1.18)
+    add_textbox(s10, 9.82, 1.72, 1.38, 1.28, [("下一步补齐\n", "", ACCENT_BLUE, 10.6), ("片上 SRAM 端口税\nDecode HBM 带宽\nK/N 扩展系统对照", "", TEXT_DARK, 9.4)], align=PP_ALIGN.CENTER, line_spacing=1.18)
     add_textbox(s10, 11.26, 2.12, 0.26, 0.40, [("→", "", ACCENT_ORANGE, 16)], align=PP_ALIGN.CENTER)
     add_card(s10, 11.54, 1.62, 1.30, 1.46, fill_color=LIGHT_ORANGE, border_color=ACCENT_ORANGE, radius=0.08)
-    add_textbox(s10, 11.57, 1.72, 1.24, 1.28, [("配比选型规律\n", "", ACCENT_ORANGE, 10.8), ("有效算力收益\n能效与拐点\n架构设计指导", "", TEXT_DARK, 9.8)], align=PP_ALIGN.CENTER, line_spacing=1.18)
+    add_textbox(s10, 11.57, 1.72, 1.24, 1.28, [("论文定稿\n", "", ACCENT_ORANGE, 10.6), ("完备选型准则\n全链路图表\n高质量毕业答辩", "", TEXT_DARK, 9.4)], align=PP_ALIGN.CENTER, line_spacing=1.18)
 
     ts = s10.shapes.add_table(4, 2, Inches(7.82), Inches(3.48), Inches(5.16), Inches(2.76))
     style_table(
         ts.table, [1.32, 3.84],
-        ["阶段规划", "核心任务与里程碑（待随建模进展动态细化）"],
+        ["阶段规划", "核心任务与可检查里程碑"],
         [
-            ["阶段 A\n(建模优化)", "完善软硬件联合成本收益建模框架，补齐 11 种配比与多类 LLM 负载的系统对照实验"],
-            ["阶段 B\n(论文初稿)", "整合微架构、精度验证、11 配比 PPA 与联合建模结果，完成硕士学位论文初稿撰写"],
-            ["阶段 C\n(定稿答辩)", "全链路图表与数据核验、导师多轮审阅修改、提交送审并完成最终毕业答辩"],
+            ["阶段 A\n(存储/带宽)", "在现有多模型 DSE 中耦合片上 SRAM 端口开销、HBM 带宽与 K/N 扩展系统对照实验"],
+            ["阶段 B\n(论文初稿)", "整合微架构、精度边界、11 配比 PPA 与多模型 DSE 选型结论，完成硕士学位论文初稿"],
+            ["阶段 C\n(定稿答辩)", "全链路图表与数据核验、校企导师多轮审阅修改、盲审送审与最终毕业答辩"],
         ],
-        font_size=10.8, highlight_rows={0}
+        font_size=10.6, highlight_rows={0}
     )
 
-    add_bottom_banner(s10, "后续工作以“软硬件联合成本收益建模与实验”为核心攻坚点，全面串联前期硬件成果并高质量完成毕业论文撰写。")
+    add_bottom_banner(s10, "课题主体研究已完成约 85%，后续聚焦系统存储/带宽纵深验证与学位论文高质量撰稿，按期交付风险可控。")
 
     # =========================================================================
     # SLIDE 14: 四、附录 — 阶段性研究成果与主要参考文献
