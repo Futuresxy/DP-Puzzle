@@ -19,19 +19,18 @@
   "baseline": "1:2:4",
   "baseline_cores": 36,
   "alpha": "0.327",
-  "beta": "1",
   "fixed_lengths": "upper_edge",
   "sweep_lengths": "upper_edge",
   "sweep": {
     "alpha": [
       "0.25",
-      "0.50",
+      "0.45",
       "0.01"
     ],
-    "beta": [
-      "1",
-      "2",
-      "0.1"
+    "gamma": [
+      "0.50",
+      "0.80",
+      "0.02"
     ]
   },
   "core": {
@@ -46,5 +45,8 @@
     "P3",
     "P4",
     "P5"
-  ]
+  ],
+  "gamma": "0.65",
+  "area_scale": "1.0",
+  "power_scale": "1.0"
 }

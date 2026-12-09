@@ -1,0 +1,121 @@
+<mxfile host="app.diagrams.net" modified="2026-12-09T10:25:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="dp-puzzle-llmcompass-style" name="DP-Puzzle 联合建模架构图">
+    <mxGraphModel dx="1040" dy="620" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="920" pageHeight="480" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- =============================================================== -->
+        <!-- CENTER OUTER CONTAINER (LLMCompass Style Steel-Blue Shell)      -->
+        <!-- =============================================================== -->
+        <mxCell id="shell" value="&lt;b style=&quot;font-size:17px;&quot;&gt;DP-Puzzle 联合建模框架&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B9CFE0;strokeColor=#1B4F72;strokeWidth=2;verticalAlign=top;spacingTop=10;fontColor=#0F172A;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="290" y="24" width="350" height="432" as="geometry" />
+        </mxCell>
+
+        <!-- Upper Nested Module: Performance & Workload Model (Soft Peach) -->
+        <mxCell id="perf_box" value="&lt;b style=&quot;font-size:15px;&quot;&gt;负载与性能仿真模型&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDE7D2;strokeColor=#D9822B;strokeWidth=1.8;verticalAlign=top;spacingTop=8;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="308" y="68" width="314" height="270" as="geometry" />
+        </mxCell>
+
+        <!-- Inside Performance Model: 3 clean vertical blocks -->
+        <mxCell id="p_mig" value="&lt;b style=&quot;font-size:13.5px;&quot;&gt;标准化精度迁移&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4EFDF;strokeColor=#2E8B57;strokeWidth=1.5;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;arcSize=18;" vertex="1" parent="1">
+          <mxGeometry x="330" y="112" width="186" height="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p_work" value="&lt;b style=&quot;font-size:13.5px;&quot;&gt;多精度计算量解析&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8F9FA;strokeColor=#64748B;strokeWidth=1.5;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="338" y="182" width="170" height="46" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p_sim" value="&lt;b style=&quot;font-size:13.5px;&quot;&gt;软硬耦合加速仿真&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4EFDF;strokeColor=#2E8B57;strokeWidth=1.5;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;arcSize=18;" vertex="1" parent="1">
+          <mxGeometry x="330" y="258" width="186" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- Feedback label inside Performance Model -->
+        <mxCell id="sweep_lbl" value="&lt;b style=&quot;font-size:12px;color:#7B241C;&quot;&gt;参数扫描&lt;br/&gt;(α, γ)&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="538" y="182" width="76" height="44" as="geometry" />
+        </mxCell>
+
+        <!-- Lower Nested Module: Area-Power Constraint Model (Soft Yellow) -->
+        <mxCell id="hw_box" value="&lt;b style=&quot;font-size:14.5px;&quot;&gt;面积-功耗双约束算力模型&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:12px;color:#475569;&quot;&gt;有效算力折算与边际筛选&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3CD;strokeColor=#D4AC0D;strokeWidth=1.8;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;arcSize=14;" vertex="1" parent="1">
+          <mxGeometry x="308" y="356" width="314" height="82" as="geometry" />
+        </mxCell>
+
+        <!-- =============================================================== -->
+        <!-- LEFT INPUTS (3 Clean LLMCompass-Style Boxes)                    -->
+        <!-- =============================================================== -->
+        <mxCell id="in_wl" value="&lt;b style=&quot;font-size:13.5px;&quot;&gt;大模型配置与&lt;br/&gt;Prefill Trace&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8F9FA;strokeColor=#475569;strokeWidth=1.6;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="30" y="128" width="210" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="in_ppa" value="&lt;b style=&quot;font-size:13.5px;&quot;&gt;点积单元实测 PPA&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8F9FA;strokeColor=#475569;strokeWidth=1.6;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="30" y="252" width="210" height="64" as="geometry" />
+        </mxCell>
+
+        <mxCell id="in_cfg" value="&lt;b style=&quot;font-size:13.5px;&quot;&gt;芯片架构与双约束参数&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8F9FA;strokeColor=#475569;strokeWidth=1.6;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="30" y="365" width="210" height="64" as="geometry" />
+        </mxCell>
+
+        <!-- =============================================================== -->
+        <!-- RIGHT OUTPUTS (2 Clean LLMCompass-Style Report Boxes)           -->
+        <!-- =============================================================== -->
+        <mxCell id="out_perf" value="&lt;b style=&quot;font-size:13.5px;&quot;&gt;场景加速与选型建议&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;color:#475569;&quot;&gt;均衡型 / 一技之长型&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8F9FA;strokeColor=#475569;strokeWidth=1.6;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="690" y="156" width="200" height="82" as="geometry" />
+        </mxCell>
+
+        <mxCell id="out_hw" value="&lt;b style=&quot;font-size:13.5px;&quot;&gt;有效算力与稳健相图&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11.5px;color:#475569;&quot;&gt;筛选依据 / 参数置信域&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8F9FA;strokeColor=#475569;strokeWidth=1.6;fontColor=#1E293B;fontFamily=Microsoft YaHei,PingFang SC,Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="690" y="356" width="200" height="82" as="geometry" />
+        </mxCell>
+
+        <!-- =============================================================== -->
+        <!-- CLEAN ARROWS                                                    -->
+        <!-- =============================================================== -->
+        <!-- Left -> Center -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1E293B;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.35;" edge="1" parent="1" source="in_wl" target="perf_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1E293B;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.28;" edge="1" parent="1" source="in_ppa" target="hw_box">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="266" y="284" />
+              <mxPoint x="266" y="379" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1E293B;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.68;" edge="1" parent="1" source="in_cfg" target="hw_box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Inside Performance Model -->
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1E293B;strokeWidth=1.8;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="p_mig" target="p_work">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1E293B;strokeWidth=1.8;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="p_work" target="p_sim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Curved Parameter Sweep Feedback Loop -->
+        <mxCell id="e_loop" style="curved=1;html=1;strokeColor=#1E293B;strokeWidth=1.6;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="p_sim" target="p_mig">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="562" y="210" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Hardware Model -> Simulation -->
+        <mxCell id="e_hw_sim" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1E293B;strokeWidth=1.8;endArrow=block;endFill=1;exitX=0.37;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="hw_box" target="p_sim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Center -> Right Outputs -->
+        <mxCell id="e_out1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1E293B;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.48;entryX=0;entryY=0.5;" edge="1" parent="1" source="perf_box" target="out_perf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_out2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1E293B;strokeWidth=1.8;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="hw_box" target="out_hw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

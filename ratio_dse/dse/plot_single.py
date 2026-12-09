@@ -197,27 +197,39 @@ def _plot_pareto(ratios, sp, stages, out_dir: Path):
     plt.close(fig)
 
 
-def _plot_alpha_beta(chip: Chip, work_by_stage: dict, stages, cfg, out_dir: Path):
+def _plot_sensitivity(chip: Chip, work_by_stage: dict, stages, cfg, out_dir: Path):
     scopes = _scopes(stages)
     n_panels = len(scopes)
     a_lo, a_hi, a_step = [float(x) for x in cfg['sweep']['alpha']]
-    b_lo, b_hi, b_step = [float(x) for x in cfg['sweep']['beta']]
+    sweep_gamma = 'gamma' in cfg['sweep']
+    y_key = 'gamma' if sweep_gamma else 'beta'
+    y_lo, y_hi, y_step = [float(x) for x in cfg['sweep'][y_key]]
+    area_scale = number(cfg.get('area_scale', '1'))
+    power_scale = number(cfg.get('power_scale', cfg.get('beta', '1')))
+    gamma_ref = number(cfg.get('gamma', '1'))
+
     n_a = max(1, int(round((a_hi - a_lo) / a_step)))
-    n_b = max(1, int(round((b_hi - b_lo) / b_step)))
+    n_y = max(1, int(round((y_hi - y_lo) / y_step)))
     a_edges = np.linspace(a_lo, a_hi, n_a + 1)
-    b_edges = np.linspace(b_lo, b_hi, n_b + 1)
+    y_edges = np.linspace(y_lo, y_hi, n_y + 1)
     sub = 3  # 3x3 sub-cell majority voting keeps runtime fast and smooth
 
     sub_rates = {}
     for ai in range(n_a):
         a_pts = np.linspace(a_edges[ai] + a_step * 0.15, a_edges[ai + 1] - a_step * 0.15, sub)
-        phys_list = [chip.counts(number(f'{a:.5f}')) for a in a_pts]
-        for bi in range(n_b):
-            b_pts = np.linspace(b_edges[bi] + b_step * 0.15, b_edges[bi + 1] - b_step * 0.15, sub)
-            sub_rates[(ai, bi)] = [
-                chip.active(phys, number(f'{b:.5f}')) * chip.rate
-                for phys in phys_list for b in b_pts
-            ]
+        phys_list = [chip.counts(number(f'{a:.5f}'), area_scale) for a in a_pts]
+        for yi in range(n_y):
+            y_pts = np.linspace(y_edges[yi] + y_step * 0.15, y_edges[yi + 1] - y_step * 0.15, sub)
+            if sweep_gamma:
+                sub_rates[(ai, yi)] = [
+                    chip.active(phys, power_scale, number(f'{g:.5f}')) * chip.rate
+                    for phys in phys_list for g in y_pts
+                ]
+            else:
+                sub_rates[(ai, yi)] = [
+                    chip.active(phys, number(f'{b:.5f}'), gamma_ref) * chip.rate
+                    for phys in phys_list for b in y_pts
+                ]
 
     fig, axes = plt.subplots(1, n_panels, figsize=(TEXT_WIDTH * (0.55 * n_panels + 0.1), 3.35), sharey=True)
     if n_panels == 1:
@@ -225,14 +237,15 @@ def _plot_alpha_beta(chip: Chip, work_by_stage: dict, stages, cfg, out_dir: Path
     tags = ['(a)', '(b)']
     used = set()
     ref_alpha = float(number(cfg['alpha']))
+    ref_y = float(gamma_ref if sweep_gamma else power_scale)
 
     for pi, (sname, st_list) in enumerate(scopes):
         ax = axes[pi]
         demand = np.array([work_by_stage[s] for s in st_list])
-        for bi in range(n_b):
+        for yi in range(n_y):
             for ai in range(n_a):
                 votes = np.zeros(len(chip.ratios), dtype=int)
-                for rates in sub_rates[(ai, bi)]:
+                for rates in sub_rates[(ai, yi)]:
                     times = np.array([service_times(w, rates) for w in demand])
                     speedups = times[:, [chip.base]] / times
                     regrets = (1.0 - speedups / speedups.max(axis=1, keepdims=True)).max(axis=0)
@@ -241,24 +254,28 @@ def _plot_alpha_beta(chip: Chip, work_by_stage: dict, stages, cfg, out_dir: Path
                 w_rt = chip.ratios[w_idx]
                 used.add(w_rt)
                 ax.add_patch(mpatches.Rectangle(
-                    (a_edges[ai], b_edges[bi]), a_edges[ai + 1] - a_edges[ai], b_edges[bi + 1] - b_edges[bi],
+                    (a_edges[ai], y_edges[yi]), a_edges[ai + 1] - a_edges[ai], y_edges[yi + 1] - y_edges[yi],
                     facecolor=_color(w_rt, w_idx), edgecolor='white', lw=0.25,
                 ))
         if a_lo <= ref_alpha <= a_hi:
-            ax.axvline(ref_alpha, color='#111111', ls='--', lw=0.9, alpha=0.85)
+            ax.axvline(ref_alpha, color='#111111', ls='--', lw=0.85, alpha=0.85)
+        if y_lo <= ref_y <= y_hi:
+            ax.axhline(ref_y, color='#111111', ls='--', lw=0.85, alpha=0.85)
+        if a_lo <= ref_alpha <= a_hi and y_lo <= ref_y <= y_hi:
+            ax.scatter([ref_alpha], [ref_y], marker='*', s=65, color='white', edgecolors='#111111', lw=0.8, zorder=6)
         ax.set_xlim(a_lo, a_hi)
-        ax.set_ylim(b_lo, b_hi)
+        ax.set_ylim(y_lo, y_hi)
         ax.set_xlabel('$\\alpha$', fontsize=9)
         ax.set_title(f'{tags[pi]} {sname}', fontsize=9.2, pad=5)
         if pi == 0:
-            ax.set_ylabel('$\\beta$', fontsize=9)
+            ax.set_ylabel('$\\gamma$' if sweep_gamma else '$\\beta$', fontsize=9)
 
     ordered = [r for r in chip.ratios if r in used]
     handles = [mpatches.Patch(color=_color(r, chip.ratios.index(r)), label=r) for r in ordered]
     fig.legend(handles=handles, loc='lower center', ncol=min(len(handles), 6), frameon=False,
                fontsize=8.2, bbox_to_anchor=(0.5, -0.04))
     fig.tight_layout(rect=[0, 0.06, 1, 1], w_pad=0.7)
-    _save(fig, out_dir, 'alpha_beta_minimax')
+    _save(fig, out_dir, 'alpha_gamma_minimax' if sweep_gamma else 'alpha_beta_minimax')
     plt.close(fig)
 
 
@@ -268,4 +285,4 @@ def render_single(chip: Chip, scores, work_by_stage: dict, cfg: dict, out_dir: P
     sp = {(r['ratio'], r['scenario']): float(r['speedup']) for r in scores if r['scenario'] in stages}
     _plot_heatmap(chip.ratios, sp, stages, out_dir)
     _plot_pareto(chip.ratios, sp, stages, out_dir)
-    _plot_alpha_beta(chip, work_by_stage, stages, cfg, out_dir)
+    _plot_sensitivity(chip, work_by_stage, stages, cfg, out_dir)

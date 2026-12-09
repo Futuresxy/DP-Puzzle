@@ -50,7 +50,11 @@ def stage_weights(cfg):
 
 
 def fixed_case(chip, demand, weights, cfg):
-    hw, physical, active = chip.hardware(number(cfg['alpha']), number(cfg['beta']))
+    alpha = number(cfg['alpha'])
+    area_scale = number(cfg.get('area_scale', '1'))
+    power_scale = number(cfg.get('power_scale', cfg.get('beta', '1')))
+    gamma = number(cfg.get('gamma', '1'))
+    hw, physical, active = chip.hardware(alpha, power_scale, area_scale, gamma)
     rates = active*chip.rate
     times = np.array([service_times(stage,rates) for stage in demand])
     times = np.vstack((times,weights @ times))
@@ -100,6 +104,10 @@ def main():
     parser.add_argument('--config',type=Path,default=ROOT/'configs/canonical_deepseek_v41.json')
     parser.add_argument('--hardware',type=Path,help='Override the hardware CSV (relative to current directory)')
     parser.add_argument('--scenarios',nargs='+',help='Score these scenario IDs in the given order')
+    parser.add_argument('--alpha',type=str,help='Override baseline DP array area share alpha')
+    parser.add_argument('--gamma',type=str,help='Override baseline DP array power share gamma')
+    parser.add_argument('--area-scale',dest='area_scale',type=str,help='Override total area budget multiplier lambda_A')
+    parser.add_argument('--power-scale',dest='power_scale',type=str,help='Override total power budget multiplier lambda_P')
     parser.add_argument('--sweep-lengths',choices=METHODS)
     parser.add_argument('--fixed-lengths',choices=METHODS)
     parser.add_argument('--output',type=Path,default=RESULTS_ROOT/'canonical_deepseek_v41')
@@ -107,7 +115,7 @@ def main():
     parser.add_argument('--verbose',action='store_true',help='Also emit all intermediate audit CSV tables')
     args = parser.parse_args()
     cfg = json.loads(args.config.read_text())
-    for field in ('scenarios','sweep_lengths','fixed_lengths'):
+    for field in ('scenarios','sweep_lengths','fixed_lengths','alpha','gamma','area_scale','power_scale'):
         value = getattr(args,field)
         if value is not None:
             cfg[field] = value

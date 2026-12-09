@@ -15,11 +15,18 @@ from area_model.chip import bin_edges, number, service_times
 
 def sweep(chip, demand, config):
     area = bin_edges(config['sweep']['alpha'])
-    power = bin_edges(config['sweep']['beta'])
+    area_scale = number(config.get('area_scale', '1'))
+    power_scale = number(config.get('power_scale', config.get('beta', '1')))
+    gamma_ref = number(config.get('gamma', '1'))
+    sweep_gamma = 'gamma' in config['sweep']
+    axis_name = 'gamma' if sweep_gamma else 'beta'
+    power = bin_edges(config['sweep'][axis_name])
     ref = number(config['alpha'])
     if area[-1] > 1:
         raise ValueError('Area fractions cannot exceed 1')
-    area_events = chip.area_events(area[0], area[-1])
+    if sweep_gamma and power[-1] > 1:
+        raise ValueError('Power fractions (gamma) cannot exceed 1')
+    area_events = chip.area_events(area[0], area[-1], area_scale)
     power_cache = {}
     cells, bands, reference = [], [], []
     domain_time = np.zeros(len(chip.ratios))
@@ -34,10 +41,15 @@ def sweep(chip, demand, config):
             maxs = np.zeros(shape)
             for left,right in intervals:
                 area_weight = float((right-left)/(ah-al)) if ah>al else 1
-                physical = tuple(chip.counts((left+right)/2))
+                physical = tuple(chip.counts((left+right)/2, area_scale))
                 if physical not in power_cache:
                     steps = []
-                    for bl,bh,rate in chip.power_intervals(physical,power[0],power[-1]):
+                    iv_iter = (
+                        chip.gamma_intervals(physical, power[0], power[-1], power_scale)
+                        if sweep_gamma
+                        else chip.power_intervals(physical, power[0], power[-1], gamma_ref)
+                    )
+                    for bl,bh,rate in iv_iter:
                         t = service_times(demand,rate)
                         if not np.isfinite(t[chip.base]):
                             raise ValueError('Baseline cannot serve the sweep workload at this budget')
@@ -47,7 +59,8 @@ def sweep(chip, demand, config):
                     power_cache[physical] = steps
                 for bl,bh,t,speed,lead in power_cache[physical]:
                     cells.append(dict(scope=scope,alpha_lo=float(left),alpha_hi=float(right),
-                                      beta_lo=float(bl),beta_hi=float(bh),**dict(zip(chip.ratios,speed))))
+                                      **{f'{axis_name}_lo': float(bl), f'{axis_name}_hi': float(bh)},
+                                      **dict(zip(chip.ratios,speed))))
                     for j,(low,high) in enumerate(pairwise(power)):
                         overlap = min(high,bh)-max(low,bl)
                         if overlap<=0:
@@ -64,7 +77,8 @@ def sweep(chip, demand, config):
                 fastest = np.isclose(band_speed,band_speed.max(),rtol=1e-12,atol=0)
                 for i,ratio in enumerate(chip.ratios):
                     bands.append(dict(scope=scope,alpha_lo=float(al),alpha_hi=float(ah),
-                                      beta_lo=float(low),beta_hi=float(high),ratio=ratio,
+                                      **{f'{axis_name}_lo': float(low), f'{axis_name}_hi': float(high)},
+                                      ratio=ratio,
                                       win_share=wins[j,i],band_speedup=band_speed[i],
                                       min_speedup=mins[j,i],max_speedup=maxs[j,i],
                                       coverage_winner=int(coverage[i]),mean_time_winner=int(fastest[i])))
@@ -75,7 +89,7 @@ def sweep(chip, demand, config):
                 else:
                     # Keep all co-winners in the detailed table. Use CSV order for plotting ties.
                     i = np.flatnonzero(coverage)[0]
-                    reference.append(dict(beta_lo=float(low),beta_hi=float(high),
+                    reference.append(dict(**{f'{axis_name}_lo': float(low), f'{axis_name}_hi': float(high)},
                                           coverage_winner=chip.ratios[i],winning_fraction=wins[j,i],
                                           winner_band_speedup=band_speed[i],
                                           winner_min_speedup=mins[j,i],winner_max_speedup=maxs[j,i]))

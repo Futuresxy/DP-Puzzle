@@ -79,67 +79,97 @@ class Chip:
                 for k, eff in zip(K_FIELDS, effs)
             ])
         self.rate = np.array(rates)
+        self.base_max_power = max(self.on[self.base])
         # In mW per DP position: multiply by D/1000 to recover the array budget in W.
-        self.reference = self.n0 * max(self.on[self.base])
+        self.reference = self.n0 * self.base_max_power
 
-    def counts(self, alpha):
+    def counts(self, alpha, area_scale=Fraction(1)):
         if not 0 < alpha <= 1:
             raise ValueError('alpha must be in (0,1]')
-        return [self.n0 // (1 + alpha * (a / self.area[self.base] - 1)) for a in self.area]
+        if area_scale <= 0:
+            raise ValueError('area_scale must be positive')
+        return [int((area_scale * self.n0) // (1 + alpha * (a / self.area[self.base] - 1))) for a in self.area]
 
-    def active(self, physical, beta):
-        if beta <= 0:
-            raise ValueError('beta must be positive')
-        budget = beta * self.reference
-        return np.array([[max(0, min(n, (budget - n * self.idle[j]) // (on - self.idle[j])))
+    def active(self, physical, power_scale=Fraction(1), gamma=Fraction(1)):
+        if power_scale <= 0:
+            raise ValueError('power_scale must be positive')
+        if not 0 < gamma <= 1:
+            raise ValueError('gamma must be in (0,1]')
+        return np.array([[max(0, min(n, int((power_scale * self.n0) // (1 + gamma * (on / self.base_max_power - 1)))))
                           for on in self.on[j]] for j, n in enumerate(physical)], dtype=int)
 
-    def hardware(self, alpha, beta):
-        physical = self.counts(alpha)
-        active = self.active(physical, beta)
+    def hardware(self, alpha, power_scale=Fraction(1), area_scale=Fraction(1), gamma=Fraction(1)):
+        physical = self.counts(alpha, area_scale)
+        active = self.active(physical, power_scale, gamma)
         rows = []
+        area_budget_mm2 = float(area_scale * self.d * self.n0 * self.area[self.base] / alpha / 10**6)
+        core_budget_w = float(power_scale * self.d * self.reference / gamma / 1000)
         for j, ratio in enumerate(self.ratios):
             n = physical[j]
             for p, mode in enumerate(MODES):
-                k = int(active[j,p])
-                used = self.d * (n*self.idle[j] + k*(self.on[j][p]-self.idle[j])) / 1000
+                k = int(active[j, p])
+                array_used_w = float(self.d * k * self.on[j][p] / 1000)
+                core_used_w = float(self.d * k * self.base_max_power * (1 + gamma * (self.on[j][p] / self.base_max_power - 1)) / gamma / 1000)
                 rows.append(dict(ratio=ratio, mode=mode, physical=n, active=k,
-                                 area_budget_mm2=float(self.d*self.n0*self.area[self.base]/alpha/10**6),
-                                 dp_area_um2=float(self.area[j]), dp_idle_mw=float(self.idle[j]),
-                                 dp_active_mw=float(self.on[j][p]), array_power_w=float(used),
-                                 array_budget_w=float(self.d*beta*self.reference/1000),
-                                 idle_budget_feasible=int(n*self.idle[j] <= beta*self.reference),
-                                 tflops=k*self.rate[j,p]/1e12))
+                                 area_budget_mm2=area_budget_mm2,
+                                 dp_area_um2=float(self.area[j]),
+                                 dp_active_mw=float(self.on[j][p]),
+                                 array_power_w=array_used_w,
+                                 core_power_w=core_used_w,
+                                 core_power_budget_w=core_budget_w,
+                                 tflops=k * self.rate[j, p] / 1e12))
         return rows, physical, active
 
-    def area_events(self, lo, hi):
+    def area_events(self, lo, hi, area_scale=Fraction(1)):
         events = {lo, hi}
-        lower_counts, upper_counts = self.counts(lo), self.counts(hi)
+        lower_counts = self.counts(lo, area_scale)
+        upper_counts = self.counts(hi, area_scale)
         for j, area in enumerate(self.area):
             delta = area / self.area[self.base] - 1
             if not delta:
                 continue
             bounds = sorted((lower_counts[j], upper_counts[j]))
-            for n in range(max(1, bounds[0]), bounds[1]+1):
-                at = (Fraction(self.n0,n)-1)/delta
+            for n in range(max(1, bounds[0]), bounds[1] + 2):
+                at = (Fraction(area_scale * self.n0, n) - 1) / delta
                 if lo < at < hi:
                     events.add(at)
         return sorted(events)
 
-    def power_intervals(self, physical, lo, hi):
-        # Only the thresholds that change the integral have nonzero measure.
-        active = self.active(physical, lo)
-        end = self.active(physical, hi)
-        events = {lo: [], hi: []}
-        for j,n in enumerate(physical):
-            for p,on in enumerate(self.on[j]):
-                for k in range(active[j,p]+1, end[j,p]+1):
-                    at = (n*self.idle[j]+int(k)*(on-self.idle[j])) / self.reference
-                    events.setdefault(at, []).append((j,p,k))
-        for start,stop in pairwise(sorted(events)):
-            for j,p,k in events[start]:
-                active[j,p] = k
-            yield start, stop, active*self.rate
+    def gamma_intervals(self, physical, lo, hi, power_scale=Fraction(1)):
+        """Yield exact constant-active-core subintervals as gamma varies over [lo, hi]."""
+        events = {lo, hi}
+        act_lo = self.active(physical, power_scale, lo)
+        act_hi = self.active(physical, power_scale, hi)
+        for j, n in enumerate(physical):
+            for p, on in enumerate(self.on[j]):
+                delta = on / self.base_max_power - 1
+                if not delta:
+                    continue
+                k_lo, k_hi = int(act_lo[j, p]), int(act_hi[j, p])
+                lo_k, hi_k = sorted((k_lo, k_hi))
+                for k in range(max(1, lo_k), min(n, hi_k) + 2):
+                    at = (Fraction(power_scale * self.n0, k) - 1) / delta
+                    if lo < at < hi:
+                        events.add(at)
+        for start, stop in pairwise(sorted(events)):
+            mid = (start + stop) / 2
+            yield start, stop, self.active(physical, power_scale, mid) * self.rate
+
+    def power_intervals(self, physical, lo, hi, gamma=Fraction(1)):
+        """Yield exact constant-active-core subintervals as power_scale varies over [lo, hi]."""
+        events = {lo, hi}
+        act_lo = self.active(physical, lo, gamma)
+        act_hi = self.active(physical, hi, gamma)
+        for j, n in enumerate(physical):
+            for p, on in enumerate(self.on[j]):
+                factor = 1 + gamma * (on / self.base_max_power - 1)
+                for k in range(int(act_lo[j, p]) + 1, int(act_hi[j, p]) + 1):
+                    at = k * factor / self.n0
+                    if lo < at < hi:
+                        events.add(at)
+        for start, stop in pairwise(sorted(events)):
+            mid = (start + stop) / 2
+            yield start, stop, self.active(physical, mid, gamma) * self.rate
 
 
 def service_times(work, rates):
