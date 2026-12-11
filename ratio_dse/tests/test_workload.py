@@ -9,11 +9,27 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from area_model.chip import Chip, number
-from compute_model.workload import work_inputs
+from compute_model.workload import read_trace_histogram, work_inputs
 from dse.evaluate import constrained_peak, evaluate_ratios
 
 
 class UnifiedDseTest(unittest.TestCase):
+    def test_trace_histogram_uses_inclusive_upper_edges(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / 'trace.csv'
+            trace.write_text('input_tokens,requests\n1024,3\n1025,1\n')
+            total, weights = read_trace_histogram(trace, [512, 1024, 2048])
+
+        self.assertEqual(total, 4)
+        self.assertEqual(
+            weights,
+            [
+                {'upper_tokens': 512, 'requests': 0, 'weight': 0, 'lower_tokens_exclusive': 0},
+                {'upper_tokens': 1024, 'requests': 3, 'weight': 0.75, 'lower_tokens_exclusive': 512},
+                {'upper_tokens': 2048, 'requests': 1, 'weight': 0.25, 'lower_tokens_exclusive': 1024},
+            ],
+        )
+
     def test_gemm_template_and_monotonic_role_migration(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -37,15 +53,12 @@ class UnifiedDseTest(unittest.TestCase):
                 'migrations': ROOT / 'workloads/migrations/migrations_canonical.json',
             }
             cfg = {'contexts': [1024, 2048], 'scenarios': ['P0', 'P1', 'P4', 'P5']}
-            work, tables = work_inputs(cfg, paths, ['upper_edge'])
-            # P1 must keep routed_ffn at native FP4 (monotonic=True) and head_ctrl at BF16
-            by_stage = {(r['scenario'], r['kernel']): r['compute_precision'] for r in tables['scenario_operators']}
-            self.assertEqual(by_stage[('P1', 'routed_ffn')], 'FP4')
-            self.assertEqual(by_stage[('P1', 'qkv_proj')], 'FP8')
-            self.assertEqual(by_stage[('P1', 'lm_head')], 'BF16')
-            self.assertEqual(by_stage[('P5', 'core_attn')], 'FP4')
-            self.assertEqual(by_stage[('P5', 'lm_head')], 'BF16')
-            self.assertEqual(work['upper_edge'].shape, (4, 3))
+            work, _ = work_inputs(cfg, paths)
+            self.assertEqual(work.shape, (4, 3))
+            # P0 & P1 must keep routed_ffn at native FP4 (monotonic=True): 2048 FLOP/token.
+            expected_fp4 = 2048 * (3 * 1024 + 2048) / 4
+            self.assertEqual(work[0, 2], expected_fp4)
+            self.assertEqual(work[1, 2], expected_fp4)
 
     def test_hardware_dark_silicon_and_evaluation_metrics(self):
         cfg = {'baseline': '1:2:4', 'baseline_cores': 36, 'core': {'arrays_per_core': 4, 'array_m': 8, 'array_n': 8}}

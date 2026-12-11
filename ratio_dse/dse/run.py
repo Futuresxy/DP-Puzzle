@@ -1,198 +1,146 @@
-"""Run the two prefill experiments from a JSON config and standalone input snapshots."""
+"""DSE 入口：读取配置 → 计算芯片有效算力 → 计算模型多精度负载 → 求理论计算时间与加速比。"""
+
 import argparse
 import csv
-import fcntl
-import hashlib
 import json
-import os
 import sys
-import tempfile
 from pathlib import Path
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+# 直接执行 python ratio_dse/dse/run.py 时，让 Python 能找到隔壁的两个建模目录。
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from area_model.chip import Chip, MODES, number, service_times
-from budgets import sweep
 from compute_model.workload import work_inputs
 from evaluate import write_summary
 
 RESULTS_ROOT = ROOT / 'results'
-METHODS = ('upper_edge', 'observed')
 
 
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def argument_parser():
+    """声明命令行可覆盖的实验参数。"""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', type=Path, default=ROOT / 'configs/canonical_qwen3_32b.json')
+    parser.add_argument('--hardware', type=Path, help='覆盖硬件 CSV 路径')
+    parser.add_argument('--scenarios', nargs='+', help='覆盖要评估的情景列表')
+    parser.add_argument('--alpha', type=str, help='覆盖基线 DP 阵列面积占比 alpha')
+    parser.add_argument('--gamma', type=str, help='覆盖基线 DP 阵列功耗占比 gamma')
+    parser.add_argument('--area-scale', dest='area_scale', type=str, help='覆盖总面积预算倍数')
+    parser.add_argument('--power-scale', dest='power_scale', type=str, help='覆盖总功耗预算倍数')
+    parser.add_argument('--output', type=Path, default=RESULTS_ROOT / 'simple_run')
+    return parser
+
+
+def load_experiment(args):
+    """把配置 JSON 读成字典，并解析该实验使用的 4 个输入文件路径。"""
+    config = json.loads(args.config.read_text())
+    for field in ('scenarios', 'alpha', 'gamma', 'area_scale', 'power_scale'):
+        value = getattr(args, field)
+        if value is not None:
+            config[field] = value
+
+    # JSON 里的相对路径以配置文件所在目录为起点。
+    paths = {}
+    for key in ('hardware', 'model', 'migrations', 'trace'):
+        paths[key] = (args.config.parent / config[key]).resolve()
+    if args.hardware:
+        paths['hardware'] = args.hardware.resolve()
+    return config, paths
+
+
+def stage_weights(config):
+    """给各精度情景分配权重（默认等权），用于计算 All 综合行。"""
+    scenarios = config['scenarios']
+    if 'scenario_weights' not in config:
+        return np.full(len(scenarios), 1 / len(scenarios))
+
+    mapping = config['scenario_weights']
+    weights = np.array([float(mapping[scenario]) for scenario in scenarios])
+    return weights / weights.sum()
+
+
+def hardware_at_fixed_budget(chip, config):
+    """根据面积占比 alpha、功耗占比 gamma 及预算倍数，求有效算力表与核数。"""
+    alpha = number(config['alpha'])
+    gamma = number(config.get('gamma', '1'))
+    area_scale = number(config.get('area_scale', '1'))
+    power_scale = number(config.get('power_scale', '1'))
+    return chip.hardware(alpha, power_scale, area_scale, gamma)
+
+
+def fixed_case(chip, demand, weights, config, hardware=None):
+    """用模型负载 ÷ 芯片有效算力，得到各精度情景的计算时间与相对基线的加速比。"""
+    if hardware is None:
+        hardware = hardware_at_fixed_budget(chip, config)
+    hardware_rows, physical_counts, active_counts = hardware
+
+    # 两个数组都是 [配比, 精度]，逐位置相乘得到芯片在各精度的有效算力（FLOP/s）。
+    rates = active_counts * chip.rate
+    times = np.array([service_times(scenario_work, rates) for scenario_work in demand])
+
+    # 先按情景权重平均时间得到 All 行，拼到最后一行。
+    times = np.vstack((times, weights @ times))
+    baseline_times = times[:, chip.base]
+
+    scenario_names = [*config['scenarios'], 'All']
+    scores = []
+    for ratio_index, ratio in enumerate(chip.ratios):
+        for scenario_index, scenario in enumerate(scenario_names):
+            seconds = times[scenario_index, ratio_index]
+            baseline_seconds = baseline_times[scenario_index]
+            faster_count = (times[scenario_index] < seconds).sum()
+            score = {
+                'ratio': ratio,
+                'scenario': scenario,
+                'mean_seconds': seconds,
+                'baseline_seconds': baseline_seconds,
+                'speedup': baseline_seconds / seconds,
+                'rank': int(1 + faster_count),
+                'physical': physical_counts[ratio_index],
+            }
+            for mode, active_cores in zip(MODES, active_counts[ratio_index]):
+                score['active_' + mode] = int(active_cores)
+            scores.append(score)
+    return hardware_rows, scores
 
 
 def save(path, rows):
-    with path.open('w',newline='') as stream:
-        writer = csv.DictWriter(stream,rows[0].keys(),lineterminator='\n')
+    """将字典列表写成 CSV，第一行字典的键决定列名和顺序。"""
+    with path.open('w', newline='') as stream:
+        writer = csv.DictWriter(stream, rows[0].keys(), lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
 
 
-def stage_weights(cfg):
-    stages = cfg['scenarios']
-    if 'scenario_weights' in cfg:
-        mapping = cfg['scenario_weights']
-        if not set(stages) <= mapping.keys():
-            raise ValueError('Every selected scenario needs a weight')
-        weights = np.array([float(mapping[s]) for s in stages])
-        if not np.isfinite(weights).all() or (weights <= 0).any():
-            raise ValueError('Selected scenario weights must be positive and finite')
-        return weights / weights.sum()
-    return np.full(len(stages),1/len(stages))
-
-
-def fixed_case(chip, demand, weights, cfg):
-    alpha = number(cfg['alpha'])
-    area_scale = number(cfg.get('area_scale', '1'))
-    power_scale = number(cfg.get('power_scale', cfg.get('beta', '1')))
-    gamma = number(cfg.get('gamma', '1'))
-    hw, physical, active = chip.hardware(alpha, power_scale, area_scale, gamma)
-    rates = active*chip.rate
-    times = np.array([service_times(stage,rates) for stage in demand])
-    times = np.vstack((times,weights @ times))
-    if not np.isfinite(times[:,chip.base]).all():
-        raise ValueError('Baseline cannot serve all selected stages at the fixed budget')
-    scores = []
-    for j,ratio in enumerate(chip.ratios):
-        for i,stage in enumerate([*cfg['scenarios'],'All']):
-            t = times[i,j]
-            scores.append(dict(ratio=ratio,scenario=stage,mean_seconds=t,baseline_seconds=times[i,chip.base],
-                               speedup=times[i,chip.base]/t,rank=int(1+(times[i]<t).sum()),
-                               physical=physical[j],**{'active_'+m:int(k) for m,k in zip(MODES,active[j])}))
-    return hw, scores
-
-
-def upper_edge_times(chip, hw, cases, bins, scores, cfg):
-    """Per-length seconds at the reference budget, before request weighting."""
-    active = np.array([row['active'] for row in hw]).reshape(len(chip.ratios),len(MODES))
-    rates = chip.rate * active
-    by_length = {row['upper_tokens']: row for row in bins}
-    rows = []
-    for case in cases:
-        context = case['context']
-        frequency = by_length[context]
-        work = [case[k+'_flops'] for k in ('H','Q','E')]
-        times = service_times(work,rates)
-        if not np.isfinite(times[chip.base]):
-            raise ValueError(f'Baseline cannot serve scenario {case["scenario"]} at {context} tokens')
-        for ratio,seconds in zip(chip.ratios,times):
-            rows.append(dict(context=context,requests=frequency['requests'],weight=frequency['weight'],
-                             scenario=case['scenario'],ratio=ratio,seconds=seconds,
-                             baseline_seconds=times[chip.base],speedup=times[chip.base]/seconds))
-    if cfg['fixed_lengths']=='upper_edge':
-        expected = {(r['scenario'],r['ratio']):r['mean_seconds'] for r in scores}
-        totals = {}
-        for row in rows:
-            if row['requests']:
-                key = (row['scenario'],row['ratio'])
-                totals[key] = totals.get(key,0.0) + row['weight']*row['seconds']
-        for key,time in totals.items():
-            np.testing.assert_allclose(time,expected[key],rtol=2e-13,atol=0)
-    return rows
-
-
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config',type=Path,default=ROOT/'configs/canonical_deepseek_v41.json')
-    parser.add_argument('--hardware',type=Path,help='Override the hardware CSV (relative to current directory)')
-    parser.add_argument('--scenarios',nargs='+',help='Score these scenario IDs in the given order')
-    parser.add_argument('--alpha',type=str,help='Override baseline DP array area share alpha')
-    parser.add_argument('--gamma',type=str,help='Override baseline DP array power share gamma')
-    parser.add_argument('--area-scale',dest='area_scale',type=str,help='Override total area budget multiplier lambda_A')
-    parser.add_argument('--power-scale',dest='power_scale',type=str,help='Override total power budget multiplier lambda_P')
-    parser.add_argument('--sweep-lengths',choices=METHODS)
-    parser.add_argument('--fixed-lengths',choices=METHODS)
-    parser.add_argument('--output',type=Path,default=RESULTS_ROOT/'canonical_deepseek_v41')
-    parser.add_argument('--no-plots',action='store_true',help='Skip generating per-model figures under <output>/out/')
-    parser.add_argument('--verbose',action='store_true',help='Also emit all intermediate audit CSV tables')
-    args = parser.parse_args()
-    cfg = json.loads(args.config.read_text())
-    for field in ('scenarios','sweep_lengths','fixed_lengths','alpha','gamma','area_scale','power_scale'):
-        value = getattr(args,field)
-        if value is not None:
-            cfg[field] = value
-    methods = list(dict.fromkeys([cfg['fixed_lengths'],cfg['sweep_lengths']]))
-    if any(m not in METHODS for m in methods):
-        parser.error('Length method must be observed or upper_edge')
-    paths = {k:(args.config.parent/cfg[k]).resolve() for k in ('hardware','model','migrations','trace')}
-    if 'operator_ledger' in cfg:
-        paths['operator_ledger'] = (args.config.parent / cfg['operator_ledger']).resolve()
-    if args.hardware:
-        paths['hardware'] = args.hardware.resolve()
-    out = args.output.resolve()
-    chip = Chip(paths['hardware'],cfg)
-    workloads, tables = work_inputs(cfg,paths,methods)
-    weights = stage_weights(cfg)
-    hw,scores = fixed_case(chip,workloads[cfg['fixed_lengths']],weights,cfg)
-    tables['upper_edge_times'] = upper_edge_times(chip,hw,tables['cases'],tables['context_weights'],scores,cfg)
-    tables.update(hardware=hw,fixed_scores=scores)
-    if cfg['sweep_lengths'] == cfg['fixed_lengths']:
-        tables['sweep_reference_scores'] = scores
-    else:
-        _, tables['sweep_reference_scores'] = fixed_case(chip,workloads[cfg['sweep_lengths']],weights,cfg)
-    tables.update(sweep(chip,weights @ workloads[cfg['sweep_lengths']],cfg))
-    summary = sorted((r for r in scores if r['scenario']=='All'),key=lambda r:r['rank'])
-    core_tables = ('hardware', 'fixed_scores', 'weighted_work')
-    selected_tables = tables if args.verbose else {k: tables[k] for k in core_tables}
-    work_by_stage = {
-        stage: workloads[cfg['sweep_lengths']][i]
-        for i, stage in enumerate(cfg['scenarios'])
-    }
-    # Publish complete results only after calculations and requested figures succeed.
-    out.parent.mkdir(parents=True,exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='.dse-',dir=out.parent) as temp:
-        tmp = Path(temp)
-        for name,rows in selected_tables.items():
-            save(tmp/(name+'.csv'),rows)
-        write_summary(tmp/'summary.md', chip, hw, scores, cfg)
-        if not args.no_plots:
-            from plot_single import render_single
-            render_single(chip, scores, work_by_stage, cfg, tmp/'out')
-        manifest = dict(format='dp-puzzle-dse-v1',status='analytical_uncalibrated',config=cfg,
-                        scenario_weights=dict(zip(cfg['scenarios'],weights)),
-                        input_files={k:dict(name=p.name,sha256=digest(p)) for k,p in paths.items()},
-                        code_sha256={p.name:digest(p) for p in sorted(HERE.glob('*.py'))},
-                        outputs={p.relative_to(tmp).as_posix():digest(p)
-                                 for p in sorted(tmp.rglob('*')) if p.is_file()})
-        marker = tmp/'manifest.json'
-        marker.write_text(json.dumps(manifest,indent=2)+'\n')
-        out.mkdir(exist_ok=True)
-        lock = os.open(out,os.O_RDONLY)
-        try:
-            fcntl.flock(lock,fcntl.LOCK_EX)
-            prior = out/'manifest.json'
-            old_outputs = {}
-            if any(out.iterdir()):
-                if not prior.is_file():
-                    raise ValueError(f'Use an empty or previous DSE result directory: {out}')
-                old = json.loads(prior.read_text())
-                if old.get('format') != 'dp-puzzle-dse-v1':
-                    raise ValueError(f'Unrecognized result manifest in {out}')
-                old_outputs = old['outputs']
-            protected = {*paths.values(),args.config.resolve()}
-            if any((out/name).resolve() in protected for name in manifest['outputs']):
-                raise ValueError('An output file would overwrite an input')
-            for name in manifest['outputs']:
-                destination = out/name
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                (tmp/name).replace(destination)
-            for relative in old_outputs:
-                if relative not in manifest['outputs']:
-                    (out/relative).unlink(missing_ok=True)
-            marker.replace(prior)
-        finally:
-            os.close(lock)
-    print(f"Summary: {out/'summary.md'}")
-    if not args.no_plots:
-        print(f"Figures: {out/'out'}")
+    # 1. 读取实验配置。
+    args = argument_parser().parse_args()
+    config, paths = load_experiment(args)
+
+    # 2. 根据硬件 CSV 和面积/功耗预算求可开启核数，得到芯片有效算力。
+    chip = Chip(paths['hardware'], config)
+    hardware = hardware_at_fixed_budget(chip, config)
+
+    # 3. 统计 Trace 长度桶，展开模型算子并按精度情景累计平均负载（FLOP/请求）。
+    demand, tables = work_inputs(config, paths)
+
+    # 4. 负载 ÷ 有效算力，得到理论计算时间和相对基线的加速比。
+    weights = stage_weights(config)
+    hardware_rows, scores = fixed_case(chip, demand, weights, config, hardware)
+    tables['hardware'] = hardware_rows
+    tables['fixed_scores'] = scores
+
+    # 5. 保存基础 CSV 结果和 Markdown 汇总报告。
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    for name in ('hardware', 'context_weights', 'weighted_work', 'fixed_scores'):
+        save(output / f'{name}.csv', tables[name])
+    write_summary(output / 'summary.md', chip, hardware_rows, scores, config)
+    print(f"Done! Summary: {output / 'summary.md'}")
 
 
 if __name__ == '__main__':

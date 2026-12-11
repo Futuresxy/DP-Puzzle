@@ -1,9 +1,9 @@
-"""Build per-operator work from the released shapes, then apply precision migrations."""
+"""先统计 Trace 的请求长度桶，再展开模型算子并计算各精度情景的平均 FLOP。"""
+
+import csv
+import json
 from bisect import bisect_left
 from collections import Counter
-import csv
-from itertools import groupby
-import json
 
 import numpy as np
 
@@ -16,187 +16,133 @@ from .generic_model import (
     template_prefill_work,
 )
 
+# H/Q/E 对应前三项。FP32 单独记录，三精度硬件评估只取前三项。
 PRECISIONS = ('BF16', 'FP8', 'FP4', 'FP32')
 PRECISION_RANK = {'FP32': 4, 'BF16': 3, 'FP8': 2, 'FP4': 1}
 
 
 def load_model(path):
+    """返回模型配置和对应的算子生成函数。"""
     raw = json.loads(path.read_text())
     arch = raw.get('arch')
     if arch == 'transformer':
         return load_generic_config(path), generic_prefill_work
     if arch == 'gemm_template':
         return load_template_config(path), template_prefill_work
-    raise ValueError(f"Unsupported model arch {arch!r} in {path}; expected 'transformer' or 'gemm_template'")
+    raise ValueError(f"Unsupported model arch {arch!r} in {path}")
+
+
+def read_trace_histogram(path, contexts):
+    """将原始请求长度归入 (下界, 上界] 桶，返回总请求数和各桶权重。"""
+    bin_counts = [0] * len(contexts)
+    total_requests = 0
+    with path.open(newline='') as stream:
+        for row in csv.DictReader(stream):
+            length = positive_integer(row['input_tokens'])
+            count = positive_integer(row['requests'])
+            if length > contexts[-1]:
+                raise ValueError(f'Input length {length} exceeds max context {contexts[-1]}')
+            # bisect_left 在升序上界列表中找第一个 >= length 的位置。
+            bin_index = bisect_left(contexts, length)
+            bin_counts[bin_index] += count
+            total_requests += count
+    if total_requests == 0:
+        raise ValueError('Empty request histogram')
+
+    context_weights = []
+    lower_tokens = 0
+    for upper_tokens, count in zip(contexts, bin_counts):
+        context_weights.append({
+            'upper_tokens': upper_tokens,
+            'requests': count,
+            'weight': count / total_requests,
+            'lower_tokens_exclusive': lower_tokens,
+        })
+        lower_tokens = upper_tokens
+    return total_requests, context_weights
 
 
 def migration_maps(path, selected):
+    """读取精度迁移 JSON，按角色展开情景继承，得到每个情景的完整映射。"""
     spec = json.loads(path.read_text())
-    match_by = spec.get('match_by', 'kernel')
-    if match_by not in ('kernel', 'role'):
-        raise ValueError(f'Invalid match_by mode: {match_by!r}')
-    monotonic = bool(spec.get('monotonic', False))
-    groups = spec.get('groups', {})
-    owners = {}
-    if match_by == 'role':
-        for role in STANDARD_ROLES:
-            owners[role] = role
-        valid_targets = set(STANDARD_ROLES)
-    else:
-        for group, kernels in groups.items():
-            if not isinstance(kernels, list) or not kernels:
-                raise ValueError(f'Expected a nonempty kernel list for {group}')
-            for kernel in kernels:
-                if kernel in owners:
-                    raise ValueError(f'Kernel assigned twice: {kernel}')
-                owners[kernel] = group
-        valid_targets = set(groups.keys())
+    monotonic = bool(spec.get('monotonic', True))
+    valid_roles = set(STANDARD_ROLES)
+
     resolved = {}
     for scenario in spec['scenarios']:
-        name, parent = scenario['id'], scenario.get('parent')
-        if not name or name == 'All' or name in resolved or (parent is not None and parent not in resolved):
-            raise ValueError(f'Invalid/duplicate scenario ID or undeclared parent: {name}')
+        name = scenario['id']
+        parent = scenario.get('parent')
+        # 复制父情景再改动，避免子情景的变更写回父情景。
         mapping = resolved[parent].copy() if parent is not None else {}
-        for target, mode in scenario['changes'].items():
-            if target not in valid_targets or mode not in PRECISIONS[:3]:
-                raise ValueError(f'Invalid change {target}={mode} in {name}')
-            if match_by == 'role':
-                mapping[target] = mode
-            else:
-                mapping.update(dict.fromkeys(groups[target], mode))
+        for role, mode in scenario['changes'].items():
+            if role not in valid_roles or mode not in PRECISIONS[:3]:
+                raise ValueError(f'Invalid change {role}={mode} in {name}')
+            mapping[role] = mode
         resolved[name] = mapping
-    if not selected or len(set(selected)) != len(selected) or not set(selected) <= resolved.keys():
-        raise ValueError(f'Expected distinct defined scenarios, got {selected}')
-    return owners, {s: resolved[s] for s in selected}, match_by, monotonic
 
-
-def read_operator_ledger(path, lengths):
-    """Replay one complete batch-1 prefill per requested length, one block at a time."""
-    seen = set()
-    with path.open(newline='') as stream:
-        reader = csv.DictReader(stream)
-        required = {'context', 'phase', 'segment', 'layer_id', 'batch', 'kernel', 'precision', 'flops'}
-        missing = required.difference(reader.fieldnames or ())
-        if missing:
-            raise ValueError(f'Operator ledger missing columns: {sorted(missing)}')
-        for length, block in groupby(reader, key=lambda row: positive_integer(row['context'])):
-            if length not in lengths:
-                continue
-            if length in seen:
-                raise ValueError(f'Keep operator ledger rows for context {length} together')
-            seen.add(length)
-            operators = []
-            keys = set()
-            for row in block:
-                key = (row['segment'], int(row['layer_id']), row['kernel'])
-                if not key[0] or not key[2]:
-                    raise ValueError(f'Missing segment or kernel at context {length}')
-                if key in keys:
-                    raise ValueError(f'Duplicate operator at context {length}: {key}')
-                keys.add(key)
-                if row['phase'] != 'prefill' or positive_integer(row['batch']) != 1:
-                    raise ValueError(f'Expected batch-1 prefill at context {length}: {key}')
-                row['flops'] = int(row['flops'])
-                if row['flops'] < 0 or row['precision'] not in PRECISIONS:
-                    raise ValueError(f'Invalid FLOPs or native precision at context {length}: {key}')
-                del row['context']
-                operators.append(row)
-            yield length, operators
-    missing_lengths = sorted(lengths - seen)
-    if missing_lengths:
-        raise ValueError(f'Operator ledger lacks {len(missing_lengths)} requested lengths '
-                         f'(first: {missing_lengths[0]}). Supply these rows or omit operator_ledger '
-                         'to calculate them from the model.')
+    return {name: resolved[name] for name in selected}, monotonic
 
 
 def _resolve_precision(native, target, monotonic):
+    """根据情景目标和原生精度决定这一项计算量归到哪一档。"""
     if target is None or native == 'FP32':
         return native
+    # 单调迁移只允许保持或降低精度。原生 FP4 碰到 FP8 目标仍按 FP4 计。
     if monotonic and PRECISION_RANK[native] < PRECISION_RANK[target]:
         return native
     return target
 
 
-def mapped(counts, mapping, role_of=None, monotonic=False):
+def mapped(counts, mapping, monotonic=True):
+    """将以 (角色, 原生精度) 为键的 FLOP 表，合并成按目标精度排列的四个数。"""
     totals = dict.fromkeys(PRECISIONS, 0)
-    for (op, native), flops in counts.items():
-        key = role_of.get(op, '') if role_of is not None else op
-        prec = _resolve_precision(native, mapping.get(key), monotonic)
-        totals[prec] += flops
-    return [totals[m] for m in PRECISIONS]
+    for (role, native_precision), flops in counts.items():
+        compute_precision = _resolve_precision(native_precision, mapping.get(role), monotonic)
+        totals[compute_precision] += flops
+    return [totals[mode] for mode in PRECISIONS]
 
 
-def work_inputs(config, paths, methods):
-    contexts = [positive_integer(n) for n in config['contexts']]
+def work_inputs(config, paths):
+    """返回各精度情景下的三精度平均负载，以及长度权重和负载明细表。"""
+    # 1. 读取模型配置和长度桶上界。
+    contexts = [positive_integer(value) for value in config['contexts']]
     model, prefill_fn = load_model(paths['model'])
-    if not contexts or contexts != sorted(set(contexts)) or contexts[-1] > model.max_context:
-        raise ValueError('Bin edges must increase strictly within the model context limit')
-    groups, stages, match_by, monotonic = migration_maps(paths['migrations'], config['scenarios'])
-    histogram = {}
-    with paths['trace'].open(newline='') as stream:
-        for row in csv.DictReader(stream):
-            n, count = positive_integer(row['input_tokens']), positive_integer(row['requests'])
-            if n in histogram or n > contexts[-1]:
-                raise ValueError(f'Duplicate or out-of-range input length: {n}')
-            histogram[n] = count
-    if not histogram:
-        raise ValueError('Empty request histogram')
-    total = sum(histogram.values())
-    bin_counts = [0]*len(contexts)
-    for n,count in histogram.items():
-        bin_counts[bisect_left(contexts,n)] += count
-    weights = [dict(upper_tokens=n,requests=count,weight=count/total)
-               for n,count in zip(contexts,bin_counts)]
 
-    sums = {m: Counter() for m in methods}
-    bins = dict(zip(contexts, bin_counts))
-    lengths = set(contexts)
-    if 'observed' in sums:
-        lengths.update(histogram)
-    if 'operator_ledger' in paths:
-        batches = read_operator_ledger(paths['operator_ledger'], lengths)
-    else:
-        batches = ((n, prefill_fn(n, config=model)) for n in sorted(lengths))
-    layer_operators, operators, cases, assignments = [], [], [], set()
-    role_of = {} if match_by == 'role' else None
-    for n, rows in batches:
-        counts = Counter()
-        for row in rows:
-            counts[row['kernel'], row['precision']] += row['flops']
-            if role_of is not None and 'role' in row:
-                role_of[row['kernel']] = row['role']
-        if n in bins:
-            layer_operators.extend({'context': n, **row} for row in rows)
-            for (op, native), flops in sorted(counts.items()):
-                operators.append(dict(context=n,kernel=op,native_precision=native,flops=flops))
-                lookup = role_of.get(op, '') if role_of is not None else op
-                for stage,mapping in stages.items():
-                    comp = _resolve_precision(native, mapping.get(lookup), monotonic)
-                    assignments.add((stage,op,native,groups.get(lookup,''),comp))
-            for stage,mapping in stages.items():
-                h,q,e,excluded = mapped(counts,mapping,role_of=role_of,monotonic=monotonic)
-                cases.append(dict(scenario=stage,context=n,H_flops=h,Q_flops=q,E_flops=e,
-                                  excluded_fp32_flops=excluded))
-        for method, counter in sums.items():
-            count = (bins if method == 'upper_edge' else histogram).get(n, 0)
-            if count:
-                counter.update({key: flops*count for key,flops in counts.items()})
-    seen = {row['kernel'] for row in operators}
-    if match_by == 'kernel' and groups.keys() - seen:
-        raise ValueError(f'Migration mentions unknown kernels: {sorted(groups.keys()-seen)}')
-    work = {}
-    demand = []
-    for method, counter in sums.items():
-        result = []
-        for stage, mapping in stages.items():
-            h,q,e,excluded = mapped(counter,mapping,role_of=role_of,monotonic=monotonic)
-            result.append([h/total,q/total,e/total])
-            demand.append(dict(length_method=method,scenario=stage,requests=total,
-                               H_mean_flops=h/total,Q_mean_flops=q/total,E_mean_flops=e/total,
-                               excluded_fp32_mean_flops=excluded/total))
-        work[method] = np.array(result)
-    columns = ('scenario','kernel','native_precision','migration_group','compute_precision')
-    return work, {'context_weights':weights, 'layer_operators':layer_operators,
-                  'operator_flops':operators, 'cases':cases,
-                  'scenario_operators':[dict(zip(columns,r)) for r in sorted(assignments)],
-                  'weighted_work':demand}
+    # 2. 读取 Trace 长度分布和精度迁移情景。
+    total_requests, context_weights = read_trace_histogram(paths['trace'], contexts)
+    stages, monotonic = migration_maps(paths['migrations'], config['scenarios'])
+
+    # 3. 对每个有请求的桶上界展开模型算子，按 (角色, 原生精度) 累加整份 Trace 的总 FLOP。
+    trace_flops = Counter()
+    for row in context_weights:
+        request_count = row['requests']
+        if request_count == 0:
+            continue
+        length = row['upper_tokens']
+        for op in prefill_fn(length, config=model):
+            trace_flops[op['role'], op['precision']] += op['flops'] * request_count
+
+    # 4. 按每个情景的精度映射归类，并除以请求总数得到平均单请求 FLOP。
+    scenario_work = []
+    weighted_work = []
+    for scenario, mapping in stages.items():
+        bf16, fp8, fp4, fp32 = mapped(trace_flops, mapping, monotonic)
+        bf16_mean = bf16 / total_requests
+        fp8_mean = fp8 / total_requests
+        fp4_mean = fp4 / total_requests
+        scenario_work.append([bf16_mean, fp8_mean, fp4_mean])
+        weighted_work.append({
+            'scenario': scenario,
+            'requests': total_requests,
+            'H_mean_flops': bf16_mean,
+            'Q_mean_flops': fp8_mean,
+            'E_mean_flops': fp4_mean,
+            'excluded_fp32_mean_flops': fp32 / total_requests,
+        })
+
+    # work 形状为 [情景数, 3]，三列依次对应 BF16、FP8、FP4。
+    work = np.array(scenario_work)
+    return work, {
+        'context_weights': context_weights,
+        'weighted_work': weighted_work,
+    }

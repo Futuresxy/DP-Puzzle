@@ -1,10 +1,15 @@
-"""Physical core counts, precision-dependent active cores and exact budget events."""
+"""从单 DP 的面积、功耗和原生容量，估算预算内的芯片有效算力。
+
+先按面积求物理核数，再按各精度的功耗求可开启核数。
+二维表的每一行对应一个候选配比，列按 BF16、MXFP8、MXFP4 排列。
+"""
+
 import csv
 from fractions import Fraction
-from itertools import pairwise
 
 import numpy as np
 
+# 这四组名称顺序一致。比如下标 1 都对应 MXFP8。
 MODES = ('BF16', 'MXFP8', 'MXFP4')
 K_FIELDS = ('h_native', 'q_native', 'e_native')
 POWER_FIELDS = ('bf16_total_mw', 'mxfp8_e4m3_total_mw', 'mxfp4_e2m1_total_mw')
@@ -12,173 +17,157 @@ EFF_FIELDS = ('eff_bf16', 'eff_mxfp8', 'eff_mxfp4')
 
 
 def number(value):
+    """按输入的十进制文本得到精确分数，用于限核时的取整。"""
     return Fraction(str(value))
 
 
 def positive_integer(value):
-    n = number(value)
-    if n.denominator != 1 or n < 1:
+    """检查核数、阵列尺寸等计数参数都是大于零的整数。"""
+    parsed = number(value)
+    if parsed.denominator != 1 or parsed < 1:
         raise ValueError(f'Expected a positive integer, got {value!r}')
-    return int(n)
+    return int(parsed)
 
 
 def resolve_dp_per_core(cfg):
-    """Resolve D (DP count per core) from either `dp_per_core` or structured `core` config."""
-    if 'core' in cfg:
-        core = cfg['core']
-        if 'dp_per_core' in core:
-            d = positive_integer(core['dp_per_core'])
-        else:
-            arrays = positive_integer(core['arrays_per_core'])
-            m = positive_integer(core['array_m'])
-            n = positive_integer(core['array_n'])
-            d = arrays * m * n
-        if 'dp_per_core' in cfg and positive_integer(cfg['dp_per_core']) != d:
-            raise ValueError('Conflicting top-level dp_per_core and core geometry')
-        return d
-    return positive_integer(cfg['dp_per_core'])
-
-
-def bin_edges(spec):
-    low, high, step = map(number, spec)
-    if not 0 < low < high or step <= 0:
-        raise ValueError(f'Invalid sweep [start, stop, step]: {spec}')
-    count = -((low - high) // step)
-    return [low + step * i for i in range(count)] + [high]
+    """读取每核 DP 数：阵列数量 × 每个阵列的行数 × 列数。"""
+    core = cfg['core']
+    if 'dp_per_core' in core:
+        return positive_integer(core['dp_per_core'])
+    return (
+        positive_integer(core['arrays_per_core'])
+        * positive_integer(core['array_m'])
+        * positive_integer(core['array_n'])
+    )
 
 
 class Chip:
+    """读取候选硬件表并保存基线、单元成本和单核算力。"""
+
     def __init__(self, path, cfg):
         with path.open(newline='') as stream:
             rows = list(csv.DictReader(stream))
-        self.ratios = [r['ratio'] for r in rows]
+
+        # CSV 顺序决定候选下标，后面的面积、功耗和算力都沿用这个顺序。
+        self.ratios = [row['ratio'] for row in rows]
         if len(set(self.ratios)) != len(rows) or cfg['baseline'] not in self.ratios:
             raise ValueError('Hardware needs unique ratio labels and the configured baseline')
+
+        # base 是基线的下标，n0 是基线核数，d 是每核 DP 数。
         self.base = self.ratios.index(cfg['baseline'])
         self.n0 = positive_integer(cfg['baseline_cores'])
         self.d = resolve_dp_per_core(cfg)
         self.ext_types = [
-            row.get('ext_type') or ('baseline' if j == self.base else 'k_ext')
-            for j, row in enumerate(rows)
+            row.get('ext_type') or ('baseline' if i == self.base else 'k_ext')
+            for i, row in enumerate(rows)
         ]
-        self.area = [number(r['area_um2']) for r in rows]
-        self.on = [[number(r[f]) for f in POWER_FIELDS] for r in rows]
-        self.idle = [number(r['idle_mw']) if r.get('idle_mw') else number(0) for r in rows]
+
+        # area 保存单 DP 面积（µm²），on 保存三档运行功耗（mW/DP）。
+        self.area = [number(row['area_um2']) for row in rows]
+        self.on = [[number(row[field]) for field in POWER_FIELDS] for row in rows]
+
+        # 计算每种候选在三种精度下的单核算力（FLOP/s）。
         rates = []
-        for j, row in enumerate(rows):
-            if self.area[j] <= 0 or not 0 <= self.idle[j] < min(self.on[j]):
-                raise ValueError(f'Invalid area or active/idle mW for {self.ratios[j]}')
-            f, ii = number(row['frequency_hz']), positive_integer(row['ii_cycles'])
-            if f <= 0:
-                raise ValueError('frequency_hz must be positive')
-            effs = [float(number(row[ef])) if row.get(ef) else 1.0 for ef in EFF_FIELDS]
-            if any(not 0 < e <= 1 for e in effs):
-                raise ValueError(f'Efficiency must be in (0, 1] for {self.ratios[j]}')
-            rates.append([
-                float(2 * self.d * f * positive_integer(row[k]) / ii) * eff
-                for k, eff in zip(K_FIELDS, effs)
-            ])
+        for ratio_index, row in enumerate(rows):
+            frequency_hz = number(row['frequency_hz'])
+            initiation_interval = positive_integer(row['ii_cycles'])
+            mode_rates = []
+            for k_field, eff_field in zip(K_FIELDS, EFF_FIELDS):
+                native_k = positive_integer(row[k_field])
+                raw_eff = row.get(eff_field)
+                efficiency = float(number(raw_eff)) if raw_eff else 1.0
+                # 一次乘加计 2 FLOP：2 × 每核 DP 数 × 频率 × 原生 K / II × 效率
+                ideal_rate = 2 * self.d * frequency_hz * native_k / initiation_interval
+                mode_rates.append(float(ideal_rate) * efficiency)
+            rates.append(mode_rates)
+
+        # rate[j, p] 是候选 j 在精度 p 下的单核算力，单位是 FLOP/s。
         self.rate = np.array(rates)
+        # 基线最耗电的精度决定功耗预算的参考点。
         self.base_max_power = max(self.on[self.base])
-        # In mW per DP position: multiply by D/1000 to recover the array budget in W.
         self.reference = self.n0 * self.base_max_power
 
     def counts(self, alpha, area_scale=Fraction(1)):
-        if not 0 < alpha <= 1:
-            raise ValueError('alpha must be in (0,1]')
-        if area_scale <= 0:
-            raise ValueError('area_scale must be positive')
-        return [int((area_scale * self.n0) // (1 + alpha * (a / self.area[self.base] - 1))) for a in self.area]
+        """按面积预算求每种候选能放下的物理核数。"""
+        baseline_area = self.area[self.base]
+        budget_in_baseline_cores = area_scale * self.n0
+        physical_counts = []
+        for dp_area in self.area:
+            dp_area_ratio = dp_area / baseline_area
+            # 只有占基准核面积 alpha 的 DP 阵列部分随候选变化。
+            core_area_ratio = 1 + alpha * (dp_area_ratio - 1)
+            # // 向下取整，确保部署的整核总面积在预算内。
+            physical_counts.append(int(budget_in_baseline_cores // core_area_ratio))
+        return physical_counts
 
     def active(self, physical, power_scale=Fraction(1), gamma=Fraction(1)):
-        if power_scale <= 0:
-            raise ValueError('power_scale must be positive')
-        if not 0 < gamma <= 1:
-            raise ValueError('gamma must be in (0,1]')
-        return np.array([[max(0, min(n, int((power_scale * self.n0) // (1 + gamma * (on / self.base_max_power - 1)))))
-                          for on in self.on[j]] for j, n in enumerate(physical)], dtype=int)
+        """逐候选、逐精度求功耗预算内可同时开启的核数。"""
+        budget_in_baseline_cores = power_scale * self.n0
+        active_counts = []
+        for ratio_index, physical_cores in enumerate(physical):
+            active_by_mode = []
+            for dp_power in self.on[ratio_index]:
+                dp_power_ratio = dp_power / self.base_max_power
+                # 用阵列功耗占比 gamma 折算整核功耗，外围功耗沿用基线。
+                core_power_ratio = 1 + gamma * (dp_power_ratio - 1)
+                power_limited_cores = int(budget_in_baseline_cores // core_power_ratio)
+                # 同时满足面积和功耗两个上限，核数下限为零。
+                active_by_mode.append(max(0, min(physical_cores, power_limited_cores)))
+            active_counts.append(active_by_mode)
+        return np.array(active_counts, dtype=int)
 
     def hardware(self, alpha, power_scale=Fraction(1), area_scale=Fraction(1), gamma=Fraction(1)):
+        """汇总核数、功耗和有效算力，返回报告行及两组核数。"""
         physical = self.counts(alpha, area_scale)
         active = self.active(physical, power_scale, gamma)
-        rows = []
-        area_budget_mm2 = float(area_scale * self.d * self.n0 * self.area[self.base] / alpha / 10**6)
+
+        baseline_dp_area = self.area[self.base]
+        area_budget_mm2 = float(area_scale * self.d * self.n0 * baseline_dp_area / alpha / 10**6)
         core_budget_w = float(power_scale * self.d * self.reference / gamma / 1000)
-        for j, ratio in enumerate(self.ratios):
-            n = physical[j]
-            for p, mode in enumerate(MODES):
-                k = int(active[j, p])
-                array_used_w = float(self.d * k * self.on[j][p] / 1000)
-                core_used_w = float(self.d * k * self.base_max_power * (1 + gamma * (self.on[j][p] / self.base_max_power - 1)) / gamma / 1000)
-                rows.append(dict(ratio=ratio, mode=mode, physical=n, active=k,
-                                 area_budget_mm2=area_budget_mm2,
-                                 dp_area_um2=float(self.area[j]),
-                                 dp_active_mw=float(self.on[j][p]),
-                                 array_power_w=array_used_w,
-                                 core_power_w=core_used_w,
-                                 core_power_budget_w=core_budget_w,
-                                 tflops=k * self.rate[j, p] / 1e12))
+
+        rows = []
+        for ratio_index, ratio in enumerate(self.ratios):
+            physical_cores = physical[ratio_index]
+            for mode_index, mode in enumerate(MODES):
+                active_cores = int(active[ratio_index, mode_index])
+                dp_power = self.on[ratio_index][mode_index]
+
+                array_used_w = float(self.d * active_cores * dp_power / 1000)
+                dp_power_ratio = dp_power / self.base_max_power
+                core_power_ratio = 1 + gamma * (dp_power_ratio - 1)
+                core_used_w = float(self.d * active_cores * self.base_max_power * core_power_ratio / gamma / 1000)
+
+                # 开启核数 × 对应精度的单核算力，再转为 TFLOP/s。
+                effective_tflops = active_cores * self.rate[ratio_index, mode_index] / 1e12
+                rows.append({
+                    'ratio': ratio,
+                    'mode': mode,
+                    'physical': physical_cores,
+                    'active': active_cores,
+                    'area_budget_mm2': area_budget_mm2,
+                    'dp_area_um2': float(self.area[ratio_index]),
+                    'dp_active_mw': float(dp_power),
+                    'array_power_w': array_used_w,
+                    'core_power_w': core_used_w,
+                    'core_power_budget_w': core_budget_w,
+                    'tflops': effective_tflops,
+                })
         return rows, physical, active
-
-    def area_events(self, lo, hi, area_scale=Fraction(1)):
-        events = {lo, hi}
-        lower_counts = self.counts(lo, area_scale)
-        upper_counts = self.counts(hi, area_scale)
-        for j, area in enumerate(self.area):
-            delta = area / self.area[self.base] - 1
-            if not delta:
-                continue
-            bounds = sorted((lower_counts[j], upper_counts[j]))
-            for n in range(max(1, bounds[0]), bounds[1] + 2):
-                at = (Fraction(area_scale * self.n0, n) - 1) / delta
-                if lo < at < hi:
-                    events.add(at)
-        return sorted(events)
-
-    def gamma_intervals(self, physical, lo, hi, power_scale=Fraction(1)):
-        """Yield exact constant-active-core subintervals as gamma varies over [lo, hi]."""
-        events = {lo, hi}
-        act_lo = self.active(physical, power_scale, lo)
-        act_hi = self.active(physical, power_scale, hi)
-        for j, n in enumerate(physical):
-            for p, on in enumerate(self.on[j]):
-                delta = on / self.base_max_power - 1
-                if not delta:
-                    continue
-                k_lo, k_hi = int(act_lo[j, p]), int(act_hi[j, p])
-                lo_k, hi_k = sorted((k_lo, k_hi))
-                for k in range(max(1, lo_k), min(n, hi_k) + 2):
-                    at = (Fraction(power_scale * self.n0, k) - 1) / delta
-                    if lo < at < hi:
-                        events.add(at)
-        for start, stop in pairwise(sorted(events)):
-            mid = (start + stop) / 2
-            yield start, stop, self.active(physical, power_scale, mid) * self.rate
-
-    def power_intervals(self, physical, lo, hi, gamma=Fraction(1)):
-        """Yield exact constant-active-core subintervals as power_scale varies over [lo, hi]."""
-        events = {lo, hi}
-        act_lo = self.active(physical, lo, gamma)
-        act_hi = self.active(physical, hi, gamma)
-        for j, n in enumerate(physical):
-            for p, on in enumerate(self.on[j]):
-                factor = 1 + gamma * (on / self.base_max_power - 1)
-                for k in range(int(act_lo[j, p]) + 1, int(act_hi[j, p]) + 1):
-                    at = k * factor / self.n0
-                    if lo < at < hi:
-                        events.add(at)
-        for start, stop in pairwise(sorted(events)):
-            mid = (start + stop) / 2
-            yield start, stop, self.active(physical, mid, gamma) * self.rate
 
 
 def service_times(work, rates):
-    """Return seconds per design. An unavailable mode matters only if demanded."""
+    """按精度计算 FLOP / (FLOP/s)，再对每个候选求和得到秒数。"""
     demand = np.asarray(work)
-    positive = demand > 0
-    if not positive.any():
+    # 只选计算量大于零的精度列，避免对没有需求的精度做除法。
+    required_modes = demand > 0
+    if not required_modes.any():
         raise ValueError('No modeled GEMM work in this workload')
-    valid = (rates[:,positive] > 0).all(axis=1)
+
+    required_rates = rates[:, required_modes]
+    feasible = (required_rates > 0).all(axis=1)
+
+    # 无法完成负载的候选用无穷大秒标记，其余候选将各精度用时相加。
     times = np.full(len(rates), np.inf)
-    times[valid] = (demand[positive] / rates[valid][:,positive]).sum(axis=1)
+    times_by_mode = demand[required_modes] / required_rates[feasible]
+    times[feasible] = times_by_mode.sum(axis=1)
     return times

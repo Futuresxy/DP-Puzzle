@@ -1,4 +1,8 @@
-"""Build DSE hardware CSVs (11 K-ext ratios + 10 N-ext counterparts) from hw/lab 1GHz data."""
+"""由 1 GHz 硬件实验数据整理 DSE 的两个候选 CSV。
+
+这是准备硬件输入的脚本。日常执行 dse/run.py 会直接读取已有 CSV。
+K 扩展直接取整份实测 DP。N 扩展用基线 DP 和独立低精度单元做面积、功耗加和估算。
+"""
 import csv
 from pathlib import Path
 
@@ -15,6 +19,7 @@ FIELDS = [
 
 
 def _idle(row):
+    """取可用精度中最大的静态功耗，单位 mW。"""
     vals = [
         float(row[k])
         for k in ('bf16_static_mw', 'mxfp8_e4m3_static_mw', 'mxfp4_e2m1_static_mw')
@@ -25,7 +30,10 @@ def _idle(row):
 
 def main():
     with LAB_CSV.open(newline='') as f:
-        raw = {r['profile']: r for r in csv.DictReader(f)}
+        # 用实验表的 profile 名称定位每种硬件。
+        raw = {}
+        for row in csv.DictReader(f):
+            raw[row['profile']] = row
 
     base = raw['t8h16q32e64']
     e64 = raw['e64']
@@ -38,26 +46,27 @@ def main():
         't8h16q64e128', 't8h16q96e192', 't8h16q128e256',
     ]
 
+    # 每个实测设计写出一行，列名与 chip.py 的读取接口对应。
     k_rows = []
     for prof in k_profiles:
-        r = raw[prof]
+        row = raw[prof]
         k_rows.append({
-            'ratio': r['ratio'],
+            'ratio': row['ratio'],
             'ext_type': 'baseline' if prof == 't8h16q32e64' else 'k_ext',
-            'top': r['top'],
-            'area_um2': r['area_um2'],
-            'h_native': r['h_native'],
-            'q_native': r['q_native'],
-            'e_native': r['e_native'],
-            'bf16_total_mw': r['bf16_total_mw'],
-            'mxfp8_e4m3_total_mw': r['mxfp8_e4m3_total_mw'],
-            'mxfp4_e2m1_total_mw': r['mxfp4_e2m1_total_mw'],
-            'idle_mw': f'{_idle(r):.17g}',
-            'frequency_hz': str(int(float(r['frequency_mhz']) * 1_000_000)),
+            'top': row['top'],
+            'area_um2': row['area_um2'],
+            'h_native': row['h_native'],
+            'q_native': row['q_native'],
+            'e_native': row['e_native'],
+            'bf16_total_mw': row['bf16_total_mw'],
+            'mxfp8_e4m3_total_mw': row['mxfp8_e4m3_total_mw'],
+            'mxfp4_e2m1_total_mw': row['mxfp4_e2m1_total_mw'],
+            'idle_mw': f'{_idle(row):.17g}',
+            'frequency_hz': str(int(float(row['frequency_mhz']) * 1_000_000)),
             'ii_cycles': '1',
         })
 
-    # Construct N-extension counterparts by paralleling base dp_top with standalone e64/q32/q32e64
+    # N 扩展计划把独立低精度单元与基线 DP 并排配置。
     def make_n_ext(label, top_name, n_e64=0, n_q32=0, n_qe=0):
         b_idle, e_idle, q_idle, qe_idle = _idle(base), _idle(e64), _idle(q32), _idle(q32e64)
         area = (
@@ -66,6 +75,7 @@ def main():
             + n_q32 * float(q32['area_um2'])
             + n_qe * float(q32e64['area_um2'])
         )
+        # 某精度不用的扩展单元只计其静态功耗。
         bf16 = float(base['bf16_total_mw']) + n_e64 * e_idle + n_q32 * q_idle + n_qe * qe_idle
         fp8 = (
             float(base['mxfp8_e4m3_total_mw'])
@@ -96,9 +106,10 @@ def main():
             'ii_cycles': '1',
         }
 
+    # 对照表给 K/N 扩展加后缀，区分纸面配比相同的两种实现。
     kn_rows = []
-    for r in k_rows:
-        row = dict(r)
+    for k_row in k_rows:
+        row = dict(k_row)
         if row['ext_type'] == 'k_ext':
             row['ratio'] = row['ratio'] + '_k'
         kn_rows.append(row)

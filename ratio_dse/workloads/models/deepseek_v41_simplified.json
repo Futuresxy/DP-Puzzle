@@ -10,9 +10,9 @@
     {"name": "attn_o_final",   "role": "attn_proj",  "precision": "FP8",  "layers": 20, "formula": "dense",       "n": 5120, "k": 8192},
     {"name": "attn_o_group",   "role": "attn_proj",  "precision": "BF16", "layers": 20, "formula": "dense",       "n": 1024, "k": 4096, "repeat": 8},
     {"name": "attn_kv_reuse",  "role": "attn_proj",  "precision": "FP8",  "layers": 5,  "formula": "dense",       "n": 512,  "k": 5120},
-    {"name": "attn_swa_qkpv",    "role": "attn_core",  "precision": "BF16", "layers": 20, "formula": "swa_attn",    "heads": 64, "head_dim": 512, "window": 128},
-    {"name": "attn_global_qkpv", "role": "attn_core",  "precision": "BF16", "layers": 18, "formula": "sparse_attn", "heads": 64, "head_dim": 512, "topk": 512},
-    {"name": "index_full_qk",    "role": "head_ctrl",  "precision": "FP4",  "layers": 3,  "formula": "causal_attn", "heads": 32, "head_dim": 128, "qk_pv_mult": 1, "kv_compress": 2},
+    {"name": "attn_swa_qkpv",  "role": "attn_core",  "precision": "BF16", "layers": 20, "formula": "swa_attn",    "heads": 64, "head_dim": 512, "window": 128},
+    {"name": "attn_global_qkpv", "role": "attn_core", "precision": "BF16", "layers": 18, "formula": "sparse_attn", "heads": 64, "head_dim": 512, "topk": 512},
+    {"name": "index_full_qk",   "role": "head_ctrl",  "precision": "FP4",  "layers": 3,  "formula": "causal_attn", "heads": 32, "head_dim": 128, "qk_pv_mult": 1, "kv_compress": 2},
     {"name": "lm_head",        "role": "head_ctrl",  "precision": "BF16", "layers": 1,  "formula": "fixed_dense", "m": 1, "n": 129280, "k": 5120}
   ]
 }

@@ -1,10 +1,16 @@
-"""Generic Transformer/MoE and declarative GEMM-template prefill FLOPs generators."""
+"""从模型形状生成一次 Prefill 的核心算子记录，每条记录包含精度、形状和 FLOP。
+
+transformer 根据统一的层配置逐层展开，例如 Qwen3-32B。
+gemm_template 按 JSON 列出的算子公式计算，例如 DeepSeek 简化模板。
+"""
 from dataclasses import dataclass, field
 import json
 
 
+# 迁移配置使用这些角色名称为一组算子设置计算精度。
 STANDARD_ROLES = ('ffn_routed', 'ffn_shared', 'attn_proj', 'attn_core', 'head_ctrl')
 
+# 模型 JSON 可以按算子名称覆盖这里的原生精度。
 DEFAULT_PRECISIONS = {
     'q_proj': 'BF16',
     'k_proj': 'BF16',
@@ -24,6 +30,7 @@ DEFAULT_PRECISIONS = {
     'lm_head': 'BF16',
 }
 
+# 通用 Transformer 生成的算子名称在这里归入标准角色。
 KERNEL_ROLES = {
     'q_proj': 'attn_proj',
     'k_proj': 'attn_proj',
@@ -46,6 +53,8 @@ KERNEL_ROLES = {
 
 @dataclass(frozen=True)
 class TransformerConfig:
+    """dataclass 根据这些字段生成构造函数。frozen=True 固定字段绑定。"""
+
     name: str
     max_context: int
     num_layers: int
@@ -67,6 +76,8 @@ class TransformerConfig:
 
 @dataclass(frozen=True)
 class GemmTemplateConfig:
+    """保存声明式模型的算子条目，每条包含公式、形状、精度和重复次数。"""
+
     name: str
     max_context: int
     operators: tuple
@@ -74,15 +85,19 @@ class GemmTemplateConfig:
 
 def load_generic_config(path):
     raw = json.loads(path.read_text())
-    prec = dict(DEFAULT_PRECISIONS)
-    prec.update(raw.get('default_precisions', {}))
-    head_dim = int(raw.get('head_dim', int(raw['hidden_size']) // int(raw['num_attention_heads'])))
+    precisions = dict(DEFAULT_PRECISIONS)
+    precisions.update(raw.get('default_precisions', {}))
+    hidden_size = int(raw['hidden_size'])
+    query_heads = int(raw['num_attention_heads'])
+    # head_dim 有时与 hidden_size / query_heads 不同，优先读取模型给出的值。
+    inferred_head_dim = hidden_size // query_heads
+    head_dim = int(raw.get('head_dim', inferred_head_dim))
     return TransformerConfig(
         name=raw.get('name', path.stem),
         max_context=int(raw['max_context']),
         num_layers=int(raw['num_layers']),
-        hidden_size=int(raw['hidden_size']),
-        num_attention_heads=int(raw['num_attention_heads']),
+        hidden_size=hidden_size,
+        num_attention_heads=query_heads,
         num_kv_heads=int(raw.get('num_kv_heads', raw['num_attention_heads'])),
         head_dim=head_dim,
         intermediate_size=int(raw['intermediate_size']),
@@ -94,12 +109,13 @@ def load_generic_config(path):
         shared_intermediate_size=int(raw.get('shared_intermediate_size', raw['intermediate_size'])),
         first_k_dense_replace=int(raw.get('first_k_dense_replace', 0)),
         causal=bool(raw.get('causal', True)),
-        precisions=prec,
+        precisions=precisions,
     )
 
 
 def load_template_config(path):
     raw = json.loads(path.read_text())
+    # 声明式模型直接列出算子所需字段，无需猜测层结构。
     ops = raw.get('operators', [])
     if not ops:
         raise ValueError(f'gemm_template requires a non-empty operators list: {path}')
@@ -115,6 +131,8 @@ def load_template_config(path):
 
 
 def _op(segment, layer_id, kernel, precision, m, n, k, repeat=1, role=None):
+    # 矩阵乘输入为 [M, K] × [K, N]，每个输出元素做 K 次乘加。
+    # 1 次乘加计 2 FLOP，repeat 表示同一形状重复计算的次数。
     flops = 2 * m * n * k * repeat
     return {
         'phase': 'prefill',
@@ -133,108 +151,153 @@ def _op(segment, layer_id, kernel, precision, m, n, k, repeat=1, role=None):
 
 
 def prefill_work(seq_len, config: TransformerConfig):
-    """Generate per-layer prefill GEMM & Attention operators for a standard Transformer/MoE."""
-    ops = []
-    h = config.hidden_size
-    nh = config.num_attention_heads
-    nkv = config.num_kv_heads
-    hd = config.head_dim
-    p = config.precisions
-    attn_pairs = (seq_len * (seq_len + 1)) // 2 if config.causal else seq_len * seq_len
+    """生成同构 Transformer 的逐层算子，每次处理一个长度为 seq_len 的请求。"""
+    operators = []
+    hidden = config.hidden_size
+    query_heads = config.num_attention_heads
+    head_dim = config.head_dim
+    query_width = query_heads * head_dim
+    kv_width = config.num_kv_heads * head_dim
+    precisions = config.precisions
+
+    # 因果注意力中，第 t 个 query 只看见前 t 个位置。
+    # QK 和 PV 都按这些有效配对计 FLOP。矩阵形状仍记录逻辑尺寸。
+    if config.causal:
+        attention_pairs = seq_len * (seq_len + 1) // 2
+    else:
+        attention_pairs = seq_len * seq_len
+    attention_flops = 2 * query_heads * attention_pairs * head_dim
 
     for layer_id in range(config.num_layers):
-        seg = 'transformer'
-        ops.append(_op(seg, layer_id, 'q_proj', p['q_proj'], seq_len, nh * hd, h))
-        ops.append(_op(seg, layer_id, 'k_proj', p['k_proj'], seq_len, nkv * hd, h))
-        ops.append(_op(seg, layer_id, 'v_proj', p['v_proj'], seq_len, nkv * hd, h))
-        ops.append({
-            'phase': 'prefill', 'segment': seg, 'layer_id': layer_id, 'batch': 1,
-            'kernel': 'attn.qk', 'role': 'attn_core', 'precision': p['attn.qk'],
-            'm': seq_len, 'n': seq_len, 'k': hd, 'repeat': nh,
-            'flops': 2 * nh * attn_pairs * hd,
-        })
-        ops.append({
-            'phase': 'prefill', 'segment': seg, 'layer_id': layer_id, 'batch': 1,
-            'kernel': 'attn.pv', 'role': 'attn_core', 'precision': p['attn.pv'],
-            'm': seq_len, 'n': hd, 'k': seq_len, 'repeat': nh,
-            'flops': 2 * nh * attn_pairs * hd,
-        })
-        ops.append(_op(seg, layer_id, 'o_proj', p['o_proj'], seq_len, h, nh * hd))
+        layer = 'transformer'
+        # 投影的 M 是 token 数，N 是投影输出宽度，K 是输入隐藏宽度。
+        operators.append(_op(layer, layer_id, 'q_proj', precisions['q_proj'], seq_len, query_width, hidden))
+        operators.append(_op(layer, layer_id, 'k_proj', precisions['k_proj'], seq_len, kv_width, hidden))
+        operators.append(_op(layer, layer_id, 'v_proj', precisions['v_proj'], seq_len, kv_width, hidden))
+
+        # QK 的 K 是 head_dim，PV 的 K 是序列长度。两个算子的有效 FLOP 相同。
+        attention_shapes = [
+            ('attn.qk', seq_len, head_dim),
+            ('attn.pv', head_dim, seq_len),
+        ]
+        for kernel, n, k in attention_shapes:
+            operators.append({
+                'phase': 'prefill',
+                'segment': layer,
+                'layer_id': layer_id,
+                'batch': 1,
+                'kernel': kernel,
+                'role': 'attn_core',
+                'precision': precisions[kernel],
+                'm': seq_len,
+                'n': n,
+                'k': k,
+                'repeat': query_heads,
+                'flops': attention_flops,
+            })
+        operators.append(_op(layer, layer_id, 'o_proj', precisions['o_proj'], seq_len, hidden, query_width))
 
         is_moe = config.num_routed_experts > 0 and layer_id >= config.first_k_dense_replace
         if not is_moe:
-            ff = config.intermediate_size
-            ops.append(_op(seg, layer_id, 'mlp.gate', p['mlp.gate'], seq_len, ff, h))
-            ops.append(_op(seg, layer_id, 'mlp.up', p['mlp.up'], seq_len, ff, h))
-            ops.append(_op(seg, layer_id, 'mlp.down', p['mlp.down'], seq_len, h, ff))
+            # Dense FFN 两次升维（gate/up）和一次降维（down）。
+            width = config.intermediate_size
+            operators.append(_op(layer, layer_id, 'mlp.gate', precisions['mlp.gate'], seq_len, width, hidden))
+            operators.append(_op(layer, layer_id, 'mlp.up', precisions['mlp.up'], seq_len, width, hidden))
+            operators.append(_op(layer, layer_id, 'mlp.down', precisions['mlp.down'], seq_len, hidden, width))
         else:
-            mff = config.moe_intermediate_size
-            k_act = config.num_active_experts
-            ops.append(_op(seg, layer_id, 'routed.gate', p['routed.gate'], seq_len, mff, h, repeat=k_act))
-            ops.append(_op(seg, layer_id, 'routed.up', p['routed.up'], seq_len, mff, h, repeat=k_act))
-            ops.append(_op(seg, layer_id, 'routed.down', p['routed.down'], seq_len, h, mff, repeat=k_act))
+            # MoE 只展开每个 token 会实际激活的路由专家。
+            width = config.moe_intermediate_size
+            active_experts = config.num_active_experts
+            operators.append(_op(
+                layer, layer_id, 'routed.gate', precisions['routed.gate'], seq_len, width, hidden,
+                repeat=active_experts,
+            ))
+            operators.append(_op(
+                layer, layer_id, 'routed.up', precisions['routed.up'], seq_len, width, hidden,
+                repeat=active_experts,
+            ))
+            operators.append(_op(
+                layer, layer_id, 'routed.down', precisions['routed.down'], seq_len, hidden, width,
+                repeat=active_experts,
+            ))
             if config.num_shared_experts > 0:
-                sff = config.shared_intermediate_size * config.num_shared_experts
-                ops.append(_op(seg, layer_id, 'shared.gate', p['shared.gate'], seq_len, sff, h))
-                ops.append(_op(seg, layer_id, 'shared.up', p['shared.up'], seq_len, sff, h))
-                ops.append(_op(seg, layer_id, 'shared.down', p['shared.down'], seq_len, h, sff))
+                # 每个 token 都经过共享专家，因此按其合计中间宽度计算。
+                shared_width = config.shared_intermediate_size * config.num_shared_experts
+                operators.append(_op(
+                    layer, layer_id, 'shared.gate', precisions['shared.gate'], seq_len, shared_width, hidden,
+                ))
+                operators.append(_op(
+                    layer, layer_id, 'shared.up', precisions['shared.up'], seq_len, shared_width, hidden,
+                ))
+                operators.append(_op(
+                    layer, layer_id, 'shared.down', precisions['shared.down'], seq_len, hidden, shared_width,
+                ))
 
     if config.vocab_size > 0:
-        ops.append(_op('lm_head', config.num_layers, 'lm_head', p['lm_head'], 1, config.vocab_size, h))
-    return ops
+        # 当前 Prefill 账本只给最后一个位置计算词表 logits，因此 M = 1。
+        operators.append(_op(
+            'lm_head', config.num_layers, 'lm_head', precisions['lm_head'], 1, config.vocab_size, hidden,
+        ))
+    return operators
 
 
 def _capped_causal_pairs(seq_len, cap):
-    """Exact sum_{t=1..L} min(t, cap)."""
+    """计算每个 query 最多访问 cap 个键时的有效配对总数。"""
     if seq_len <= cap:
-        return (seq_len * (seq_len + 1)) // 2
-    return (cap * (cap + 1)) // 2 + (seq_len - cap) * cap
+        return seq_len * (seq_len + 1) // 2
+
+    # 前 cap 个 query 形成下三角，剩余 query 每个访问 cap 个键。
+    warmup_pairs = cap * (cap + 1) // 2
+    remaining_pairs = (seq_len - cap) * cap
+    return warmup_pairs + remaining_pairs
 
 
 def template_prefill_work(seq_len, config: GemmTemplateConfig):
-    """Evaluate a declarative GEMM template at batch=1 and context length `seq_len`.
-
-    Supported formulas per operator entry:
-      - `dense`:       2 * (seq_len * token_mult) * n * k * repeat * layers
-      - `fixed_dense`: 2 * m * n * k * repeat * layers (independent of seq_len, e.g. LM head)
-      - `causal_attn`: 2 * heads * head_dim * (L*(L+1)/2) * qk_pv_mult * layers
-      - `swa_attn`:    2 * heads * head_dim * sum_{t=1..L} min(t, window) * qk_pv_mult * layers
-      - `sparse_attn`: 2 * heads * head_dim * sum_{t=1..L} min(t, topk) * qk_pv_mult * layers
-    """
-    ops = []
-    for idx, spec in enumerate(config.operators):
+    """按 JSON 的公式逐条生成算子记录，层数和重复次数已经合入 FLOP。"""
+    operators = []
+    for operator_index, spec in enumerate(config.operators):
         formula = spec['formula']
         layers = int(spec.get('layers', 1))
         repeat = int(spec.get('repeat', 1))
-        if formula == 'dense':
-            token_mult = int(spec.get('token_mult', 1))
-            m = seq_len * token_mult
-            n, k = int(spec['n']), int(spec['k'])
-            flops = 2 * m * n * k * repeat * layers
-        elif formula == 'fixed_dense':
-            m, n, k = int(spec.get('m', 1)), int(spec['n']), int(spec['k'])
-            flops = 2 * m * n * k * repeat * layers
-        elif formula == 'causal_attn':
-            heads, hd = int(spec['heads']), int(spec['head_dim'])
-            qk_pv = int(spec.get('qk_pv_mult', 2))
-            kv_compress = int(spec.get('kv_compress', 1))
-            pairs = ((seq_len * (seq_len + 1)) // 2) // kv_compress
-            m, n, k = seq_len, max(1, seq_len // kv_compress), hd
-            flops = 2 * heads * hd * pairs * qk_pv * repeat * layers
-        elif formula in ('swa_attn', 'sparse_attn'):
-            heads, hd = int(spec['heads']), int(spec['head_dim'])
-            cap = int(spec['window'] if formula == 'swa_attn' else spec['topk'])
-            qk_pv = int(spec.get('qk_pv_mult', 2))
-            pairs = _capped_causal_pairs(seq_len, cap)
-            m, n, k = seq_len, cap, hd
-            flops = 2 * heads * hd * pairs * qk_pv * repeat * layers
+        total_repeat = repeat * layers
+
+        if formula in ('dense', 'fixed_dense'):
+            # 普通 Dense 的 M 随 token 数变化，fixed_dense 的 M 由模板指定。
+            if formula == 'dense':
+                token_multiplier = int(spec.get('token_mult', 1))
+                m = seq_len * token_multiplier
+            else:
+                m = int(spec.get('m', 1))
+            n = int(spec['n'])
+            k = int(spec['k'])
+            flops = 2 * m * n * k * total_repeat
+
+        elif formula in ('causal_attn', 'swa_attn', 'sparse_attn'):
+            heads = int(spec['heads'])
+            head_dim = int(spec['head_dim'])
+            # 默认同时累计 QK 和 PV。只计算 QK 的索引器可填 1。
+            qk_pv_count = int(spec.get('qk_pv_mult', 2))
+            if formula == 'causal_attn':
+                kv_compress = int(spec.get('kv_compress', 1))
+                causal_pairs = seq_len * (seq_len + 1) // 2
+                pairs = causal_pairs // kv_compress
+                n = max(1, seq_len // kv_compress)
+            else:
+                cap_field = 'window' if formula == 'swa_attn' else 'topk'
+                n = int(spec[cap_field])
+                pairs = _capped_causal_pairs(seq_len, n)
+            m = seq_len
+            k = head_dim
+            flops = 2 * heads * head_dim * pairs * qk_pv_count * total_repeat
+
         else:
             raise ValueError(f'Unsupported formula {formula!r} for operator {spec["name"]}')
 
-        ops.append({
+        operators.append({
             'phase': 'prefill',
             'segment': 'template',
-            'layer_id': idx,
+            # 模板的一行可代表多层，这里记录的是模板条目下标。
+            'layer_id': operator_index,
             'batch': 1,
             'kernel': spec['name'],
             'role': spec['role'],
@@ -242,7 +305,7 @@ def template_prefill_work(seq_len, config: GemmTemplateConfig):
             'm': m,
             'n': n,
             'k': k,
-            'repeat': repeat * layers,
+            'repeat': total_repeat,
             'flops': flops,
         })
-    return ops
+    return operators
