@@ -20,9 +20,9 @@ os.makedirs(OUT_DIR, exist_ok=True)
 OUT_PATH = os.path.join(OUT_DIR, "面向LLM量化的多精度硬件架构设计与算力配比研究_中期答辩.pptx")
 
 # Project figures & architecture diagrams
-FIG_DP_ARCH = os.path.join(ASSETS_DIR, "DP_architecture_1:2:4.png")
+FIG_DP_ARCH = os.path.join(ASSETS_DIR, "DP_architecture_1:2:4_wallace.png")
 FIG_DP_148 = os.path.join(ASSETS_DIR, "DP_architecture_1:4:8.png")
-FIG_DSE_ARCH = os.path.join(ASSETS_DIR, "dse_architecture.png")
+FIG_DSE_ARCH = os.path.join(ASSETS_DIR, "dse_architecture_beta.png")
 FIG_WIDTH_SWEEP = os.path.join(REPO_DIR, "lab", "shift_width", "figures", "out", "s3_s6_width_sweep.png")
 FIG_DIMK_EFF = os.path.join(REPO_DIR, "figure", "dp_dimk_select", "out", "dp_top_dimk_area_efficiency_20261204.png")
 FIG_11_RATIOS = os.path.join(REPO_DIR, "figure", "DP_area_power", "out", "dp_area_power_11_ratios_20261204.png")
@@ -308,16 +308,16 @@ def build_deck():
                     "大模型低精度趋势与 AI 芯片算力配比分化",
                     "微架构与系统建模研究空白及两步走技术路线",
                 ]),
-                ("二、多精度可扩展点积微架构与 N12 评估", [
-                    "支持 11 种精度的高复用 Lane-Group-DP 基线（1:2:4）",
+                ("二、多精度可扩展点积微架构与 PPA 分析", [
+                    "高复用 Lane-Group-DP 基线（1:2:4）、精度标定与同类对比",
                     "积木式低精度扩展（11 种配比）与 12 nm 实测 PPA",
                 ]),
-                ("三、芯片-模型联合算力配比建模与选型", [
-                    "Throughput-Ratio DSE 联合建模框架与硬件约束筛选",
-                    "双模型 P0–P5 精度迁移分析与算力配比选型依据",
+                ("三、芯片-模型联合分析框架与 Case Study", [
+                    "Throughput-Ratio DSE 框架与暗硅有效算力分析",
+                    "双模型真实 FLOPs 迁移与多场景加速比折线图分析",
                 ]),
                 ("四、后续规划与阶段性成果", [
-                    "DP 低功耗深化、Prefill 建模完善、专利论文与参考文献",
+                    "DP 低功耗深化、建模参数优化与敏感性分析、成果与文献",
                 ]),
             ]
             for idx, (sec, subs) in enumerate(toc_items):
@@ -509,51 +509,96 @@ def build_deck():
     )
 
     # =========================================================================
-    # SLIDE 5: 二、基线微架构 1:2:4 (Lane-Group-DP, 11 种精度) (45s)
+    # SLIDE 5: 二、基线微架构 1:2:4 (Lane-Group-DP, FP4 无损保留 + Wallace 树)
     # =========================================================================
     s5 = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s5, "多精度基线微架构：支持 11 种精度的 Lane-Group-DP 三层设计")
-    add_section_pill(s5, "二、微架构与 N12 评估")
+    set_slide_title(s5, "多精度基线微架构：Lane-Group-DP 三层高复用设计")
+    add_section_pill(s5, "二、微架构与 PPA 分析")
 
-    add_card(s5, 0.35, 0.95, 5.55, 5.45, fill_color=WHITE, border_color=BORDER_GRAY)
-    add_picture_fit(s5, FIG_DP_ARCH, 0.45, 1.00, 5.35, 5.35)
+    add_card(s5, 0.35, 0.95, 6.80, 5.45, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
+    add_picture_fit(s5, FIG_DP_ARCH, 0.44, 1.02, 6.62, 5.30)
 
-    add_card(s5, 6.08, 0.95, 6.90, 5.45, fill_color=WHITE, border_color=BORDER_GRAY)
-    add_tag_bar(s5, 6.24, 1.08, 6.58, 0.38, "基线 1:2:4 (T8H16Q32E64，8 级流水，II=1) 三层解耦设计", fill_color=PURPLE, font_size=12.4)
+    add_card(s5, 7.32, 0.95, 5.66, 5.45, fill_color=WHITE, border_color=BORDER_GRAY)
+    add_tag_bar(s5, 7.46, 1.08, 5.38, 0.36, "基线 1:2:4 (T8H16Q32E64，8 级流水，II=1)", fill_color=PURPLE, font_size=11.6)
 
     layers = [
-        ("① Lane 层：11 种精度电路深度复用", PURPLE, LIGHT_PURPLE,
-         "• 支持 TF32/FP16/BF16、MXFP8(E4M3/E5M2)、MXFP6(E3M2/E2M3)、INT8、MXFP4/NVFP4/HiF4 共 11 种精度；拆分复用乘法器与移位树，乘法器资源降低 9%。"),
-        ("② Group 层：微缩放融合与统一扩展接口", ACCENT_GREEN, LIGHT_GREEN,
-         "• 原生融合 MXFP、NVFP4 与 HiF4 多级微缩放因子；对外统一输出接口与精度格式，为后续插拔式扩展低精度算力留出标准插槽。"),
-        ("③ DP 后端：分层对齐解耦，免重构扩展", ACCENT_ORANGE, LIGHT_ORANGE,
-         "• 将局部点积与全局累加解耦，支持在 Group 层增减低精度单元而共用后端累加、规格化与 FP32 舍入模块。"),
+        ("① Lane 层：全路径复用 + FP4 无损保留", PURPLE, LIGHT_PURPLE,
+         "• 深度复用乘法器（资源 -9%）、移位器与 CSA+CPA 加法树；\n• 移位对齐仅针对 TF32/BF16/FP16/MXFP8/6，FP4 类精度在 Lane 内不经截断完全保留。"),
+        ("② Group 层：微缩放融合与统一接口", ACCENT_GREEN, LIGHT_GREEN,
+         "• 在第二级统一完成 FP4 精度处理与 NVFP4/HiF4/MXFP 微缩放因子融合；\n• 对外标准化输出接口，便于按需插拔低精度扩展组。"),
+        ("③ DP 层：规整 Wallace 树累加", ACCENT_ORANGE, LIGHT_ORANGE,
+         "• 跨 Group 结果与累加数 C 采用多级 3:2 CSA + CPA 的 Wallace 树完成规约累加；\n• 取代复杂 4:2/3:2 CSA 混合选择，输出一致且结构更规整。"),
     ]
-    yc = 1.60
+    yc = 1.58
     for title, col, bg, body in layers:
-        add_card(s5, 6.24, yc, 6.58, 1.12, fill_color=bg, border_color=col, radius=0.06)
-        add_textbox(s5, 6.38, yc + 0.06, 6.30, 0.28, [(title, "", col, 12.0)])
-        add_textbox(s5, 6.38, yc + 0.36, 6.30, 0.72, [body], default_size=10.6, line_spacing=1.18)
-        yc += 1.22
+        add_card(s5, 7.46, yc, 5.38, 1.48, fill_color=bg, border_color=col, radius=0.06, border_pt=1.0)
+        add_textbox(s5, 7.58, yc + 0.08, 5.14, 0.28, [(title, "", col, 11.4)])
+        add_textbox(s5, 7.58, yc + 0.38, 5.14, 1.02, [body], default_size=10.2, line_spacing=1.18)
+        yc += 1.60
 
-    add_card(s5, 6.24, 5.28, 6.58, 0.98, fill_color=LIGHT_BLUE, border_color=ACCENT_BLUE, radius=0.06, border_pt=1.1)
-    add_textbox(s5, 6.38, 5.34, 6.30, 0.86, [
-        ("关键标定指标（详细扫描与同类对比见备用页 B2）：", "", ACCENT_BLUE, 11.2),
-        ("• 精度对标 B200：", "MPFR 真值下 MXFP8/4 保留 25–26 bit 小数对齐，ULP<1 占比不低于 B200。", TEXT_DARK, 10.4),
-        ("• 并行度与 PPA：", "BF16 选定 K=16 面效甜点；12 nm 下面效与能效达同类工作 3–4×。", TEXT_DARK, 10.4),
-    ], default_size=10.4, line_spacing=1.16)
-
-    add_bottom_banner(s5, "Lane-Group-DP 三层架构以统一接口兼顾 11 种精度高复用与多配比低侵入扩展，12 nm 下达同类工作 3–4× 面效与能效。")
+    add_bottom_banner(s5, "Lane 全路径复用与 FP4 无损保留 + Group 微缩放统一接口 + DP 层 Wallace 树规整累加。")
     set_notes(
         s5,
         "【第 5 页｜约 45 秒】\n"
-        "首先，针对传统 1:2:4 基线，我们提出了一种高复用、可扩展的 Lane-Group-DP 三层点积微架构，"
-        "完整支持包括 MXFP8 两种、MXFP6 两种以及 NVFP4、HiF4 在内的 11 种数值精度格式。\n\n"
-        "在 Lane 层，我们深度复用乘法器与加法树，相比已有复用方案降低了 9% 的乘法器资源；"
-        "在 Group 层，融合多级微缩放因子并统一输出接口，为后续算力扩展留出标准插槽；"
-        "在 DP 层，将后端累加与前端解耦，避免修改配比时重构全局移位树。\n\n"
-        "此外，我们以 MPFR 为真值、B200 为精度标尺标定了 25 到 26 位对齐精度，并选定 K=16 为面效甜点。"
-        "在 12 nm 工艺下，基线面效与能效达到同类工作的 3 到 4 倍（详细扫描与对比在备用页 B2）。"
+        "第一部分是微架构设计与 PPA 分析。如图所示，我们提出高复用、可扩展的 Lane-Group-DP 三层点积微架构，"
+        "以 1:2:4 为基线支持多种精度，核心亮点有三点：\n"
+        "第一，在 Lane 内深度复用乘法器（降低 9% 资源）、移位器与加法树；同时 Lane 内移位对齐只针对 TF32、BF16/FP16 和 MXFP8/6，"
+        "FP4 类精度在 Lane 内完全保留，放到第二级统一处理精度；\n"
+        "第二，Group 层融合微缩放因子并标准化输出接口，方便后续扩展；\n"
+        "第三，DP 层采用规整的 Wallace 树（多级 3:2 CSA 加 CPA）完成累加，取代此前复杂的 4:2/3:2 CSA 混合选择，计算输出一致而结构更简洁。"
+    )
+
+    # =========================================================================
+    # SLIDE 6 (NEW MAIN SLIDE): 精度标定、并行度甜点与同类工作 PPA 对比 (45s)
+    # =========================================================================
+    s6_cal = prs.slides.add_slide(layout_title_only)
+    set_slide_title(s6_cal, "基线标定与对比：B200 级精度、K=16 甜点与同类工作 PPA")
+    add_section_pill(s6_cal, "二、微架构与 PPA 分析")
+
+    add_card(s6_cal, 0.35, 0.94, 5.85, 5.50, fill_color=WHITE, border_color=ACCENT_GREEN, border_pt=1.2)
+    add_tag_bar(s6_cal, 0.46, 1.04, 5.63, 0.32, "1. 两级移位位宽精度扫描（对标 NVIDIA B200 精度水平）", fill_color=ACCENT_GREEN, font_size=10.8)
+    add_picture_fit(s6_cal, FIG_WIDTH_SWEEP, 0.46, 1.40, 5.63, 1.95)
+    add_textbox(s6_cal, 0.46, 3.42, 5.63, 2.92, [
+        ("• Golden 与标尺：", "MPFR 256-bit 真值 + B200 实测标尺，覆盖 308,500 笔点积（含 Qwen3-8B 真实切片）。"),
+        ("• MXFP8 保留 25-bit 小数：", "非 FP4 浮点桶全过，Qwen3-8B ULP<1 达 99.88%–100%，不低于 B200。", ACCENT_GREEN),
+        ("• MXFP4 保留 26-bit 小数：", "MXFP4/NVFP4 达成不低于 B200 的零劣化精度，避免冗余位宽开销。", PURPLE),
+    ], default_size=9.8, line_spacing=1.22)
+
+    add_card(s6_cal, 6.36, 0.94, 6.62, 2.45, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.1)
+    add_tag_bar(s6_cal, 6.48, 1.03, 6.38, 0.30, "2. 并行度甜点探索（锁定 BF16 K=16）", fill_color=PURPLE, font_size=10.8)
+    add_picture_fit(s6_cal, FIG_DIMK_EFF, 6.46, 1.38, 3.04, 1.94)
+    add_textbox(s6_cal, 9.54, 1.40, 3.36, 1.94, [
+        ("• K=4→16 摊薄：", "单位面积降 9.56%，面效升至 2.312 TFLOPS/mm²。", PURPLE),
+        ("• K=32/64 饱和：", "K=32 持平；K=64 在 1 GHz 出现 setup 违例。", ACCENT_ORANGE),
+        ("• 选定基线：", "K_BF16=16 为面效与时序甜点。"),
+    ], default_size=9.4, line_spacing=1.18)
+
+    add_card(s6_cal, 6.36, 3.49, 6.62, 2.95, fill_color=WHITE, border_color=ACCENT_BLUE, border_pt=1.1)
+    add_tag_bar(s6_cal, 6.48, 3.58, 6.38, 0.30, "3. 同类多精度点积单元 PPA 横向对比（12 nm 实测）", fill_color=ACCENT_BLUE, font_size=10.5)
+    t_cmp = s6_cal.shapes.add_table(6, 5, Inches(6.46), Inches(3.93), Inches(6.42), Inches(2.14)).table
+    style_table(
+        t_cmp, [1.14, 1.56, 1.24, 1.16, 1.32],
+        ["指标", "Ten-Four v3 [6]\n(原始 | 14nm‡)", "TransDot [7]", "MiniFloats [8]", "本文\n(DP-Puzzle)"],
+        [
+            ["工艺 / 电压", "7nm(0.7V) | 14nm‡", "12nm / 0.8V", "12nm / 0.8V", "12nm / 0.7V"],
+            ["频率 (GHz)", "1.58 | 1.40", "1.00", "1.26", "1.20"],
+            ["面积 (µm²)", "4,650 | 33,800", "≈6,000", "19,000", "14,277"],
+            ["能效\n(TFLOPS/W)", "Peak 2.77* | 1.60*", "FP16:0.56  FP8:1.19\nFP4:2.44", "FP16:0.82†\nFP8:1.63", "BF16:2.45  MXFP8:4.49\nMXFP4:11.99"],
+            ["面效\n(TFLOPS/mm²)", "BF16/FP16: 5.42 | 0.66\nFP8/BF8: 10.84 | 1.32", "FP16:0.67  FP8:1.33\nFP4:2.67", "FP16:0.53\nFP8:1.06", "BF16:2.69  MXFP8:5.38\nMXFP4:10.76"],
+        ],
+        header_bg=DARK_PURPLE, font_size=8.0, highlight_rows={3, 4},
+    )
+    add_textbox(s6_cal, 6.46, 6.10, 6.42, 0.30, [
+        ("注：‡ 经 DeepScaleTool 将 Ten-Four 由 7nm 缩放至 14nm 以便跨工艺对比；* 原文仅报峰值能效；† 引自 MPICC。", "", TEXT_MUTED, 7.6)
+    ])
+    add_bottom_banner(s6_cal, "精度对标 B200（25–26 bit）、锁定 K=16 甜点；12 nm 实测面效与能效达同类工作 3–4 倍。")
+    set_notes(
+        s6_cal,
+        "【第 6 页｜约 45 秒】\n"
+        "在基线标定与横向对比上，我们完成了三项验证：\n"
+        "首先，以 MPFR 为 Golden、NVIDIA B200 为标尺扫描对齐位宽，确认 MXFP8 保留 25 位、MXFP4 保留 26 位小数即可达到 B200 同级精度；\n"
+        "其次，并行度探索表明 BF16 取 K=16 达到面效甜点（K=64 会触发时序违例）；\n"
+        "最后，在 12 nm 工艺、真实负载 SAIF 功耗下与 TransDot、MiniFloats、Ten-Four v3 对比，本文在支持更丰富低精度格式的同时，面效与能效均达同类工作的 3 到 4 倍。"
     )
 
     # =========================================================================
@@ -672,12 +717,12 @@ def build_deck():
     add_tag_bar(s8, 8.51, 1.06, 4.34, 0.34, "框架输入、核心机制与输出说明", fill_color=DARK_PURPLE, font_size=11.2)
 
     io_cards = [
-        ("1. 双侧输入（真实硬件 + 真实业务）", ACCENT_BLUE, LIGHT_BLUE,
-         "• 硬件侧：12 nm 实测 11 配比 DP PPA + 芯片阵列规模及面积/功耗占比约束 (α, γ)。\n• 负载侧：代表大模型核心 GEMM 描述 + 2,047 条真实 Agent Prefill Trace (1K–1M)。"),
-        ("2. 内部双层联合建模机制", PURPLE, LIGHT_PURPLE,
-         "• 硬件有效算力模型：在等面积、等功耗约束下求解真实核数与有效三精度算力，筛除硬件低效配比。\n• 负载性能评估器：按 P0–P5 精度迁移统计三精度 FLOPs，与有效算力耦合求期望执行耗时。"),
-        ("3. 面向架构师的两类输出", ACCENT_GREEN, LIGHT_GREEN,
-         "• Chip Throughput Report：纸面算力 vs. 约束后真实有效算力与暗硅分析。\n• Performance & Ratio Selection：多场景加速比演进与面向不同定位的配比选型建议。"),
+        ("1. 四类真实输入（硬件 + 业务）", ACCENT_BLUE, LIGHT_BLUE,
+         "• 硬件侧：12 nm 实测 11 配比 DP PPA + 芯片阵列规模及面积/功耗占比 (α, β)。\n• 负载侧：代表大模型核心 GEMM 描述 + 2,047 条真实 Agent Prefill Trace (1K–1M)。"),
+        ("2. 内部两大核心建模模块", PURPLE, LIGHT_PURPLE,
+         "• Hardware Model：在等面积、等功耗约束下求解物理核数、暗硅后激活核数与三精度有效算力。\n• Workload Model：按 P0–P5 精度迁移统计三精度平均 FLOPs，与有效算力联合求计算时间。"),
+        ("3. 两份量化分析输出报告", ACCENT_GREEN, LIGHT_GREEN,
+         "• Chip Throughput Report：不同算力配比在面积/功耗约束下的真实有效算力与暗硅分析。\n• Performance Report：不同模型与精度迁移场景下的计算收益（加速比折线图）分析。"),
     ]
     yio = 1.52
     for ititle, icol, ibg, ibody in io_cards:
@@ -698,51 +743,49 @@ def build_deck():
     )
 
     # =========================================================================
-    # SLIDE 9: 面积-功耗双约束下的芯片有效算力分析与候选筛选 (50s) — Formal Academic!
+    # SLIDE 10: Case Study 1：面积/功耗约束与暗硅效应 (Chip Throughput Report)
     # =========================================================================
     s9 = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s9, "硬件约束分析：等面积等功耗有效算力与超宽配比筛除")
+    set_slide_title(s9, "Case Study 1：面积/功耗约束与暗硅效应（Chip Throughput Report）")
     add_section_pill(s9, "三、软硬件联合建模")
 
     add_card(s9, 0.35, 0.95, 4.35, 5.45, fill_color=BG_LIGHT, border_color=BORDER_PURPLE, border_pt=1.2)
-    add_tag_bar(s9, 0.48, 1.07, 4.09, 0.34, "对称核心级面积-功耗双约束模型", fill_color=DARK_PURPLE, font_size=11.4)
+    add_tag_bar(s9, 0.48, 1.07, 4.09, 0.34, "核心级面积-功耗双约束与暗硅建模", fill_color=DARK_PURPLE, font_size=11.4)
 
     add_card(s9, 0.48, 1.50, 4.09, 1.72, fill_color=WHITE, border_color=PURPLE, radius=0.06, border_pt=1.0)
     add_textbox(s9, 0.58, 1.56, 3.89, 1.60, [
-        ("基线锚点：", "1:2:4（N₀=36 核，256 DP/核）；α=32.7%（面积占比），γ=65%（满载功耗占比），严格等面积等功耗。", TEXT_DARK, 9.6),
+        ("案例参数：", "基线 1:2:4（N₀=36 核，256 DP/核）；α=32.7%（面积占比），β=65%（满载功耗占比）。", TEXT_DARK, 9.6),
         ("• 面积限物理核：", "N_phys = ⌊ N₀ / (1 + α·(r − 1)) ⌋", PURPLE, 10.0),
-        ("• 功耗限开启核：", "N_act = min(N_phys, ⌊ N₀ / (1 + γ·(q − 1)) ⌋)", ACCENT_ORANGE, 10.0),
-        ("等效机制：", "核级关核（暗硅）等效真实芯片触发功耗墙时的 DVFS 降频降压。", TEXT_GRAY, 9.0),
+        ("• 功耗限激活核：", "N_act = min(N_phys, ⌊ N₀ / (1 + β·(q − 1)) ⌋)", ACCENT_ORANGE, 10.0),
+        ("暗硅等效：", "触发功耗墙时的 DVFS 降频降压，等效建模为部分核心无法同时激活（暗硅）。", TEXT_GRAY, 9.0),
     ], line_spacing=1.18)
 
     add_card(s9, 0.48, 3.34, 4.09, 1.38, fill_color=LIGHT_ORANGE, border_color=ACCENT_ORANGE, radius=0.06)
     add_textbox(s9, 0.58, 3.40, 3.89, 1.26, [
-        ("硬件洞察 1：功耗墙对 FP8 远严于 FP4", "", ACCENT_ORANGE, 10.4),
-        ("1:4:4 跑 FP8 暗硅 7 核（24/31），2× 标称仅实得 1.33×；而 1:2:8 零暗硅满开 32 核，FP4 实得 1.78×。", "", TEXT_DARK, 9.7),
+        ("发现 1：功耗墙严于面积墙（暗硅效应）", "", ACCENT_ORANGE, 10.4),
+        ("1:4:4 跑 FP8 暗硅 7 核（22.6%），2× 标称仅实得 1.33×；1:2:8 零暗硅满开 32 核，FP4 实得 1.78×。", "", TEXT_DARK, 9.7),
     ], line_spacing=1.18)
 
     add_card(s9, 0.48, 4.84, 4.09, 1.44, fill_color=LIGHT_PURPLE, border_color=PURPLE, radius=0.06)
     add_textbox(s9, 0.58, 4.90, 3.89, 1.32, [
-        ("硬件洞察 2：为何舍弃 3×/4× 超宽配比？", "", PURPLE, 10.4),
-        ("5 种超宽配比触发 29%~42% 暗硅、BF16 跌破 80%（最低 0.58×）且单步增益 <15%（1:2:16 仅 +7.4%）；故硬件侧筛留 6 种有效候选。", "", TEXT_DARK, 9.5),
+        ("发现 2：3×/4× 高配比边际收益衰减", "", PURPLE, 10.4),
+        ("超宽配比暗硅达 29%–42%、BF16 跌至 0.58×（1:2:16 仅 +7.4%）；解释工业界为何多停在 2×–3× 以内，故后续聚焦 6 种有效配比。", "", TEXT_DARK, 9.5),
     ], line_spacing=1.16)
 
     add_card(s9, 4.88, 0.95, 8.10, 5.45, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
-    add_tag_bar(s9, 5.02, 1.07, 7.82, 0.34, "11 种配比芯片级有效核数与真实有效算力（虚线上方 6 种保留，下方 5 种筛除）", fill_color=PURPLE, font_size=10.8)
+    add_tag_bar(s9, 5.02, 1.07, 7.82, 0.34, "11 种配比芯片级物理核/激活核（暗硅）与真实有效算力增益", fill_color=PURPLE, font_size=10.8)
     add_picture_fit(s9, FIG_DSE_11TO6, 4.96, 1.48, 7.94, 4.82)
 
-    add_bottom_banner(s9, "纯硬件约束分析表明：超过 3× 的激进配比被暗硅与边际递减双重锁死，从物理根源解释了工业界配比的克制选择。")
+    add_bottom_banner(s9, "硬件约束表明：功耗墙引发的暗硅与边际递减限制了 3×/4× 超宽扩展，印证工业界配比普遍聚焦在 2×–3× 以内。")
     set_notes(
         s9,
-        "【第 9 页｜约 50 秒】\n"
-        "首先从纯硬件视角分析等面积、等功耗约束下的芯片有效算力。我们以张量阵列占单核面积 32.7%、占满载功耗 65% 为基准，"
-        "用总面积决定物理核数，并将真实芯片触发功耗墙时的 DVFS 降频降压等效建模为减少开启核数（暗硅）。\n\n"
-        "由此凝练出两条纯硬件洞察：第一，功耗墙对 FP8 远严于 FP4——1:4:4 跑 FP8 被迫关闭 7 个核，2 倍标称仅实得 1.33 倍；"
-        "而 1:2:8 零暗硅满开 32 核，FP4 有效算力高达 1.78 倍。\n"
-        "第二，3 倍、4 倍超宽扩展存在严重边际收益塌陷：1:8:16 等 5 种配比不仅引发 29% 到 42% 的暗硅、导致 BF16 暴跌至 0.58 倍，"
-        "而且从 1:2:12 升到 1:2:16 有效 FP4 仅微增 7.4%。\n\n"
-        "因此，我们以 BF16 ≥ 80% 保底与低暗硅边际收益为准则，在硬件层舍弃 5 种低效超宽配比，保留 5 种工业界主流加上前瞻上限 1:2:12 进入负载评估；"
-        "这也直接解释了为何工业界芯片配比普遍停留在 3 倍以内。"
+        "【第 10 页｜约 50 秒】\n"
+        "下面看第一个 Case Study——硬件侧输出 Chip Throughput Report。在面积占比 α=32.7%、功耗占比 β=65%、基线 36 核配置下，"
+        "我们将触发功耗墙时的 DVFS 降频降压等效建模为减少同时激活的核心数，即体系结构中的暗硅（Dark Silicon）效应。\n\n"
+        "由此发现两点规律：第一，功耗墙对 FP8 远严于 FP4——1:4:4 跑 FP8 暗硅 7 核（22.6%），2 倍标称仅实得 1.33 倍；"
+        "而 1:2:8 零暗硅满开 32 核，FP4 有效算力达 1.78 倍。\n"
+        "第二，3 倍、4 倍超宽配比暗硅高达 29% 到 42%、BF16 跌至 0.58 倍，且从 1:2:12 到 1:2:16 有效 FP4 仅微增 7.4%。"
+        "这直观解释了为什么工业界芯片配比多停留在 2 到 3 倍以内，因此后续模型负载分析我们聚焦 5 种主流加 1:2:12 共 6 种配比。"
     )
 
     # =========================================================================
@@ -797,10 +840,10 @@ def build_deck():
     )
 
     # =========================================================================
-    # SLIDE 11: 多场景加速比评估与算力配比选型建议 (45s)
+    # SLIDE 12: Case Study 2（联合收益）：多场景加速比折线图 (Performance Report)
     # =========================================================================
     s11 = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s11, "联合性能评估：双模型多场景加速比与算力配比选型依据")
+    set_slide_title(s11, "Case Study 2：双模型多场景加速比折线图（Performance Report）", font_size=19.5)
     add_section_pill(s11, "三、软硬件联合建模")
 
     add_card(s11, 0.35, 0.94, 6.22, 3.68, fill_color=WHITE, border_color=ACCENT_ORANGE, border_pt=1.1)
@@ -812,12 +855,12 @@ def build_deck():
     add_picture_fit(s11, FIG_DS_CURVE, 6.85, 1.36, 6.04, 3.20)
 
     rec_cards = [
-        ("1. 通用稳健选型（最小最大差距）→ 1:4:8", PURPLE, LIGHT_PURPLE,
-         "• 跨阶段单点最优彼此冲突；1:4:8 在两模型均以最低最大差距 (25.6%) 夺冠，DeepSeek 全程正加速 (1.11×–1.61×)；\n• 若面向 Full-Attn 且不押注 P5，近期可选 1:4:4 (1.33×)。"),
-        ("2. 90% 保底一技之长 → 1:2:6 / 1:2:8", ACCENT_GREEN, LIGHT_GREEN,
-         "• 在传统高精度阶段守住 ≥92%–94% 性能底线；\n• Full-Attn 生态保守试水选 1:2:6 (峰值 1.42×)；Sparse 生态可放心上探零暗硅甜点 1:2:8 (峰值 1.78×)。"),
-        ("3. 80% 保底极致 FP4 → 1:2:12", ACCENT_BLUE, LIGHT_BLUE,
-         "• 允许非优势阶段回退至 0.81×–0.84×；\n• 两类模型 P5 峰值均达 2.17×，代表下一代纯 FP4 推理芯片的硬件实用上限（帕累托前沿见备用页 B3）。"),
+        ("1. 模型架构决定低精度红利释放节奏", ACCENT_ORANGE, LIGHT_ORANGE,
+         "• Full Attention（左）：P2–P4 仍以 FP8 为主，1:4:4 / 1:4:8 率先达 ~1.30×，纯扩 FP4 直到 P5 才陡升；\n• Sparse+SWA（右）：Attention 压至 8.1%，FP4 红利在 P3–P4 提前爆发（1.42×–1.73×）。"),
+        ("2. 不同业务押注对应清晰折线权衡", ACCENT_BLUE, LIGHT_BLUE,
+         "• 押注未来低精度且需传统场景保底 ≥90%：1:2:6（Qwen3 1.42×）/ 1:2:8（DeepSeek 1.78×）折中良好；\n• 极致 FP4 峰值探索：1:2:12 可达 2.17×，但需承受 P0–P2 约 16%–19% 回落。"),
+        ("3. 跨模型与全周期的均衡走势", PURPLE, LIGHT_PURPLE,
+         "• 横向对比左右两张折线图，1:4:8 在两类架构及 P2–P5 全周期均保持在 1.28×–1.61× 较高区间；\n• 曲线整体波动最小，在 FP8 过渡期与 FP4 远期之间适应面最广。"),
     ]
     rx = 0.35
     rw = 4.09
@@ -825,20 +868,19 @@ def build_deck():
     for rtitle, rcol, rbg, rbody in rec_cards:
         add_card(s11, rx, 4.74, rw, 1.72, fill_color=rbg, border_color=rcol, radius=0.06, border_pt=1.2)
         add_tag_bar(s11, rx + 0.10, 4.82, rw - 0.20, 0.30, rtitle, fill_color=rcol, text_color=WHITE, font_size=10.2)
-        add_textbox(s11, rx + 0.12, 5.18, rw - 0.24, 1.22, [rbody], default_size=9.6, line_spacing=1.18)
+        add_textbox(s11, rx + 0.12, 5.18, rw - 0.24, 1.22, [rbody], default_size=9.5, line_spacing=1.18)
         rx += rw + rgap
 
-    add_bottom_banner(s11, "单点最优在演进周期内互相冲突；联合分析明确指向三类路线：通用稳健 1:4:8、90% 保底 1:2:6/1:2:8、极致 FP4 1:2:12。")
+    add_bottom_banner(s11, "折线图直观呈现不同配比在多场景下的收益与代价权衡；当前建模仍较初步，后续将深化参数校准与敏感性分析。")
     set_notes(
         s11,
-        "【第 11 页｜约 45 秒】\n"
-        "将前页计算量与 6 种可行配比的有效算力耦合，得到两类模型在 P0 到 P5 下的加速比曲线。\n\n"
-        "可以看到，单一阶段的最优解在整个芯片生命周期里是互相冲突的：在 Qwen3 的 P2 到 P4，纯扩 FP4 反而因核数减少变慢，必须靠 1:4:4 或 1:4:8 拿到约 1.30 倍收益；"
-        "但一旦进入 P5，1:4:4 会暴跌至 0.86 倍。而在 DeepSeek 上，稀疏注意力使 FP4 收益从 P3、P4 就提前爆发。\n\n"
-        "因此，面向不同产品定位我们给出三类清晰选型依据：\n"
-        "第一，通用稳健型首选 1:4:8，在两类模型上均以最小最大差距 25.6% 夺冠，在 DeepSeek 上更是全阶段正加速（若 Full Attention 明确不押注全 FP4，近期可选 1:4:4）；\n"
-        "第二，押注 FP4 且要求传统场景保底 90%，Full Attention 生态选 1:2:6（1.42 倍），Sparse 生态可上零暗硅甜点 1:2:8（1.78 倍）；\n"
-        "第三，允许 80% 保底、追求极致 FP4 推理，两模型共同指向 1:2:12（2.17 倍）这一实用上限。"
+        "【第 12 页｜约 45 秒】\n"
+        "将前页的真实 FLOPs 分布与硬件有效算力结合，得到左右两张 Performance Report 加速比折线图。我们不强行下单一最优结论，而是直接从曲线走势观察规律：\n\n"
+        "第一，模型架构直接决定低精度红利的释放节奏：左图 Qwen3 在 P2 到 P4 仍由 FP8 主导，1:4:4 和 1:4:8 拿到约 1.3 倍加速；"
+        "右图 DeepSeek 因 Attention 仅占 8.1%，FP4 红利在 P3、P4 就提前爆发。\n"
+        "第二，不同业务押注对应清晰权衡：希望传统场景保住 90% 以上同时吃低精度收益，可关注 1:2:6 和 1:2:8；追求极致 FP4 峰值可关注 1:2:12（2.17 倍）；"
+        "横向看，1:4:8 的曲线在两类模型及全周期均处高位，适应面最广。\n\n"
+        "当然，我们也坦诚当前的联合建模还比较粗糙，例如面积功耗占比参数取了固定典型值、模型样本也有限，这正是下一阶段的重点优化方向。"
     )
 
     # =========================================================================
@@ -851,8 +893,8 @@ def build_deck():
     tasks = [
         ("1. 电路侧：DP 层级低功耗深化优化", ACCENT_ORANGE, LIGHT_ORANGE,
          "针对 FP8 扩展触发功耗墙的痛点，探索精细化操作数隔离与局部时钟门控优化，进一步压低高配比单 DP 功耗。"),
-        ("2. 建模侧：Prefill 联合建模精细化与稳健性验证", PURPLE, LIGHT_PURPLE,
-         "补充宽 K 维度在小矩阵下的映射利用率折损模型、同配比 K-扩展 vs. N-扩展系统对照，以及 (α, γ) 经验参数敏感性验证。"),
+        ("2. 建模侧：联合建模参数优化与 (α, β) 敏感性分析", PURPLE, LIGHT_PURPLE,
+         "针对当前建模较粗糙的不足，校准关键建模参数，开展 (α, β) 面积功耗占比敏感性分析，并补充 K/N 扩展对照。"),
         ("3. 负载侧：拓展模型架构与真实业务场景", ACCENT_BLUE, LIGHT_BLUE,
          "在现有 Full / Sparse Attention 基础上纳入混合线性注意力（如 Qwen4 DeltaNet）及多类真实 Prefill 上下文 Trace。"),
         ("4. 论文侧：学位论文撰稿、图表精修与答辩准备", ACCENT_GREEN, LIGHT_GREEN,
@@ -873,7 +915,7 @@ def build_deck():
         ["阶段", "核心交付物"],
         [
             ["阶段 A\n电路优化", "DP 层 FP8 低功耗优化与 N12 复测验证"],
-            ["阶段 B\n建模完善", "宽 K 利用率折损 + K/N 扩展对照 + (α, γ) 敏感性验证"],
+            ["阶段 B\n建模完善", "建模参数校准 + (α, β) 敏感性分析 + 更多模型场景"],
             ["阶段 C\n论文初稿", "完成学位论文全稿撰写与全链路图表规范化"],
             ["阶段 D\n盲审答辩", "校企导师审阅定稿、盲审送审与毕业答辩"],
         ],
@@ -1021,55 +1063,10 @@ def build_deck():
     add_bottom_banner(sb1, "为硬件原生支持 11 种精度格式（含 NVFP4/HiF4、MXFP6 E2M3 与多级缩放）提供直接算法证据。")
     set_notes(sb1, "【备用页 B1｜Q&A 专用】若评委追问“为什么要支持 11 种精度（含 NVFP4/HiF4/MXFP6 E2M3）”，切到此页。")
 
-    # =========================================================================
-    # BACKUP B2 (Slide 16, HIDDEN): 精度位宽扫描、K=16 并行度折中与同类 DP PPA 对比
-    # =========================================================================
-    sb2 = prs.slides.add_slide(layout_title_only)
-    hide_slide(sb2)
-    set_slide_title(sb2, "【备用 B2】精度位宽扫描、基础并行度折中与同类点积单元 PPA 对比")
-    add_section_pill(sb2, "备用页 B2（隐藏）", fill_color=TEXT_GRAY)
-
-    add_card(sb2, 0.35, 0.94, 5.85, 5.50, fill_color=WHITE, border_color=ACCENT_GREEN, border_pt=1.2)
-    add_tag_bar(sb2, 0.46, 1.04, 5.63, 0.32, "1. 两级移位位宽精度扫描（对标 NVIDIA B200 精度水平）", fill_color=ACCENT_GREEN, font_size=10.8)
-    add_picture_fit(sb2, FIG_WIDTH_SWEEP, 0.46, 1.40, 5.63, 1.85)
-    add_textbox(sb2, 0.46, 3.30, 5.63, 3.05, [
-        ("• Golden 与测试集：", "256-bit MPFR→FP32 为无损真值、实测 B200 为标尺，覆盖 11 格式 308,500 笔点积（含 Qwen3-8B 真实切片与极端压测）。"),
-        ("• S3 = 27 bit (F=25)：", "65/65 非 FP4 浮点桶全过，Qwen3-8B Hit@1ULP 达 99.88%–100%，优于 B200 (99.07%–99.85%)。", ACCENT_GREEN),
-        ("• S6 = 36 bit (MXFP4 F=26, NVFP4/HiF4 F=24)：", "MXFP4/NVFP4 达成不低于 B200 的 0.0% 零劣化；INT8 逐位精确。", PURPLE),
-    ], default_size=9.5, line_spacing=1.18)
-
-    add_card(sb2, 6.36, 0.94, 6.62, 2.45, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.1)
-    add_tag_bar(sb2, 6.48, 1.03, 6.38, 0.30, "2. 资源复用的基础并行度折中（选型 K_BF16 = 16）", fill_color=PURPLE, font_size=10.8)
-    add_picture_fit(sb2, FIG_DIMK_EFF, 6.46, 1.38, 3.04, 1.94)
-    add_textbox(sb2, 9.54, 1.37, 3.36, 1.98, [
-        ("• 后端摊薄（K=4→16）：", "单位并行度面积降 9.56%，面效升至 2.312 TFLOPS/mm²。", PURPLE),
-        ("• 饱和与违例（K=32/64）：", "K=32 面效持平 (2.303)；K=64 在 1 GHz setup 违例 (−63.9 ps)。", ACCENT_ORANGE),
-        ("• 定型基线：", "锁定 K_BF16=16（T8H16Q32E64）。"),
-    ], default_size=9.2, line_spacing=1.16)
-
-    add_card(sb2, 6.36, 3.49, 6.62, 2.95, fill_color=WHITE, border_color=ACCENT_BLUE, border_pt=1.1)
-    add_tag_bar(sb2, 6.48, 3.58, 6.38, 0.30, "3. 同类多精度点积单元 PPA 横向对比（含工艺归一化）", fill_color=ACCENT_BLUE, font_size=10.5)
-    t_cmp = sb2.shapes.add_table(6, 5, Inches(6.46), Inches(3.93), Inches(6.42), Inches(2.14)).table
-    style_table(
-        t_cmp, [1.14, 1.56, 1.24, 1.16, 1.32],
-        ["指标", "Ten-Four v3 [6]\n(原始 | 14nm‡)", "TransDot [7]", "MiniFloats [8]", "本文\n(DP-Puzzle)"],
-        [
-            ["工艺 / 电压", "7nm(0.7V) | 14nm‡", "12nm / 0.8V", "12nm / 0.8V", "12nm / 0.7V"],
-            ["频率 (GHz)", "1.58 | 1.40", "1.00", "1.26", "1.20"],
-            ["面积 (µm²)", "4,650 | 33,800", "≈6,000", "19,000", "14,277"],
-            ["能效\n(TFLOPS/W)", "Peak 2.77* | 1.60*", "FP16:0.56  FP8:1.19\nFP4:2.44", "FP16:0.82†\nFP8:1.63", "BF16:2.45  MXFP8:4.49\nMXFP4:11.99"],
-            ["面效\n(TFLOPS/mm²)", "BF16/FP16: 5.42 | 0.66\nFP8/BF8: 10.84 | 1.32", "FP16:0.67  FP8:1.33\nFP4:2.67", "FP16:0.53\nFP8:1.06", "BF16:2.69  MXFP8:5.38\nMXFP4:10.76"],
-        ],
-        header_bg=DARK_PURPLE, font_size=8.0, highlight_rows={3, 4},
-    )
-    add_textbox(sb2, 6.46, 6.10, 6.42, 0.30, [
-        ("注：‡ 经 DeepScaleTool 将 Ten-Four 由 7nm 缩放至 14nm 以便跨工艺对比；* 原文仅报峰值能效；† 引自 MPICC。", "", TEXT_MUTED, 7.6)
-    ])
-    add_bottom_banner(sb2, "锁定 S3=27b / S6=36b 达不低于 B200 精度并定型 K=16；12 nm 近似同工艺下本文能效与面效显著领先同类工作。")
-    set_notes(sb2, "【备用页 B2｜Q&A 专用】若评委追问“对齐位宽怎么确定的、为什么选 K=16、比 TransDot/Ten-Four 好在哪”，切到此页。")
+    # (Former Backup B2 promoted to Main Slide 6)
 
     # =========================================================================
-    # BACKUP B3 (Slide 17, HIDDEN): 双模型帕累托保底-峰值前沿
+    # BACKUP B2 (Slide 17, HIDDEN): 双模型帕累托保底-峰值前沿
     # =========================================================================
     sb3 = prs.slides.add_slide(layout_title_only)
     hide_slide(sb3)
@@ -1092,7 +1089,7 @@ def build_deck():
     # =========================================================================
     sb4 = prs.slides.add_slide(layout_title_only)
     hide_slide(sb4)
-    set_slide_title(sb4, "【备用 B4】微架构经验参数 (α, γ) 扰动稳健性验证相图")
+    set_slide_title(sb4, "【备用 B3】微架构经验参数 (α, β) 扰动稳健性验证相图")
     add_section_pill(sb4, "备用页 B4（隐藏）", fill_color=TEXT_GRAY)
 
     add_card(sb4, 0.35, 0.95, 12.63, 5.45, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
@@ -1103,7 +1100,7 @@ def build_deck():
     set_notes(sb4, "【备用页 B4｜Q&A 专用】若评委质疑“面积占 32.7%、功耗占 65% 不准怎么办”，切到此页证明全区间胜率 94.3%–100%。")
 
     prs.save(OUT_PATH)
-    print(f"SUCCESS: Saved {len(prs.slides)} slides (14 visible + 4 hidden backup) to {OUT_PATH}")
+    print(f"SUCCESS: Saved {len(prs.slides)} slides (15 visible + 3 hidden backup) to {OUT_PATH}")
 
 
 if __name__ == "__main__":

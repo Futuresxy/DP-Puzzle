@@ -100,30 +100,30 @@ class Chip:
             physical_counts.append(int(budget_in_baseline_cores // core_area_ratio))
         return physical_counts
 
-    def active(self, physical, power_scale=Fraction(1), gamma=Fraction(1)):
-        """逐候选、逐精度求功耗预算内可同时开启的核数。"""
+    def active(self, physical, power_scale=Fraction(1), beta=Fraction(1)):
+        """逐候选、逐精度求功耗预算内可同时开启的核数（超出功耗墙的核等效为暗硅）。"""
         budget_in_baseline_cores = power_scale * self.n0
         active_counts = []
         for ratio_index, physical_cores in enumerate(physical):
             active_by_mode = []
             for dp_power in self.on[ratio_index]:
                 dp_power_ratio = dp_power / self.base_max_power
-                # 用阵列功耗占比 gamma 折算整核功耗，外围功耗沿用基线。
-                core_power_ratio = 1 + gamma * (dp_power_ratio - 1)
+                # 用阵列功耗占比 beta 折算整核功耗，外围功耗沿用基线。
+                core_power_ratio = 1 + beta * (dp_power_ratio - 1)
                 power_limited_cores = int(budget_in_baseline_cores // core_power_ratio)
                 # 同时满足面积和功耗两个上限，核数下限为零。
                 active_by_mode.append(max(0, min(physical_cores, power_limited_cores)))
             active_counts.append(active_by_mode)
         return np.array(active_counts, dtype=int)
 
-    def hardware(self, alpha, power_scale=Fraction(1), area_scale=Fraction(1), gamma=Fraction(1)):
+    def hardware(self, alpha, power_scale=Fraction(1), area_scale=Fraction(1), beta=Fraction(1)):
         """汇总核数、功耗和有效算力，返回报告行及两组核数。"""
         physical = self.counts(alpha, area_scale)
-        active = self.active(physical, power_scale, gamma)
+        active = self.active(physical, power_scale, beta)
 
         baseline_dp_area = self.area[self.base]
         area_budget_mm2 = float(area_scale * self.d * self.n0 * baseline_dp_area / alpha / 10**6)
-        core_budget_w = float(power_scale * self.d * self.reference / gamma / 1000)
+        core_budget_w = float(power_scale * self.d * self.reference / beta / 1000)
 
         rows = []
         for ratio_index, ratio in enumerate(self.ratios):
@@ -134,8 +134,8 @@ class Chip:
 
                 array_used_w = float(self.d * active_cores * dp_power / 1000)
                 dp_power_ratio = dp_power / self.base_max_power
-                core_power_ratio = 1 + gamma * (dp_power_ratio - 1)
-                core_used_w = float(self.d * active_cores * self.base_max_power * core_power_ratio / gamma / 1000)
+                core_power_ratio = 1 + beta * (dp_power_ratio - 1)
+                core_used_w = float(self.d * active_cores * self.base_max_power * core_power_ratio / beta / 1000)
 
                 # 开启核数 × 对应精度的单核算力，再转为 TFLOP/s。
                 effective_tflops = active_cores * self.rate[ratio_index, mode_index] / 1e12

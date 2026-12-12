@@ -67,11 +67,11 @@ class UnifiedDseTest(unittest.TestCase):
         hw, phys, act = chip.hardware(number('0.327'), number('1'), number('1'), number('1'))
         idx_1816 = chip.ratios.index('1:8:16')
         self.assertEqual(phys[idx_1816], 21)
-        self.assertEqual(int(act[idx_1816, 1]), 10)  # gamma=1.0: MXFP8 power-capped to 10 cores
+        self.assertEqual(int(act[idx_1816, 1]), 10)  # beta=1.0: MXFP8 power-capped to 10 cores
         _, phys65, act65 = chip.hardware(number('0.327'), number('1'), number('1'), number('0.65'))
         self.assertEqual(phys65[idx_1816], 21)
-        self.assertEqual(int(act65[idx_1816, 1]), 13)  # gamma=0.65: MXFP8 power-capped to 13 cores
-        self.assertEqual(int(act65[idx_1816, 2]), 18)  # gamma=0.65: MXFP4 power-capped to 18 cores
+        self.assertEqual(int(act65[idx_1816, 1]), 13)  # beta=0.65: MXFP8 power-capped to 13 cores
+        self.assertEqual(int(act65[idx_1816, 2]), 18)  # beta=0.65: MXFP4 power-capped to 18 cores
 
         # Check Minimax Regret & Constrained Peak helper
         scores = [

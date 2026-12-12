@@ -28,7 +28,7 @@ def argument_parser():
     parser.add_argument('--hardware', type=Path, help='覆盖硬件 CSV 路径')
     parser.add_argument('--scenarios', nargs='+', help='覆盖要评估的情景列表')
     parser.add_argument('--alpha', type=str, help='覆盖基线 DP 阵列面积占比 alpha')
-    parser.add_argument('--gamma', type=str, help='覆盖基线 DP 阵列功耗占比 gamma')
+    parser.add_argument('--beta', type=str, help='覆盖基线 DP 阵列功耗占比 beta')
     parser.add_argument('--area-scale', dest='area_scale', type=str, help='覆盖总面积预算倍数')
     parser.add_argument('--power-scale', dest='power_scale', type=str, help='覆盖总功耗预算倍数')
     parser.add_argument('--output', type=Path, default=RESULTS_ROOT / 'simple_run')
@@ -38,7 +38,7 @@ def argument_parser():
 def load_experiment(args):
     """把配置 JSON 读成字典，并解析该实验使用的 4 个输入文件路径。"""
     config = json.loads(args.config.read_text())
-    for field in ('scenarios', 'alpha', 'gamma', 'area_scale', 'power_scale'):
+    for field in ('scenarios', 'alpha', 'beta', 'area_scale', 'power_scale'):
         value = getattr(args, field)
         if value is not None:
             config[field] = value
@@ -64,12 +64,12 @@ def stage_weights(config):
 
 
 def hardware_at_fixed_budget(chip, config):
-    """根据面积占比 alpha、功耗占比 gamma 及预算倍数，求有效算力表与核数。"""
+    """根据面积占比 alpha、功耗占比 beta 及预算倍数，求有效算力表与核数。"""
     alpha = number(config['alpha'])
-    gamma = number(config.get('gamma', '1'))
+    beta = number(config.get('beta', config.get('gamma', '1')))
     area_scale = number(config.get('area_scale', '1'))
     power_scale = number(config.get('power_scale', '1'))
-    return chip.hardware(alpha, power_scale, area_scale, gamma)
+    return chip.hardware(alpha, power_scale, area_scale, beta)
 
 
 def fixed_case(chip, demand, weights, config, hardware=None):

@@ -46,7 +46,7 @@
     "P4",
     "P5"
   ],
-  "gamma": "0.65",
+  "beta": "0.65",
   "area_scale": "1.0",
   "power_scale": "1.0"
 }

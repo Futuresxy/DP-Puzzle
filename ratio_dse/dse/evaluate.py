@@ -69,13 +69,13 @@ def write_summary(path, chip, hw, scores, cfg):
     power_budget = hw[0]['core_power_budget_w']
     area_scale = cfg.get('area_scale', '1.0')
     power_scale = cfg.get('power_scale', '1.0')
-    gamma = cfg.get('gamma', '1.0')
+    beta = cfg.get('beta', cfg.get('gamma', '1.0'))
 
     lines = [
         '# DP-Puzzle DSE Summary Report',
         '',
         f"- **Baseline**: `{base_ratio}` ({chip.n0} cores, {chip.d} DP/core)",
-        f"- **Fixed Budget**: `alpha={cfg['alpha']}`, `lambda_A={area_scale}` (area budget `{area_budget:.2f} mm²`); `gamma={gamma}`, `lambda_P={power_scale}` (core power budget `{power_budget:.2f} W`)",
+        f"- **Fixed Budget**: `alpha={cfg['alpha']}`, `lambda_A={area_scale}` (area budget `{area_budget:.2f} mm²`); `beta={beta}`, `lambda_P={power_scale}` (core power budget `{power_budget:.2f} W`)",
         f"- **Scenarios**: {', '.join(cfg['scenarios'])}",
         '',
         '## 1. Hardware Effective Cores & Absolute Throughput (vs Baseline)',
