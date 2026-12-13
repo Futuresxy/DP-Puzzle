@@ -13,8 +13,6 @@
 \setCJKfallbackfamilyfont{\CJKrmdefault}[Script=CJK,Language=Chinese Simplified,BoldFont=NotoSerifCJKsc-Bold]{NotoSerifCJKsc-Regular}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs,tabularx,array,multirow}
-\usepackage{xcolor}
-\usepackage{listings}
 \usepackage{fancyhdr}
 \usepackage{graphicx}
 \usepackage[section]{placeins}
@@ -63,22 +61,6 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcommand{\ratio}[3]{\ensuremath{#1\!:\!#2\!:\!#3}}
 \newcommand{\tabnote}[1]{\par\smallskip\begin{minipage}{\linewidth}\zihao{6}#1\end{minipage}}
-\lstdefinestyle{jsonstyle}{%
-  basicstyle=\ttfamily\zihao{5-},
-  backgroundcolor=\color{black!3},
-  frame=single,
-  rulecolor=\color{black!25},
-  frameround=tttt,
-  breaklines=true,
-  columns=fullflexible,
-  keepspaces=true,
-  aboveskip=6pt,
-  belowskip=6pt,
-  xleftmargin=0.6em,
-  xrightmargin=0.6em,
-  showstringspaces=false,
-}
-
 \begin{document}
 \special{pdf:minorversion 7}
 \hypersetup{pageanchor=false}
@@ -127,513 +109,298 @@
 % =========================================================================
 \section*{摘\quad 要}
 
-大语言模型（LLM）正以 3--5 个月的周期高速迭代，权重与激活低精度量化已成为缓解显存墙并释放算力潜力的关键路径；然而 AI 芯片的研发与流片周期长达 1--3 年，导致模型多精度计算需求与硬件规格之间存在显著错配。工业界虽已明确向 FP8/FP4 低精度演进的趋势，但在 BF16:FP8:FP4 算力配比选择上出现明显分化——从传统按位宽反比配置的 \ratio{1}{2}{4}，演进至 \ratio{1}{2}{6}、\ratio{1}{2}{8}、\ratio{1}{4}{4} 与 \ratio{1}{4}{8} 等多元路线，至今尚未收敛。针对上述工程痛点，本课题以张量计算阵列的核心构件——多精度点积单元（Dot-Product, DP）为切入点，系统开展“大模型量化实证—高复用多精度微架构—非对称算力配比硬件实现—软硬件联合成本收益建模”的全链路研究。
+大语言模型的线性层可以通过量化减少权重存储量，但相同位宽的浮点格式对模型精度的影响差别很大。如何在保留高精度计算能力的同时增加低精度算力，是本课题研究的主要问题。针对 Qwen3 的实验表明，线性层采用 MXFP4 时，三个模型的问答正确率相对 BF16 下降 5.35 至 7.81 个百分点。采用 NVFP4 或 HiF4 可以减小精度损失，MXFP6 E2M3 与 BF16 的正确率差距则均在 0.5 个百分点以内。
 
-截至中期检查，本课题已完成约 85\% 的核心研究工作：（1）参考 RaZeR 评估框架在 Qwen3-4B/8B/14B 上完成 10 种主流浮点与微缩放格式的线性层权重-激活双量化评测，明确了 4-bit 需原生支持 NVFP4/HiF4 多级细粒度缩放、8/6-bit 优选 MXFP8 E4M3 与 MXFP6 E2M3、以及大参数下线性层对 FP4 更友好而敏感层仍需高精度的硬件设计规格；（2）提出高复用、可扩展的 Lane-Group-DP 三层解耦点积微架构（8 级流水、$II=1$），支持 9 种格式及多级缩放；构建了基于 256-bit MPFR 真值与 NVIDIA B200 实测标尺的 308,500 笔多维精度测试集，锁定两级移位位宽为 27\,bit / 36\,bit，并在 12\,nm 工艺下通过并行度折中定型基线 $K_{\mathrm{BF16}}=16$，全格式 1.20\,GHz 能效与面效分别达 11.99\,TFLOPS/W 与 10.76\,TFLOPS/mm$^2$，显著领先同类多精度点积单元；（3）设计三类低精度专用计算组，沿归约维 $K$ 模块化拼接构建覆盖 \ratio{1}{2}{4} 至 \ratio{1}{8}{16} 的 11 种非对称算力配比 RTL，完成 12\,nm 1.00\,GHz 综合与真实负载门级功耗评估，量化揭示了低精度扩容的“亚线性面积杠杆收益”以及 FP8 扩容功耗增幅远高于 FP4 的物理规律；（4）构建了耦合实测 PPA、芯片等面积/等功耗双约束、通用模型 JSON 模板、真实 Agent 上下文长度 Trace 加权与 \texttt{P0--P5} 六阶段单调迁移的多模型 DSE 评估框架，基于几何平均（GM）、最小最大遗憾（Minimax Regret）与保底帕累托前沿完成 5 大代表架构评估，揭示了暗硅功耗墙截断效应，并系统给出了“均衡抗风险（\ratio{1}{4}{8}）”与“守底线一技之长（\ratio{1}{2}{8} / \ratio{1}{4}{4} / \ratio{1}{2}{12}）”两类芯片选型准则。下一阶段将继续聚焦算力主导的 Prefill 场景，进一步深化算子分块利用率、不同阵列扩展路径（$K$ 扩展与 $N$ 扩展）及多业务 Trace 分布下的配比敏感性建模，并高质量完成学位论文撰写与答辩。
+根据不同格式的缩放粒度，本课题设计了由计算通道（Lane）、计算组（Group）和点积单元（DP）构成的三级结构，并通过增配专用计算组实现了 11 种 BF16、FP8、FP4 算力配比。基于 12\,nm 综合面积和门级功耗估计，建立了固定面积与功耗预算下的多核算力模型。在所设预算下，分别将单元的 FP4 或 FP8 并行度加倍，对应的芯片峰值算力分别达到基线的 1.78 倍和 1.33 倍。两种方案可容纳的核数和可同时工作的核数不同，这一差异将影响不同精度负载下的配比选择。
 
-\smallskip
-\noindent{\heiti\bfseries 关键词}\quad 大语言模型量化；微缩放浮点格式；多精度点积单元；非对称算力配比；软硬件协同建模
+\medskip
+\noindent{\heiti\bfseries 关键词}\quad 大语言模型量化\quad 微缩放浮点格式\quad 多精度点积单元\quad 算力配比
 
-% =========================================================================
-% 第 1 章 选题背景与课题总体路线
-% =========================================================================
-\section{选题背景与课题总体路线}
+\section{选题背景与研究思路}
 
-\subsection{大语言模型演进与AI芯片算力配比分化}
+在大语言模型的预填充（Prefill）阶段，权重投影和注意力计算均包含大量矩阵乘法\cite{vaswani2017attention,qwen3technicalreport}。降低操作数位宽可以减少存储和传输开销，也为同一数据通路并行处理更多元素提供了条件。但低位宽格式需要额外的缩放信息来表示数值范围，硬件还要承担尺度解码、乘积对齐和高精度累加的开销\cite{ocpmx2023,nvidia2025nvfp4,hifloat4}。即使同为四位浮点数，缩放方式不同，所需的乘法和移位电路也不同。
 
-自 Transformer 架构提出以来\cite{vaswani2017attention}，大语言模型（LLM）参数规模从数十亿迅速迈向数千亿乃至万亿级，且模型结构与量化算法以 3--5 个月的节奏持续迭代\cite{qwen3technicalreport,deepseekv3}。在超大规模模型推理与训练中，片外显存容量、访存带宽与矩阵计算吞吐共同构成核心系统瓶颈\cite{roofline,llmcompass}。低精度量化技术通过对权重和激活进行窄位宽表示，可同时压缩显存占用、降低数据搬运能耗并成倍释放张量计算吞吐\cite{gptq,awq}。然而，不同网络层对数值误差的敏感度存在显著差异：注意力机制（Attention）及部分归一化/路由算子在长上下文场景下仍高度依赖 BF16/FP16 甚至 FP32 高精度以维持稳定性\cite{flashattention3,sageattention3}，而 QKV 投影、FFN 与 MoE 专家线性层则正加速向 FP8 与 FP4 迁移\cite{deepseekv3,razer}。多精度混合计算已成为大模型部署的长期常态。
+已有研究通过拆分乘法器提高低位宽运算的并行度\cite{bitfusion2018}。这一思路用于微缩放浮点数时，还需处理两类指数。元素指数决定块内乘积如何对齐，块尺度决定不同块的部分和如何相加。如果每个元素都单独计算两级指数并完成宽移位，新增电路将抵消部分低位宽乘法带来的面积收益。本课题利用共享尺度的作用范围划分计算组，将可以合并的缩放运算放到组内求和之后。
 
-与算法的高速演进形成鲜明对比，AI 芯片从架构定义、RTL 设计、物理实现到流片量产通常需要 1--3 年周期。芯片架构师必须在流片前前瞻性地押注未来数年的低精度算力需求。早期支持 FP8/FP4 的张量加速器通常遵循“固定输入带宽下的位宽反比律”，即 16-bit、8-bit 与 4-bit 的峰值算力自然形成 \ratio{1}{2}{4}。但如表~\ref{tab:industry-ratios} 所示，近年来全球主流 AI 芯片厂商已纷纷打破 \ratio{1}{2}{4} 的传统配比\cite{nvidiahgx,nvidiaverarubin,amdmi355x,amdmi455x,awstrainium2025,huawei950,huawei960roadmap}：NVIDIA B300 将 FP4 提升至 \ratio{1}{2}{6}，华为昇腾 960PR 规划走向 \ratio{1}{2}{8}，AWS Trainium3 选择向 FP8 倾斜的 \ratio{1}{4}{4}，而 NVIDIA Rubin 与 AMD MI455X 则进一步演进至 \ratio{1}{4}{8}。
+本文以同一硬件分别执行 BF16、FP8 和 FP4 时的峰值吞吐量之比定义算力配比。若仅按数据位宽增加并行度，三者的配比为 \ratio{1}{2}{4}。在此基础上，增加 FP4 乘法器能否带来成比例的芯片算力提升，取决于新增电路的面积及工作时的功耗。为此，先通过模型量化实验确定需要支持的格式，再以矩阵乘法中的点积为基本计算单元，比较不同并行度的硬件代价，最后在相同预算下计算各精度可用的芯片算力。
 
-\begin{table}[!htbp]
-  \centering
-  \caption{主流工业界 AI 芯片张量算力规格与配比分化（稠密矩阵峰值，单位：PFLOP/s）}
-  \label{tab:industry-ratios}
-  \zihao{5}
-  \setlength{\tabcolsep}{2pt}
-  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l c c c c@{}}
-    \toprule
-    \textbf{厂商} & \textbf{代表产品} & \textbf{BF16} & \textbf{MXFP8/FP8} & \textbf{MXFP4/FP4} & \textbf{归一化配比（BF16:FP8:FP4）} \\
-    \midrule
-    \multirow{3}{*}{NVIDIA\cite{nvidiahgx,nvidiaverarubin}} & B200 SXM & 2.250 & 4.500 & 9.000 & \ratio{1}{2}{4} \\
-     & B300 SXM & 2.250 & 4.500 & 13.500 & \textbf{\ratio{1}{2}{6}} \\
-     & Rubin GPU & 4.000 & 17.500 & 35.000 & \textbf{$\approx$\ratio{1}{4}{8}} \\
-    \midrule
-    \multirow{2}{*}{AMD\cite{amdmi355x,amdmi455x}} & MI355X & 2.517 & 5.033 & 10.066 & \ratio{1}{2}{4} \\
-     & MI455X & 5.033 & 20.133 & 40.265 & \textbf{\ratio{1}{4}{8}} \\
-    \midrule
-    \multirow{2}{*}{AWS\cite{awstrainium2025}} & Trainium2 & 0.667 & 1.299 & --- & \ratio{1}{2}{0} \\
-     & Trainium3 & 0.671 & 2.517 & 2.517 & \textbf{\ratio{1}{4}{4}} \\
-    \midrule
-    \multirow{2}{*}{Huawei\cite{huawei950,huawei960roadmap}} & Ascend 950PR & 0.432 & 0.865 & 1.730 & \ratio{1}{2}{4} \\
-     & Ascend 960PR$^\dagger$ & 1.000 & 2.000 & 8.000 & \textbf{\ratio{1}{2}{8}} \\
-    \bottomrule
-  \end{tabular*}
-  \tabnote{注：表中均为单芯片稠密矩阵峰值算力，配比按各芯片 BF16 算力归一化；$^\dagger$表示公开路线图规划目标。}
-\end{table}
-
-工业界路线的显著分化表明，业界虽已对“低精度化”达成共识，但对“算力配比究竟应当收敛到何种选择”仍缺乏系统的定量依据。改变算力配比究竟需要付出多少真实的硅片面积与功耗成本？在固定芯片面积与功耗预算约束下，如何面向特定大模型工作负载科学权衡算力配比的成本与收益？这两个问题直接构成了本课题的核心研究动机。
-
-\subsection{硬件研究切入点与异构微缩放数值格式体系}
-
-无论是 NVIDIA Tensor Core 还是华为昇腾 Cube 核心，现代 AI 芯片的张量计算单元在微架构上均以多精度点积单元（Dot-Product, DP）作为基本计算核芯，通过构造 $M \times N$ 二维阵列（配合点积归约维 $K$ 等效形成三维矩阵计算核）完成矩阵乘累加（GEMM）运算\cite{sun2023tensorcores,huawei950}，如图~\ref{fig:tc-dp-mapping} 所示。因此，在单 DP 内部实现多精度资源复用，并通过模块化增配低精度计算并行度调控单 DP 的算力配比，即可直接撬动整个张量计算核的算力配比。这一结构共性决定了多精度点积单元是连接微缩放数值格式与芯片级算力配比权衡的最关键硬件切入点。
-
-\begin{figure}[!htbp]
-  \centering
-  \begin{minipage}[b]{0.42\textwidth}
-    \centering
-    \includegraphics[height=4.0cm]{ascend_cube.png}
-    \par\vspace{2pt}{\zihao{5-}(a) 华为昇腾 Cube 矩阵处理架构}
-  \end{minipage}
-  \hfill
-  \begin{minipage}[b]{0.55\textwidth}
-    \centering
-    \includegraphics[height=4.0cm]{nvidia_tensorcore.png}
-    \par\vspace{2pt}{\zihao{5-}(b) NVIDIA Tensor Core 多精度吞吐扩展示意}
-  \end{minipage}
-  \caption{主流张量计算单元与多精度点积单元（DP）阵列映射关系}
-  \label{fig:tc-dp-mapping}
-\end{figure}
-
-在数值表示层面，传统标量浮点（TF32、FP16、BF16）与整数（INT8）已难以在 4--6\,bit 极低位宽下维持动态范围。为此，工业界与学术界提出了共享指数与多级块缩放（Microscaling）格式体系：OCP MX 标准定义了以 32 元素为块、共享 8-bit 纯指数（E8M0）的 MXFP8（E5M2/E4M3）、MXFP6（E3M2/E2M3）与 MXFP4（E2M1）\cite{ocpmx2023,microscaling2023}；NVIDIA Blackwell 引入块大小为 16、采用 E4M3 带尾数二级缩放因子的 NVFP4\cite{nvidia2025nvfp4}；华为提出块大小为 64、采用 UE6M2 组缩放并嵌套细粒度 E1 微指数的层次化 HiFloat4（HiF4）\cite{hifloat4,luo2024hifloat8area}。如图~\ref{fig:formats-layout} 所示，上述 9 种主流高精度与异构微缩放格式在元素位宽（4--32\,bit）、块粒度（16/32/64）以及缩放因子编码（无缩放、纯指数、带尾数缩放、嵌套微指数）上高度异构，对硬件乘法器拆分复用与多级对齐归约提出了极高挑战。
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{formats_bit_layout.png}
-  \normalcaption
-  \captionstyle{\centering}
-  \caption{本课题面向的主流高精度与异构微缩放（MX / NVFP4 / HiF4）\mbox{数值格式位布局与共享粒度\cite{ocpmx2023,nvidia2025nvfp4,hifloat4}}}
-  \label{fig:formats-layout}
-\end{figure}
-
-现有多精度点积硬件研究主要集中在两条路线：一是基于可重构整数/浮点乘法阵列的复用设计（如 BitFusion\cite{bitfusion2018}、FPnew\cite{mach2020fpnew}、MiniFloats\cite{bertaccini2024minifloats}、MPICC\cite{huangMPICCMultiplePrecisionInterCombined2025} 与 TransDot\cite{transdot2026}），但大多面向传统标量低精度，缺乏对 MX/NVFP4/HiF4 异构多级缩放的完整原生支持；二是面向 GPGPU/NPU 的融合点积单元（如 Ten-Four\cite{rout2026tenfourv3}、MX-DotP\cite{islamoglu2025mxdotp} 及工业界融合乘加设计\cite{abdelaziz2021overheads,park2022unified,lutz2024fused}），其多聚焦于固定配比（如 \ratio{1}{2}{4}），尚未系统回答“如何以同一微架构底座低成本构造宽谱系非对称算力配比”以及“不同配比在真实面积与功耗预算下的系统级收益权衡”。
-
-\subsection{课题总体研究路线}
-
-针对上述缺口，本课题确立了四阶段研究路线（当前总体完成度约 75\%）：
-\begin{enumerate}
-  \item \textbf{阶段一（已完成 100\%）：大模型多格式量化实证}。评估主流格式在多尺度大模型上的权重-激活量化精度掉点与存储压缩收益，导出硬件格式与多级缩放规格。
-  \item \textbf{阶段二（已完成 95\%）：基线 \ratio{1}{2}{4} 高复用多精度 DP 微架构}。提出三层解耦点积微架构，完成对标 NVIDIA B200 的两级移位位宽寻优、基础并行度折中与同类点积单元 PPA 横向对比。
-  \item \textbf{阶段三（已完成 95\%）：11 种非对称算力配比扩展与 PPA 剖析}。设计低精度专用计算组并沿归约维 $K$ 拼接扩展，完成 11 种配比的 12\,nm 综合面积与真实负载门级功耗评测。
-  \item \textbf{阶段四（下一步重点推进）：软硬件联合成本-收益建模与论文撰写}。围绕面积、功耗、DP 基础硬件成本与大模型计算负载需求深化联合建模实验，并完成学位论文撰写与答辩。
-\end{enumerate}
-
-% =========================================================================
-% 第 2 章 学位论文工作进展与阶段性成果
-% =========================================================================
 \section{学位论文工作进展与阶段性成果}
 
-\subsection{大模型多格式权重-激活量化收益与精度边界分析}
+\subsection{Qwen3 线性层量化的精度与存储收益}
 
-为从算法侧定量锚定硬件必须支持的数值格式集合，本课题参考 RaZeR 量化评估框架\cite{razer}，搭建了统一的多格式线性层权重-激活（W+A）伪量化评测流程，并在 Qwen3-4B、Qwen3-8B 与 Qwen3-14B 三种参数规模模型\cite{qwen3technicalreport}上系统评测了 BF16 基准及 9 种低精度格式。评测指标同时涵盖 WikiText-2 困惑度（PPL）\cite{merity2016pointer}与 MMLU-Redux 等下游推理基准平均准确率\cite{mmluredux}；实验中仅对主体线性层施加 W+A 伪量化，Attention 等敏感算子保留高精度计算。实测结果如表~\ref{tab:qwen3-quant} 所示，各格式档位计入缩放因子开销后的有效位宽与 14B 模型权重显存压缩收益见表~\ref{tab:weight-compression}。
+选取 Qwen3-4B、8B 和 14B 三个模型，对每层注意力模块的 Q、K、V、O 投影以及前馈网络的 gate、up、down 投影进行权重与激活量化，共涉及 252、252 和 280 个线性层。权重离线量化一次，激活在前向计算时动态量化，共享输入的投影共用量化结果。按照就近舍入方式量化后，将操作数重建为 BF16 执行线性层运算，保留原有的注意力内积和词表投影。该实验用于分离格式转换引入的误差，点积内部的累加误差另行验证。
 
-\begin{table}[!htbp]
-  \centering
-  \caption{Qwen3 系列模型线性层权重与激活双量化精度评测结果（参考 RaZeR 框架\cite{qwen3technicalreport,razer}）}
-  \label{tab:qwen3-quant}
-  \zihao{5}
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c c c c@{}}
-    \toprule
-    \multirow{2}{*}{\textbf{量化格式}} & \multicolumn{2}{c}{\textbf{Qwen3-4B}} & \multicolumn{2}{c}{\textbf{Qwen3-8B}} & \multicolumn{2}{c}{\textbf{Qwen3-14B}} \\
-    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
-     & PPL$\downarrow$ & 准确率(\%)$\uparrow$ & PPL$\downarrow$ & 准确率(\%)$\uparrow$ & PPL$\downarrow$ & 准确率(\%)$\uparrow$ \\
-    \midrule
-    BF16（高精度基准） & 13.66 & 69.95 & 9.72 & 73.67 & 8.65 & 78.60 \\
-    MXFP8 E5M2 & 13.98 & 68.53 & 9.83 & 73.33 & 8.71 & 77.26 \\
-    \textbf{MXFP8 E4M3} & \textbf{13.84} & \textbf{69.84} & \textbf{9.77} & \textbf{73.58} & \textbf{8.67} & \textbf{78.26} \\
-    MXFP6 E3M2 & 14.00 & 68.49 & 9.84 & 73.28 & 8.71 & 77.12 \\
-    \textbf{MXFP6 E2M3} & \textbf{13.84} & \textbf{69.49} & \textbf{9.75} & \textbf{73.75} & \textbf{8.66} & \textbf{78.11} \\
-    MXINT8 & 13.67 & 69.68 & 9.73 & 74.05 & 8.65 & 78.56 \\
-    INT8（Per-Tok/Ch） & 13.72 & 68.72 & 9.64 & 73.51 & 8.71 & 77.21 \\
-    MXFP4 & 17.01 & 62.14 & 10.94 & 67.30 & 9.89 & 73.25 \\
-    \textbf{NVFP4} & \textbf{13.94} & \textbf{65.00} & \textbf{10.01} & \textbf{72.75} & \textbf{8.92} & \textbf{76.61} \\
-    \textbf{HiF4} & \textbf{15.17} & \textbf{66.51} & \textbf{10.18} & \textbf{71.95} & \textbf{9.02} & \textbf{76.18} \\
-    \bottomrule
-  \end{tabular*}
+每种配置在 WikiText-2 上选取 146 个长度为 2,048 的窗口计算困惑度（PPL）\cite{merity2016pointer}，并在 MMLU-Redux 2.0 的 5,700 道题上进行零样本评测\cite{mmluredux}。为比较不同格式的存储代价，按实际投影参数量计算数据和尺度占用的字节数，其余权重保持原始大小。估算仅包含权重，不计激活、缓存和对齐填充，GB 按十进制计算。表~\ref{tab:quant} 列出了三种模型的评测结果。
+
+\begin{table}[htbp]
+\centering
+\caption{Qwen3 线性层权重与激活量化结果}
+\label{tab:quant}
+\zihao{5-}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Qwen3-4B} & \multicolumn{2}{c}{Qwen3-8B} & \multicolumn{2}{c}{Qwen3-14B}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+格式 & PPL & 正确率（\%）& PPL & 正确率（\%）& PPL & 正确率（\%）\\
+\midrule
+BF16 & 13.6565 & 69.95 & 9.7249 & 73.67 & 8.6487 & 78.60 \\
+MXFP8 E5M2 & 13.9816 & 68.53 & 9.8311 & 73.33 & 8.7059 & 77.26 \\
+MXFP8 E4M3 & 13.8375 & 69.84 & 9.7672 & 73.58 & 8.6744 & 78.26 \\
+MXFP6 E3M2 & 13.9959 & 68.49 & 9.8375 & 73.28 & 8.7138 & 77.12 \\
+MXFP6 E2M3 & 13.8385 & 69.49 & 9.7547 & 73.75 & 8.6613 & 78.11 \\
+INT8 & 13.7223 & 68.72 & 9.6385 & 73.51 & 8.7102 & 77.21 \\
+MXFP4 & 17.0149 & 62.14 & 10.9446 & 67.30 & 9.8913 & 73.25 \\
+NVFP4 & 13.9431 & 65.00 & 10.0136 & 72.75 & 8.9225 & 76.61 \\
+HiF4 & 15.1682 & 66.51 & 10.1778 & 71.95 & 9.0221 & 76.18 \\
+\bottomrule
+\end{tabular*}
+\tabnote{注：PPL 越低越好。INT8 对激活按词元、对权重按输出通道量化。}
 \end{table}
 
-\begin{table}[!htbp]
-  \centering
-  \caption{不同数值格式档位的有效位宽与 14B 模型权重显存压缩收益}
-  \label{tab:weight-compression}
-  \zihao{5--}
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c c@{}}
-    \toprule
-    \textbf{数值格式档位} & \textbf{共享块大小} & \textbf{含 Scale 有效位宽} & \textbf{显存压缩比} & \textbf{14B 权重占用} \\
-    \midrule
-    BF16（高精度基准） & --- & 16.00\,bit & 1.00$\times$ & $\approx$28.0\,GB \\
-    MXFP8 / INT8 & 32 / Channel & 8.25 / 8.00\,bit & 1.94$\times$ / 2.00$\times$ & $\approx$14.4\,GB \\
-    MXFP6（E2M3/E3M2） & 32 & 6.25\,bit & 2.56$\times$ & $\approx$10.9\,GB \\
-    \textbf{NVFP4 / HiF4（对比 MXFP4）} & \textbf{16 / 64（32）} & \textbf{4.50\,bit（4.25\,bit）} & \textbf{3.56$\times$（3.76$\times$）} & \textbf{$\approx$7.9\,GB} \\
-    \bottomrule
-  \end{tabular*}
+\FloatBarrier
+四位格式中，MXFP4 在三个模型上的正确率均最低。以 8B 为例，采用 MXFP4 时正确率从 73.67\% 降至 67.30\%，改用 NVFP4 和 HiF4 后分别恢复到 72.75\% 和 71.95\%。NVFP4 在三个模型上的四位 PPL 均最低，4B 上的四位正确率则以 HiF4 最高。两种格式都值得支持，但在 14B 上仍分别损失 1.98 和 2.42 个百分点。
+
+MXFP6 E2M3 和 MXFP8 E4M3 在三个模型上的正确率与 BF16 相差均不到 0.5 个百分点。逐题对照 8B 的两次评测，换用 MXFP6 E2M3 后，120 道题由错转对，115 道由对转错，答对题数从 4,199 增至 4,204，正确率净增约 0.09 个百分点。考虑到 PPL 由 9.7249 略升至 9.7547，本次结果支持将 MXFP6 E2M3 作为精度接近 BF16 的低位宽选择。
+
+以 14B 为例，七类投影共有约 132.12 亿个权重。保留其余权重的 BF16 表示，计入块尺度并按紧密打包估算，模型权重由 29.54\,GB 降至 MXFP8 的 16.74\,GB、MXFP6 的 13.43\,GB 或 MXFP4 的 10.13\,GB。NVFP4 和 HiF4 每个投影权重比 MXFP4 多用约 0.25 位，总量约为 10.54\,GB。增加约 0.41\,GB 存储即可明显减小四位量化损失。因此，点积单元需要支持细粒度缩放，同时为精度要求较高的计算保留六位、八位和 BF16 通路。
+
+\subsection{面向多种缩放粒度的点积单元设计}
+
+基础点积单元每拍接收一对长度为 $K$ 的向量及一个累加数 $C$，计算 $D=C+\sum_{i=0}^{K-1}a_i b_i$。图~\ref{fig:base} 给出了数据通路。每个 Lane 在输入两侧各接收 32 位数据，对应 1 个 TF32（T）、2 个 FP16 或 BF16（H）、4 个八位槽（Q）或 8 个四位元素（E），记为 T1H2Q4E8。MXFP6 与 MXFP8 共用八位槽。HiF4 每 4 个元素共享第一级微指数 $e_1$，每 8 个元素共享第二级微指数 $e_2$。因此可在解包时应用 $e_1$，在一个 Lane 求和后统一应用 $e_2$，减少逐元素缩放。
+
+\begin{figure}[htbp]
+\centering
+\hbox{\XeTeXpicfile "figures/p07-dp-base.png" width \linewidth}
+\caption{基础点积单元与单个计算组的数据通路}
+\label{fig:base}
+\end{figure}
+
+两个 Lane 组成一个 T2H4Q8E16 的 Group，恰好覆盖 NVFP4 共享一个尺度的 16 个元素。四个基础组构成 T8H16Q32E64 点积单元，形成 \ratio{1}{2}{4} 的基线配比。每个组为 A、B 各设置一个 8 位尺度输入。格式规定的共享块跨越多个组时，由上游将同一尺度送至相应组，具体分配见表~\ref{tab:scale}。这样，组内运算无需等待相邻组传递尺度。
+
+\begin{table}[htbp]
+\centering
+\caption{不同格式的尺度共享范围与物理分组}
+\label{tab:scale}
+\zihao{5-}
+\begin{tabularx}{\linewidth}{@{}lccY@{}}
+\toprule
+格式 & 每块元素数 & 每组元素数 & 单侧尺度与微指数的分配\\
+\midrule
+MXFP8、MXFP6 & 32 & 8 & 相邻四组共用一个 E8M0 尺度\\
+MXFP4 & 32 & 16 & 相邻两组共用一个 E8M0 尺度\\
+NVFP4 & 16 & 16 & 每组使用独立的 E4M3 尺度\\
+HiF4 & 64 & 16 & 四组共用 E6M2 尺度，每组另有四个 $e_1$ 和两个 $e_2$\\
+\bottomrule
+\end{tabularx}
+\tabnote{注：NVFP4 的矩阵级 FP32 尺度在点积单元外处理。}
 \end{table}
 
-综合表~\ref{tab:qwen3-quant} 与表~\ref{tab:weight-compression}，本课题凝练出三条直接指导硬件微架构设计的核心结论：
-\begin{enumerate}
-  \item \textbf{4-bit 必须原生支持多级细粒度缩放}：裸 MXFP4 在 4B/8B/14B 模型上的推理准确率分别大幅下跌 7.81\%、6.37\% 与 5.35\%，难以满足无损商用需求；而 NVFP4 与 HiF4 仅付出 +0.25\,bit（+5.9\%）的额外缩放存储开销，即可在 8B 与 14B 模型上将准确率大幅挽回至距 BF16 仅 0.92\%--2.42\%。这表明硬件 4-bit 通路必须原生集成带尾数二级缩放与嵌套微指数融合逻辑。
-  \item \textbf{8/6-bit 推理优选 MXFP8 E4M3 与 MXFP6 E2M3}：8-bit 浮点中 MXFP8 E4M3 精度最接近 BF16（三尺度掉点仅 0.09\%--0.34\%），仍是当前稳健的主力推理量化选择；MXFP6 E2M3 呈现极高性价比，在 14B 模型上准确率逼近 E4M3（78.11\% 对比 78.26\%）的同时进一步节省 24\% 显存。因此硬件 8/6-bit 档位应重点复用兼容 E4M3 与 E2M3 格式。
-  \item \textbf{模型参数越大对 FP4 越友好，高低精度长期共存驱动配比设计}：随着模型参数从 4B 增至 14B，线性层 FP4 量化掉点显著收窄，预示未来超大规模模型中 FP4 应用将愈发普遍；但与此同时，Attention 等敏感算子仍需保留高精度，不同模型尺度与网络层对精度需求分化明显。这从根本上驱动硬件必须以多精度复用为底座，并具备面向应用按需配置非对称算力配比的能力。
-\end{enumerate}
+点积运算划分为八级流水，连续请求的发射间隔为一拍。前四级完成解包、有效数乘法、局部对齐和求和。每个 Lane 配置两套可组合乘法单元，每套由 $8\times8$、$8\times4$、$4\times8$ 和 $4\times4$ 乘法器组成。TF32 和 FP16 按位权重组高低部分积，BF16 直接使用 8 位有效数，低精度模式则将小乘法器拆开并行计算。在 12\,nm、1\,ns 延迟约束下，包含格式转换与乘积路由的组合逻辑面积由对照设计（TFR）的 493.35 降至 456.56\,$\mu\mathrm{m}^2$，减少 7.46\%。
 
-\subsection{高复用多精度点积单元微架构、精度边界与横向对比}
+对于 T、H、Q 三类输入，两个 Lane 先确定组内乘积的最大指数，再按指数差对齐。每个 Lane 分别启用 1、2、4 个移位槽，只有前两个槽需要接收宽乘积。四位模式将八个带符号乘积两两相加，得到四个部分和，绕过宽移位器，与其他模式共用四输入加法树。负数取反后所需的加一操作集中到校正项中，减少逐路进位。每个 Lane 还可处理四对 INT8 操作数，采用定点求和，同样跳过浮点对齐。
 
-\subsubsection{Lane-Group-DP 三层解耦点积微架构}
+第五级完成组尺度计算。MX 格式仅需将两侧尺度的无偏指数加入组指数。NVFP4 和 HiF4 的尺度包含尾数，先将两侧尺度的有效数相乘生成 8 位系数，再与组和的 14 位有效幅值相乘。利用同组元素共享尺度这一条件，每组只需对合并后的部分和进行一次 $14\times8$ 缩放乘法。
 
-针对上述 9 种异构格式与多级缩放需求，本课题设计了高复用、可扩展的 Lane-Group-DP 三层解耦点积微架构（基线 \ratio{1}{2}{4} 记为 \texttt{T8H16Q32E64}，单周期并行支持 TF32-8、FP16/BF16-16、MXFP8/6 及 INT8-32、MXFP4/NVFP4/HiF4-64，采用 8 级流水线、发起间隔 $II=1$），其整体微架构如图~\ref{fig:dp-arch} 所示。该设计包含三项核心微架构创新：
+组内正负抵消可能使最高有效位下降。为避免先规格化、再对齐造成的两次移位，组末保留原始指数 $a_g$，同时对幅值 $m_g$ 做前导零检测，得到比较指数 $c_g=a_g-\mathrm{LZD}(m_g)$。第六级从参与计算的有限非零组和与累加数 $C$ 中选取最大比较指数 $c_{\max}$，按 $\Delta_g=a_g-c_{\max}$ 直接对齐。正值左移，负值右移，两个方向通过翻转位序共用右移电路。$C$ 仅需对 24 位有效数执行右移。
 
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.66\textwidth]{dp_arch_124.png}
-  \caption{基线 \ratio{1}{2}{4}（\texttt{T8H16Q32E64}）高复用多精度点积单元三层解耦微架构}
-  \label{fig:dp-arch}
+第七级将对齐后的组和、$C$ 及符号校正项相加。第八级对浮点结果再次检测前导零，完成规格化、最近偶数舍入以及次正规数、溢出和特殊值处理，输出 FP32。INT8 乘积与 INT32 累加数按固定小数点位置相加，跳过浮点指数比较和舍入，从总和的第 4 位起取连续 32 位作为 INT32 结果，最低位编号为 0。
+
+\subsection{内部位宽选择与基础单元评估}
+
+为确定两级对齐所需的位宽，构建了覆盖 11 种输入编码的 308,500 笔测试，包括 Qwen3 真实数据、常规数、次正规数、抵消、大指数差和特殊值等。以 256 位 MPFR 结果为参考，分别统计本设计与 NVIDIA B200 的输出误差不超过一个末位单位（ULP）的样本比例，用二者之差衡量各类数据上的精度变化。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\linewidth]{s3_s6_width_sweep.pdf}
+\caption{局部对齐位宽与全局对齐幅值位宽对数值精度的影响}
+\label{fig:width}
 \end{figure}
 
-\begin{itemize}
-  \item \textbf{Lane 层全谱系乘法与移位复用}：单个 Lane（\texttt{T1H2Q4E8}）将高精度尾数乘法拆分为 HH（8$\times$8）、HL（8$\times$4）、LH（4$\times$8）与 LL（4$\times$4）四个子乘法块，在不同精度模式下通过部分积重组复用同一套乘法资源，消除独立格式电路冗余；同时共享 27-bit 局部对齐移位器，并针对 FP4 与 INT8 设置旁路直通路径直接进入 CSA+CPA 树规约。
-  \item \textbf{Group 层异构多级 Scale 低开销融合}：单个 Group（\texttt{T2H4Q8E16}）集成两个 Lane 与专用 Scale 解包通路，并行完成两级缩放指数相加与尾数相乘（U8）并重算组锚点；HiF4 二级微指数在 Lane 级累加输出前直接移位融合；Group 尾部集成符号-幅度转换、U14$\times$U8 缩放尾数乘法与前导零检测（LZD），以极小额外开销无缝统一 NVFP4（E4M3）与 HiF4（UE6M2）两级缩放通路。
-  \item \textbf{DP 后端分层对齐解耦}：区别于传统单级扁平融合点积（所有乘积与累加项 $C$ 同级比指数，一旦改变配比即需重构整个全局移位树），本架构将前端局部点积（Group 输出部分和 SoP）与后端累加（36-bit 单/双向移位、3:2 与 4:2 CSA 压缩树、S40 CPA 及 INT32/FP32 规格化舍入）彻底解耦。该结构既避免大值 $C$ 过早吞噬小乘积精度，更为后续在 Group 层插拔式扩展低精度单元、共享后端累加与舍入模块奠定了架构基础。
-\end{itemize}
+如图~\ref{fig:width} 所示，第三级局部对齐位宽由 25 位增至 26 位和 27 位时，最差分组的命中率差依次为 $-5.17$、$-1.23$ 和 0.00 个百分点。选取含 25 位小数的 27 位局部窗口后，第六级幅值窗口由 35 位增至 36 位，最差数值分组的差值由 $-0.03$ 个百分点提高到 0.00，故全局对齐采用 36 位幅值和 1 位符号。最终有 B200 参考的 83 个分组中 82 个达标，HiF4 单独对照 MPFR。MXFP4 的无穷大结果测试中有两笔极端抵消样本在全局对齐时丢失了较小的部分和，该组 500 笔中有 498 笔与参考结果一致。
 
-\subsubsection{MPFR Golden 基准、多维压测与两级移位位宽精度扫描}
+采用 Design Compiler 对通过功能及流水时序验证的 RTL 进行综合，工艺为 12\,nm，采用 TT 工艺角、0.70\,V 电压和 85\,$^\circ$C 温度，启用集成时钟门控。检查建立时间、保持时间及电气约束，以映射后的标准单元总面积计算面效。并行度和配比实验统一取 1.00\,GHz，基础单元另取 1.20\,GHz 的综合结果进行功能面积拆解和文献比较。
 
-多精度融合点积的内部移位对齐位宽直接决定硬件面积与数值精度边界。为对标工业界旗舰 GPU（NVIDIA B200）的计算精度水平，本课题首先取 $K_{\mathrm{BF16}}=16$，并构建了严格的数值验证基础设施：
-\begin{itemize}
-  \item \textbf{256-bit MPFR 无损参考模型（Golden）}：基于高精度浮点库 MPFR，将全部 9 种格式及多级缩放因子无损解码为精确二进有理数 $M \times 2^E$，在中间乘加全程实现零舍入误差精确累加，仅在最终输出阶段执行一次标准 IEEE-754 FP32 就近舍入到偶（RNE）\cite{ieee754,Goldberg1991}，彻底消除参考模型自身截断偏差。
-  \item \textbf{11 格式 308,500 笔多维测试集}：测试向量覆盖四大压测维度——（1）Qwen3-8B 真实推理权重与激活切片；（2）常规分布与次正规数；（3）极端数值压力（正负大数相消、大数吃小数、宽跨度块缩放）；（4）IEEE-754 特殊值（$\pm 0$、$\pm\infty$、NaN）。同时采集 NVIDIA B200 硬件在同批测试向量上的实测输出作为商业标尺\cite{xie2025mmasim,tensorgauge}。
-  \item \textbf{ULP 误差与命中率度量}：采用 IEEE-754 有序整数格点距离 $d_{\mathrm{ULP}} = |\mathrm{ord}(y_{\mathrm{DUT}}) - \mathrm{ord}(y_{\mathrm{ref}})|$，以各压测分桶下 $d_{\mathrm{ULP}} \le 1$ 的占比（Hit@1ULP）及相对 B200 的最坏分桶差值（$\min \Delta\text{Hit@1ULP}$）作为位宽收敛判据。
-\end{itemize}
-
-如图~\ref{fig:width-sweep} 所示，通过两阶段解耦位宽扫描实验表明：当 Stage-3 局部对齐移位位宽取 \textbf{S3 = 27\,bit（小数位 $F=25$）} 时，65/65 个非 FP4 浮点压测分桶全部实现 $\min \Delta\text{Hit@1ULP} = 0.0\%$，在 Qwen3-8B 真实切片上达到 99.88\%--100\% 命中数学真值（优于 B200 实测的 99.07\%--99.85\%），与 MMA-Sim 对 Blackwell 架构的逆向精度分析结论完全一致\cite{xie2025mmasim}；当 Stage-6 全局对齐移位位宽取 \textbf{S6 = 36\,bit（MXFP4 $F=26$，NVFP4/HiF4 $F=24$）} 时，MXFP4 与 NVFP4 首次达到不低于 B200 的零劣化边界，且 INT8 模式实现逐位精确（0 mismatch）。
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.92\textwidth]{s3_s6_width_sweep.pdf}
-  \caption{Stage-3 局部移位位宽与 Stage-6 全局移位位宽精度扫描结果（以 NVIDIA B200 实测为标尺）}
-  \label{fig:width-sweep}
-\end{figure}
-
-\subsubsection{基础并行度折中与同类多精度点积单元 PPA 横向对比}
-
-在确定精度位宽后，本课题在 12\,nm 工艺（TT / 0.70\,V / 85\,$^\circ$C / 1.00\,GHz）下对基础多精度 DP 的并行度 $K_{\mathrm{BF16}} \in \{4, 8, 16, 32, 64\}$ 开展了综合评估，面积效率演进曲线如图~\ref{fig:dimk-eff} 所示。当 $K_{\mathrm{BF16}}$ 从 4 增至 16 时，由于累加项 $C$ 解包、全局对齐与 FP32 规格化舍入等后端公共模块被充分摊薄，单位并行度面积下降 9.56\%（956.7 $\to$ 865.2\,$\mu$m$^2$/MAC），面效提升至 2.312\,TFLOPS/mm$^2$；继续增大至 $K=32$ 时，新增全局移位器与 CSA 压缩树开销抵消后端摊薄红利，面效基本持平（2.303\,TFLOPS/mm$^2$）且出现保持时间修复压力；增至 $K=64$ 时，后端高扇出与深压缩树导致 1.00\,GHz 建立时间违例（$-63.9$\,ps）无法收敛。因此，综合面积摊薄红利与时序边界，最终定型 $K_{\mathrm{BF16}}=16$ 作为多精度基线点积单元（\texttt{T8H16Q32E64}）。
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=0.62\textwidth]{dp_top_dimk_area_efficiency_20261204.pdf}
-  \caption{基线多精度点积单元在不同并行度 $K_{\mathrm{BF16}}$ 下的面积效率与时序收敛边界（12\,nm，1.00\,GHz）}
-  \label{fig:dimk-eff}
-\end{figure}
-
-进一步地，在 12\,nm 工艺下将本文全格式基线 DP 推升至 1.20\,GHz 并与近年代表性开源/学术多精度点积单元（Ten-Four v3\cite{rout2026tenfourv3}、TransDot\cite{transdot2026} 与 MiniFloats\cite{bertaccini2024minifloats}）进行横向对比，结果汇总于表~\ref{tab:related-ppa}。为消除 Ten-Four v3（7\,nm）与其余 12\,nm 设计之间的工艺节点差异，表中同时给出经 DeepScaleTool\cite{sarangi2021deepscaletool} 缩放至 14\,nm（近似 12\,nm）的估算指标。可以看出，在支持最完备的 9 种格式及多级微缩放的前提下，本文设计在 12\,nm 节点下取得了 2.45 / 4.49 / 11.99\,TFLOPS/W 的能效与 2.69 / 5.38 / 10.76\,TFLOPS/mm$^2$ 的面效，在近似同工艺节点下显著领先同类多精度点积单元。
-
-\begin{table}[!htbp]
-  \centering
-  \caption{本文全格式基线点积单元与同类多精度点积单元 PPA 横向对比}
-  \label{tab:related-ppa}
-  \zihao{5-}
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c c@{}}
-    \toprule
-    \textbf{对比指标} & \textbf{Ten-Four v3\cite{rout2026tenfourv3}（原始 $|$ 14\,nm$^\ddagger$）} & \textbf{TransDot\cite{transdot2026}} & \textbf{MiniFloats\cite{bertaccini2024minifloats}} & \textbf{本文（DP-Puzzle）} \\
-    \midrule
-    工艺 / 电压 & 7\,nm (0.70\,V) $|$ 14\,nm$^\ddagger$ & 12\,nm / 0.80\,V & 12\,nm / 0.80\,V & \textbf{12\,nm / 0.70\,V} \\
-    工作频率（GHz） & 1.58 $|$ 1.40 & 1.00 & 1.26 & \textbf{1.20} \\
-    单元面积（$\mu$m$^2$） & 4,650 $|$ 33,800 & $\approx$6,000 & 19,000 & \textbf{14,277} \\
-    支持累加输出 & FP32 / INT32 & FP32 & FP16 / FP32 & \textbf{FP32 / INT32} \\
-    \midrule
-    \multirow{3}{*}{能效（TFLOPS/W）} & \multirow{3}{*}{Peak 2.77$^*$ $|$ 1.60$^*$} & FP16: 0.56 & FP16: 0.82$^\dagger$ & \textbf{BF16: 2.45} \\
-     &  & FP8: 1.19 & FP8: 1.63 & \textbf{MXFP8: 4.49} \\
-     &  & FP4: 2.44 & --- & \textbf{MXFP4: 11.99} \\
-    \midrule
-    \multirow{3}{*}{面效（TFLOPS/mm$^2$）} & BF16/FP16: 5.42 $|$ 0.66 & FP16: $\approx$0.67 & FP16: 0.53 & \textbf{BF16: 2.69} \\
-     & FP8/BF8: 10.84 $|$ 1.32 & FP8: $\approx$1.33 & FP8: 1.06 & \textbf{MXFP8: 5.38} \\
-     & --- & FP4: $\approx$2.67 & --- & \textbf{MXFP4: 10.76} \\
-    \bottomrule
-  \end{tabular*}
-  \tabnote{注：$^\ddagger$ 经 DeepScaleTool\cite{sarangi2021deepscaletool} 将 Ten-Four v3 从 7\,nm 缩放至 14\,nm（近似 12\,nm）以消除跨节点工艺红利；$^*$ Ten-Four 原文仅报告 Tensor Core 峰值能效；$^\dagger$ MiniFloats FP16 能效引自 MPICC 对比表\cite{huangMPICCMultiplePrecisionInterCombined2025}；本文数据为 12\,nm 综合后面积与门级真实负载活动率功耗（布线前，TT / 85\,$^\circ$C）。}
-\end{table}
-
-\subsection{低精度专用单元模块化扩展与 11 种算力配比 PPA 剖析}
-
-\subsubsection{专用低精度计算组与 K 维可扩展后端自适应机制}
-
-为了在保持基线高精度能力不变的前提下灵活打破 \ratio{1}{2}{4} 配比限制，本课题在 Group 层设计了三类裁剪冗余高位宽通路的低精度专用计算组，如图~\ref{fig:dedicated-groups} 所示：
-\begin{itemize}
-  \item \textbf{E\_class 纯 FP4 专用组（\texttt{T0H0Q0E16}）}：彻底裁剪 Stage-3 局部对齐移位器与高位宽乘法逻辑，仅保留 4$\times$4 尾数乘加、HiF4 微指数融合与两级 Scale 通路，专用于低成本拉升 FP4 算力；
-  \item \textbf{QE\_class 复用专用组（\texttt{T0H0Q8E16}）}：裁剪 TF32/BF16 高位宽路径，保留 8/6-bit 局部对齐移位器与 FP4 旁路直通路径，可同步提升 FP8 与 FP4 吞吐；
-  \item \textbf{Q\_class 纯 FP8/6 专用组（\texttt{T0H0Q8E0}）}：裁剪 FP4 专用加法树与带尾数缩放乘法器，专用于类似 AWS Trainium3 的偏重 FP8 配比扩展。
-\end{itemize}
-
-\begin{figure}[!htbp]
-  \centering
-  \begin{minipage}[b]{0.32\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{e64_group.png}
-    \par\vspace{2pt}{\zihao{5-}(a) E\_class 纯 FP4 专用组}
-  \end{minipage}
-  \hfill
-  \begin{minipage}[b]{0.32\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{q32e64_group.png}
-    \par\vspace{2pt}{\zihao{5-}(b) QE\_class 复用专用组}
-  \end{minipage}
-  \hfill
-  \begin{minipage}[b]{0.32\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{q32_group.png}
-    \par\vspace{2pt}{\zihao{5-}(c) Q\_class 纯 FP8/6 专用组}
-  \end{minipage}
-  \caption{面向非对称算力配比扩展的三类低精度专用计算组微架构}
-  \label{fig:dedicated-groups}
-\end{figure}
-
-通过保持 4 个基础组（\ratio{1}{2}{4}）不变、沿点积归约维 $K$ 插件式增配上述三类专用组（总组数 4--16 组），即可由一套统一架构无缝拼接生成从 \ratio{1}{2}{4} 至 \ratio{1}{8}{16} 的全部 11 种非对称算力配比。随着组数增加，DP 后端采用三项自适应机制保障时序与面积效率：（1）\textbf{空闲组屏蔽与平衡树最大指数规约}：在 Stage-6 按当前工作精度自动屏蔽未参与计算的空闲扩展组，统一经平衡二叉比较树（对数级延迟）规约全部有效组的最大锚点指数，并在寄存器侧通过时钟门控隔离空闲支路以抑制无效翻转；（2）\textbf{S5/S6 合并净移位与反码延迟进位}：各组仅通过 LZD 修正有效指数而不立即移位，将“规格化左移 + 全局对齐右移”合并为 Stage-6 单级 36-bit 净移位，节省 1 级桶形移位器；累加项 $C$ 特化为单向 24-bit 右移，原码转补码阶段仅做按位取反并将补码“+1”进位汇总后延后至 Stage-7 一并吸收；（3）\textbf{S7 平衡 CSA 压缩树与单一 CPA 收尾}：压缩项数随组数自动扩展并符号扩展防溢出，经多层 4:2 / 3:2 CSA 压成 2 行，无论 $K$ 维扩展多少组，后端始终仅保留唯一 1 个 CPA 与 FP32 规格化舍入模块。
-
-\subsubsection{综合与真实负载门级功耗评估流程}
-
-为确保全部 11 种配比的硬件成本具备严格可比性，本课题建立了自动化冻结导出、RTL 功能门禁、综合与门级功耗评测流水线：所有配比均先通过 Verilator 全量精度与协议回归，再进入 Synopsys Design Compiler（12\,nm 工艺库，TT / 0.70\,V / 85\,$^\circ$C，目标频率 1.00\,GHz，开启集成时钟门控 ICG，满足 setup/hold/电气规则全通过）；功耗评估采用真实 LLM 分布的兼容格式测试序列驱动门级网表仿真，生成高覆盖率（100\% 显式注释）的 SAIF 开关活动文件，再由 Power Compiler 精确提取各工作模式下的动态、静态与总功耗。
-
-\subsubsection{11 种非对称算力配比 PPA 实测结果与规律分析}
-
-11 种非对称配比在 12\,nm、1.00\,GHz 同工况下的面积与分模式总功耗实测结果如图~\ref{fig:11-ratios} 所示，全部配比的面积、功耗以及相对于基线 \ratio{1}{2}{4} 考量算力增长后的面效（TFLOPS/mm$^2$）与能效（TFLOPS/W）变化汇总于表~\ref{tab:11-ratios-ppa}。
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=\textwidth]{dp_area_power_11_ratios_20261204.pdf}
-  \caption{11 种非对称算力配比点积单元在 12\,nm、1.00\,GHz 下的综合面积与分模式真实负载总功耗对比}
-  \label{fig:11-ratios}
-\end{figure}
-
-\begin{table}[!htbp]
-  \centering
-  \caption{11 种非对称算力配比点积单元实测面积、功耗、面效与能效汇总（12\,nm，1.00\,GHz，ICG 开启）}
-  \label{tab:11-ratios-ppa}
-  \zihao{5-}
-  \setlength{\tabcolsep}{3pt}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{l c c c c c c c c}
-    \toprule
-    \textbf{配比} & \textbf{工业对标} & \textbf{面积($\mu$m$^2$)} & \textbf{相对面积} & \textbf{BF16(mW)} & \textbf{FP8(mW)} & \textbf{FP4(mW)} & \textbf{主扩精度面效变化} & \textbf{主扩精度能效变化} \\
-    \midrule
-    \ratio{1}{2}{4} & B200/950PR & 13,843.5 & 1.00$\times$ & 12.62 & 13.93 & 10.28 & 基线 & 基线 \\
-    \textbf{\ratio{1}{2}{6}} & B300 & 16,209.0 & 1.17$\times$ & 12.83 & 14.16 & 13.22 & FP4 +28.1\% & FP4 +16.6\% \\
-    \textbf{\ratio{1}{2}{8}} & Ascend 960PR & 18,366.3 & 1.33$\times$ & 12.80 & 14.12 & 15.91 & FP4 +50.7\% & FP4 +29.2\% \\
-    \textbf{\ratio{1}{4}{4}} & Trainium3 & 20,110.5 & 1.45$\times$ & 12.92 & 24.29 & 10.58 & FP8 +37.7\% & FP8 +14.7\% \\
-    \ratio{1}{6}{4} & 偏 FP8 (3$\times$) & 26,632.2 & 1.92$\times$ & 13.24 & 35.04 & 10.93 & FP8 +55.9\% & FP8 +19.3\% \\
-    \ratio{1}{8}{4} & 偏 FP8 (4$\times$) & 33,836.6 & 2.44$\times$ & 13.82 & 46.21 & 11.49 & FP8 +63.7\% & FP8 +20.6\% \\
-    \textbf{\ratio{1}{4}{8}} & Rubin/MI455 & 23,209.0 & 1.68$\times$ & 12.91 & 25.39 & 18.36 & 双 +19.3\% & FP8 +9.8\% / FP4 +11.9\% \\
-    \ratio{1}{2}{12} & 偏 FP4 (3$\times$) & 22,829.6 & 1.65$\times$ & 13.08 & 14.43 & 22.00 & FP4 +81.9\% & FP4 +40.1\% \\
-    \ratio{1}{2}{16} & 偏 FP4 (4$\times$) & 28,300.8 & 2.04$\times$ & 13.55 & 14.90 & 28.22 & FP4 +95.7\% & FP4 +45.7\% \\
-    \ratio{1}{6}{12} & 双 3$\times$ & 32,629.1 & 2.36$\times$ & 13.32 & 37.23 & 26.91 & 双 +27.3\% & FP8 +12.3\% / FP4 +14.6\% \\
-    \ratio{1}{8}{16} & 双 4$\times$ & 40,910.5 & 2.96$\times$ & 13.67 & 48.63 & 35.25 & 双 +35.4\% & FP8 +14.6\% / FP4 +16.6\% \\
-    \bottomrule
-  \end{tabular}}
-\end{table}
-
-实测数据清晰揭示了三条重要的电路级物理规律：
-\begin{enumerate}
-  \item \textbf{低精度扩展呈现显著的“亚线性杠杆收益”}：由于高精度前端与后端累加舍入模块被充分共享，单独翻倍 FP4 算力（\ratio{1}{2}{8}，对标昇腾 960PR）仅增加 32.7\% 面积，即可使 FP4 面效提升 50.7\%、能效提升 29.2\%；将 FP4 扩容至 4$\times$（\ratio{1}{2}{16}）面积仅增至 2.04$\times$，FP4 面效与能效分别大涨 95.7\% 与 45.7\%。这为工业界打破 \ratio{1}{2}{4} 提供了直接的硅片成本依据。
-  \item \textbf{同等倍数下 FP8 扩容的功耗增幅远猛于 FP4}：纯扩 2$\times$ FP8（\ratio{1}{4}{4}，对标 Trainium3）面积增加 45.3\%，总功耗跃升至 1.74$\times$（24.29\,mW），高于 2$\times$ FP4 的 1.55$\times$（15.91\,mW）；扩至 4$\times$ 时，\ratio{1}{8}{4} 的 FP8 总功耗飙升至 3.32$\times$（46.21\,mW），达到同倍数 FP4（\ratio{1}{2}{16}，28.22\,mW）的 1.64$\times$。这是因为 Q\_class 专用组仍需保留 27-bit 局部对齐移位器与完整尾数乘法切换，无法像 E\_class 那样彻底省去前端移位逻辑。这预示在功耗墙受限的芯片设计中，盲目拉宽 FP8 配比将面临远比 FP4 严峻的功耗截断风险。
-  \item \textbf{高精度功耗隔离有效}：即便单元面积扩张至 2.96$\times$（\ratio{1}{8}{16}），依靠空闲扩展组屏蔽与时钟门控，BF16 模式总功耗仅从 12.62\,mW 微增至 13.67\,mW（1.08$\times$），有效避免了低精度扩容对高精度能效的拖累。
-\end{enumerate}
-
-\subsection{面积与功耗约束下的软硬件联合配比建模初步探索}
-
-点积单元层面的面积与功耗实测仅反映了底层电路的局部成本特征，尚不足以直接回答芯片系统层面“在给定物理预算与模型演进负载下，何种算力配比最具综合收益”的核心问题。为此，本文进一步将全部 11 种非对称配比的 12\,nm 实测 PPA 耦合至芯片级对称面积、功耗约束与典型大模型多精度计算负载中，构建了一套两阶段递进的软硬件联合设计空间探索（DSE）分析工具：第一阶段先在严格等面积、等功耗约束下评估全部 11 种配比的真实有效算力，并依据同族扩展路径上的有效算力边际增量筛除边际收益已明显饱和的极端宽配比；第二阶段再将通过硬件筛选的 6 种有效配比送入三类代表性大模型架构开展真实 Prefill 上下文分布与精度迁移联合仿真。
-
-\subsubsection{芯片级对称面积与功耗双约束有效算力建模}
-
-为保证面积与功耗约束在物理口径上完全对称，本文以基线配比 \ratio{1}{2}{4} 构建基准芯片：其包含 $N_0$ 个张量计算核（默认取 $N_0=36$），每个计算核集成 $D$ 个多精度点积单元（默认 $4\times 8\times 8 = 256$）。在基准核心满载状态下，记点积阵列占单核总面积的比例为 $\alpha \in (0,1]$（依据华为公开微架构数据取基准锚点 $\alpha=0.327$），占单核满载总功耗的比例为 $\gamma \in (0,1]$（结合典型 GPU/NPU 核内功耗分解经验区间，默认取 $\gamma=0.65$），单核内其余片上存储、向量与控制外围的面积占比 $(1-\alpha)$ 与功耗占比 $(1-\gamma)$ 保持不变。模型同时保留芯片总面积预算倍数 $\lambda_A$ 与总功耗预算倍数 $\lambda_P$ 以支持冗余预算探索，而在严格公平对照实验中均固定为 $\lambda_A=\lambda_P=1.0$（即严格等总面积、严格等总功耗）。
-
-记候选配比 $j$ 的单单元相对面积倍率为 $r_j = A_j / A_{\mathrm{base}}$，在精度模式 $p \in \{\text{BF16}, \text{MXFP8}, \text{MXFP4}\}$ 下的单单元相对满载功耗倍率为 $q_{j,p} = P_{\mathrm{on},j,p} / P_{\mathrm{base}}^{\max}$（其中 $P_{\mathrm{base}}^{\max} = \max_{p'} P_{\mathrm{on,base},p'}$ 为基线最重功耗模式 MXFP8 的单单元功耗）。在 12\,nm 实测中单单元静态漏电不足活动功耗的 0.85\%，在核级电源门控（Power Gating）下未激活核的静态功耗可忽略不计（经逐点核验对全部开启核数零影响），每核单元数 $D$ 在分子分母中自然约去，从而得到形式完全对称的物理核数 $N_{\mathrm{phys},j}$ 与功耗受限后的有效开启核数 $N_{\mathrm{act},j,p}$：
-\begin{equation}
-  N_{\mathrm{phys},j}(\alpha,\lambda_A) = \left\lfloor \frac{\lambda_A \cdot N_0}{1 + \alpha \cdot (r_j - 1)} \right\rfloor
-\end{equation}
-\begin{equation}
-  N_{\mathrm{act},j,p}(\alpha,\lambda_A,\gamma,\lambda_P) = \min\!\left( N_{\mathrm{phys},j}(\alpha,\lambda_A),\; \left\lfloor \frac{\lambda_P \cdot N_0}{1 + \gamma \cdot (q_{j,p} - 1)} \right\rfloor \right)
-\end{equation}
-进而求得芯片在精度 $p$ 下的有效峰值算力 $R_{j,p} = N_{\mathrm{act},j,p} \cdot D \cdot K_{\mathrm{native},j,p} \cdot (2f / \mathrm{II})$。在固定标称工作电压（0.70\,V）下，动态功耗与算力均与活跃核数及频率之积呈线性关系，因而“定频限核”与“全核定压降频”在有效算力上数学等价。
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=\textwidth]{dse_hardware_budget.pdf}
-  \caption{全部 11 种非对称算力配比在严格等面积、等功耗约束（$\alpha=0.327,\,\gamma=0.65,\,\lambda_A=\lambda_P=1.0$，1.00\,GHz）下的硬件约束与边际筛选：（a）物理核数与功耗墙截断后的三精度实际激活核数；（b）仅面积理想算力（虚线轮廓）与叠加功耗墙后的实得有效算力（实心柱）对比。上区 6 种单步边际增益 $\ge 15\%$ 进入下阶段模型仿真，下区 5 种（$<15\%$）在硬件层剪枝}
-  \label{fig:dse-hardware}
-\end{figure}
-
-图~\ref{fig:dse-hardware} 展示了全部 11 种配比在严格双约束下的真实有效算力对比与硬件边际预筛选结果。可以看出，纸面扩展倍数与实得芯片算力之间存在剧烈落差：沿各同族扩展路径逐级升级时，下半区的 5 种极端宽配比均已撞上显著的边际收益天花板——\ratio{1}{2}{16} 较 \ratio{1}{2}{12} 实得 FP4 仅增 7.7\%；\ratio{1}{6}{4} 与 \ratio{1}{8}{4} 受 FP8 功耗墙截断，实得 FP8 增量分别跌至 12.5\% 与 3.7\%（暗硅率高达 33\%--42\%）；\ratio{1}{6}{12} 与 \ratio{1}{8}{16} 的实得 FP8/FP4 增量分别仅余 10.9\%/13.8\% 与 2.0\%/9.1\%。这一结果直接从硅片物理约束层面印证了当前工业界对超宽配比保持谨慎的合理性。据此，本文设定单一、客观的硬件准入标准（单步升级的目标扩展精度有效算力边际增量 $\ge 15\%$），自然保留上半区 6 种高性价比候选配比（\ratio{1}{2}{4}、\ratio{1}{2}{6}、\ratio{1}{2}{8}、\ratio{1}{2}{12}、\ratio{1}{4}{4}、\ratio{1}{4}{8}，单步边际增量均在 21.9\%--61.1\%）进入第二阶段模型负载联合仿真。其中，纯扩 FP4 的 \ratio{1}{2}{6} 与 \ratio{1}{2}{8} 全程零暗硅，\ratio{1}{2}{8} 完整兑现 1.78$\times$ 有效 FP4 算力，\ratio{1}{2}{12} 进一步推升至 2.17$\times$；而含 FP8 翻倍的 \ratio{1}{4}{4} 与 \ratio{1}{4}{8} 虽触发中度功耗限核，仍分别交付 1.33$\times$ FP8 与 1.28$\times$ FP8 / 1.61$\times$ FP4 的可观实得算力。
-
-\subsubsection{声明式核心算子描述、真实上下文分布与标准化精度迁移}
-
-在大模型负载侧，现代推理架构差异显著：传统稠密或同构混合专家（MoE）模型各层结构完全一致，仅需依据层数、隐藏维度、注意力头数与专家配置即可直接展开全网计算量；而前沿异构模型往往引入跨层键值复用、滑窗注意力、稀疏索引器等复杂机制，若逐层展开成数千行算子明细，既不利于跨模型复用，也难以把握计算瓶颈的本质。为此，本文采用“抓大放小”的声明式核心矩阵乘配置方法，将任意待评估模型抽象为结构化的 JSON 描述文件。对于传统同构模型，配置模型超参数与原生精度即可自动展开；对于复杂异构模型，用户只需列出占计算量主体的核心矩阵乘算子，并将同角色、同精度且维度对称的矩阵乘（如 MoE 的门控/升维/降维投影，或注意力的 $QK^\top$ 与 $PV$）合并描述，为每类算子指明其所属标准角色、原生精度、有效层数以及随上下文长度 $L$ 变化的计算形态（涵盖与 $L$ 呈线性的稠密投影、与 $L$ 无关的常量输出头、与 $L^2$ 成正比的因果全注意力与索引器、以及分别受限于窗口 $W$ 与稀疏度 $K$ 的滑窗和稀疏注意力）。以下给出 DeepSeek-V4.1-Flash 核心矩阵乘配置节选，以说明待评估模型的具体组织方式：
-
-\noindent\begin{minipage}{\linewidth}
-\begin{lstlisting}[style=jsonstyle]
-{
-  "arch": "gemm_template", "name": "DeepSeek-V4.1-Flash", "max_context": 1048576,
-  "operators": [
-    {"name": "moe_routed_ffn",   "role": "ffn_routed", "precision": "FP8",  "layers": 20,
-     "formula": "dense",         "token_mult": 6, "n": 2304, "k": 5120, "repeat": 3},
-    {"name": "attn_o_group",     "role": "attn_proj",  "precision": "BF16", "layers": 20,
-     "formula": "dense",         "n": 1024, "k": 4096, "repeat": 8},
-    {"name": "attn_global_qkpv", "role": "attn_core",  "precision": "BF16", "layers": 18,
-     "formula": "sparse_attn",   "heads": 64, "head_dim": 512, "topk": 512},
-    {"name": "index_full_qk",    "role": "head_ctrl",  "precision": "FP4",  "layers": 3,
-     "formula": "causal_attn",   "heads": 32, "head_dim": 128, "qk_pv_mult": 1, "kv_compress": 2}
-  ]
-}
-\end{lstlisting}
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[b]{.48\linewidth}
+\centering\includegraphics[width=\linewidth]{dp_top_dimk_area_efficiency_20261204.pdf}
+\caption{不同 BF16 点积长度的面效}
+\label{fig:k}
+\end{minipage}\hfill
+\begin{minipage}[b]{.49\linewidth}
+\centering\includegraphics[width=\linewidth]{dp_top_1200mhz_area_breakdown.pdf}
+\caption{基础单元的功能面积分布}
+\label{fig:area}
 \end{minipage}
+\end{figure}
 
-经与 DeepSeek-V4.1-Flash 完整的 8,294 行逐层算子账本比对，上述仅包含 11 个核心算子项的精简模板在真实请求分布加权下的总计算量误差仅为 $-3.9\%$，其中 BF16 与 FP4 计算量的误差分别低至 $-0.2\%$ 与 $-0.1\%$，在大幅降低建模复杂度的同时完整保留了各精度的计算占比特征。
+图~\ref{fig:k} 中，BF16 点积长度 $K$ 取 4、8、16、32 时，面效依次为 2.091、2.254、2.312 和 2.303\,TFLOP/s/mm$^2$。较长的点积可以分摊解包累加数和输出舍入的开销，但也会增加全局比较和求和的成本。$K=64$ 未通过目标频率的时序检查，图中仅为按目标频率计算的估计值。在通过时序的配置中，$K=16$ 面效最高，故选为基线。图~\ref{fig:area} 中，乘法、移位对齐、累加与缩放分别占总面积的 24.81\%、22.90\% 和 18.00\%，三者合计约占三分之二。
 
-在请求长度分布方面，模型计算量随输入序列长度 $L$ 呈非线性变化，短上下文下线性投影与前馈层占优，长上下文下二次方注意力或稀疏索引器占比迅速攀升。本文采集包含 2,047 条真实 Agent 首次请求的 Prefill 长度分布（Trace），按 1K 至 1M 共 11 个长度区间上界统计请求频次占比 $w_L$。对任意候选芯片 $j$ 与迁移阶段 $s$，将各长度档汇总得到的三精度工作量 $W_{s,L,p}$ 除以对应有效吞吐 $R_{j,p}$ 并按请求分布加权，即可获得单请求期望计算时间：
-\begin{equation}
-  \bar{T}_j(s) = \sum_{L} w_L \sum_{p \in \{\text{BF16},\,\text{MXFP8},\,\text{MXFP4}\}} \frac{W_{s,L,p}}{R_{j,p}}
-\end{equation}
-进而以基线耗时与候选耗时之比 $\mathrm{Speedup}_j(s) = \bar{T}_{\mathrm{base}}(s)/\bar{T}_j(s)$ 度量单场景计算加速。
+功耗评估使用同一批 Qwen3-8B 预填充数据，序列长度为 128，取自 L1 的 down、gate 和 L5 的 q、o、down 五个投影。沿归约维截取长度为 768 的连续片段，按各设计原生 $K$ 切分，利用前序点积生成非零累加数 $C$。相同格式和 $K$ 的配置复用相同输入，不同 $K$ 的配置从相同片段取数，保留实际运算中权重与激活的分布。
 
-为避免针对不同模型主观设定迁移规则而引入偏差，本文按算子功能与量化敏感度将全网主要矩阵乘统一归入五类标准角色：路由专家/稠密前馈层（\texttt{ffn\_routed}）、共享专家前馈层（\texttt{ffn\_shared}）、注意力线性投影（\texttt{attn\_proj}）、主注意力核心计算（\texttt{attn\_core}）以及输出头与控制算子（\texttt{head\_ctrl}）。结合 DeepSeek-V3 混合精度实践\cite{deepseekv3}、NVIDIA Blackwell NVFP4 逐层敏感度分析以及 SageAttention 系列低比特注意力研究可知，前馈与路由专家层对 4-bit 压缩容忍度最高，注意力线性投影次之，而主注意力 $QK^\top$ 与 $PV$ 受激活离群值及 Softmax 指数放大效应制约，最晚迁入 FP4。据此构建跨模型统一的六档递进迁移范式（表~\ref{tab:dse-migration}），并施加两项一致性规则：其一为单调降精度约束，若某模型在原生状态（P0）下的部分算子精度已低于目标阶段要求，则维持其更低的原生精度而不反向回退；其二为输出头与控制类算子锁定原生精度，使高敏感度的词表输出头保持 BF16，而低敏感度的稀疏索引器保持其原生低精度（如 FP4 或 FP8）。该机制既支持针对特定部署态的单场景选型，也支持面向未来演进的多场景联合评估。
+每个测量点回放 1,024 笔操作，逐拍核对冻结 RTL 和零延迟门级网表的有效信号及输出。VCS 在第 256 至 767 周期采集稳态翻转活动并生成 SAIF 文件，1\,GHz 下对应 512\,ns。将活动信息回标至对应网表，核对网络、端口和引脚的显式注释覆盖率达到 100\%，并检查有效引脚无未知态或高阻态，再由 Power Compiler 汇总内部功耗、翻转功耗与漏电功耗。结果为上述负载下、时钟树综合和布线前的功耗估计。
 
-\begin{table}[!htbp]
-  \centering
-  \caption{跨模型统一的五类标准算子角色与六档递进量化迁移范式}
-  \label{tab:dse-migration}
-  \zihao{5-}
-  \begin{tabularx}{\textwidth}{l c c c c c Y}
-    \toprule
-    \textbf{阶段} & \textbf{路由/稠密前馈} & \textbf{共享专家} & \textbf{注意力投影} & \textbf{主注意力核心} & \textbf{头与控制类} & \textbf{对应量化部署演进阶段} \\
-    \midrule
-    P0 & 原生精度 & 原生精度 & 原生精度 & 原生精度 & 原生精度 & 模型官方原生发布状态 \\
-    P1 & \textbf{FP8} & \textbf{FP8} & \textbf{FP8} & 原生精度 & 原生精度 & 主流稳健 FP8 推理（线性层 FP8） \\
-    P2 & FP8 & FP8 & FP8 & \textbf{FP8} & 原生精度 & 全 FP8 推理（启用 FP8 注意力） \\
-    P3 & \textbf{FP4} & \textbf{FP4} & FP8 & FP8 & 原生精度 & 混合 FP4（抗量化最强的前馈层先上 FP4） \\
-    P4 & FP4 & FP4 & \textbf{FP4} & FP8 & 原生精度 & 全线性层 FP4，主注意力保 FP8（近期终局） \\
-    P5 & FP4 & FP4 & FP4 & \textbf{FP4} & 原生精度 & 远期终局（主注意力全面微缩放 FP4） \\
-    \bottomrule
-  \end{tabularx}
+\begin{table}[htbp]
+\centering
+\caption{多精度计算单元的面积效率与能量效率}
+\label{tab:compare}
+\zihao{5-}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrlrr@{}}
+\toprule
+单元 & 工艺 & 电压 & 频率 & 面积 & 模式 & 面效 & 能效\\
+\midrule
+Ten-Four v3\cite{rout2026tenfourv3} & 7 & 0.70 & 1.58 & 4,650 & FP8/BF8 & 10.84 & ---\\
+TransDot\cite{transdot2026} & 12 & 0.80 & 1.00 & $\sim$6,000 & FP8 & 1.33 & 1.19\\
+MiniFloats\cite{bertaccini2024minifloats} & 12 & 0.80 & 1.26 & 19,000 & FP8 & 1.06 & 1.63\\
+MPICC\cite{huangMPICCMultiplePrecisionInterCombined2025} & 28 & 0.90 & 1.43 & 2,295 & FP8 & 1.25 & 1.95\\
+ & & & & & FP4 & 4.99 & 5.93\\
+MXDOTP\cite{islamoglu2025mxdotp} & 12 & 0.80 & 1.09 & 3,150 & MXFP8 & 5.52 & 2.04\\
+\midrule
+本文基础单元 & 12 & 0.70 & 1.20 & 14,277 & BF16 & 2.69 & 2.45\\
+ & & & & & MXFP8 & 5.38 & 4.49\\
+ & & & & & MXFP4 & 10.76 & 11.99\\
+\bottomrule
+\end{tabular*}
+\tabnote{注：工艺、电压、频率分别以 nm、V、GHz 计。面积、面效、能效的单位依次为 $\mu\mathrm{m}^2$、TFLOP/s/mm$^2$、TFLOP/s/W。每次乘加计两次运算。Ten-Four v3 未列出对应模式的独立能效。}
 \end{table}
 
-\subsubsection{去等权偏见的多口径评价标准}
+\FloatBarrier
+表~\ref{tab:compare} 中，本文与 MXDOTP 的 MXFP8 面效分别为 5.38 和 5.52\,TFLOP/s/mm$^2$，相差约 2.6\%。本文在该模式下每拍处理 32 对元素，共用一套累加和输出电路，有利于降低每次乘加的固定开销。本文报告的能效较高，但比较条件存在差异。MPICC 面向低精度训练，支持随机舍入，采用五级流水。MXDOTP 设有三级寄存器，评估包含布局后的结果。本文采用八级流水，供电电压更低。现有数据无法单独量化流水深度或中间精度对能效的影响。
 
-在多场景演进评估中，若简单对各迁移阶段的期望耗时取等权算术平均，由于早期高精度阶段（如全 BF16 的 P0）单请求耗时远高于后期低精度阶段，其会在总平均时间中占据不成比例的主导权重；同时，不同阶段在芯片服役周期内的真实占比存在天然不确定性，强行赋予静态权重缺乏客观依据。因此，本文舍弃等权平均耗时口径，转而采用三类互为补充的无偏评价指标，并分别在近期现实演进（P0--P4，排除尚未大规模落地的全 FP4 注意力）与全周期演进（P0--P5）两个视野下加以考察。
+\subsection{专用计算组与多种算力配比的实现}
 
-第一类指标为几何平均加速比（GM），即各阶段相对加速比的几何均值，用以消除绝对耗时量级差异，使各演进阶段获得平等的相对收益权衡。第二类指标为最小最大遗憾值（Minimax Regret，记近期与全周期口径分别为 R4\% 与 R5\%），对候选配比 $j$ 在阶段 $s$ 定义其距该阶段全场最优配比的相对差距 $\mathrm{Regret}_j(s) = 1 - \mathrm{Speedup}_j(s)/\max_k \mathrm{Speedup}_k(s)$，并取所有阶段中的最坏遗憾 $\max_{s\in\mathcal{S}}\mathrm{Regret}_j(s)$；最小化最大遗憾值的方案不依赖任何主观权重，代表无论未来模型停留在哪一阶段均能避免显著性能短板的最均衡抗风险选型。第三类指标为带保底红线的专精峰值，即在确保任意场景下加速比均不低于基准底线 $\tau$（如 90\% 对应最多落后 10\%，或 80\% 对应最多落后 20\%）的前提下，寻找在目标低精度场景下峰值加速最高的配比，从而定量刻画“非主场景差距可控、优势赛道大幅领先”的差异化芯片设计战略。
+若直接复制基础组，三种精度的并行度会同时增加。为分别调整 FP8 和 FP4 算力，在保留四个基础组的条件下，沿点积归约维增加 Q、E 或 QE 专用组。图~\ref{fig:groups} 对比了各组的数据通路。
 
-\subsubsection{跨三类代表模型架构的联合实验分析与印证性结论}
-
-为验证不同大模型注意力机制与原生精度结构对芯片算力配比的差异化需求，本文选取三类具有鲜明结构代表性的开源大模型开展统一对照实验：传统稠密全注意力代表 Qwen3-32B（64 层 $O(L^2)$ 全注意力，原生 BF16）、混合线性注意力 MoE 代表 Qwen4-35B-A3B（40 层 30 线性 DeltaNet 与 10 稀疏 QSA 混合，含原生 FP8 块索引器）以及稀疏注意力与原生低精度 MoE 代表 DeepSeek-V4.1-Flash（11 项核心算子模板，以原生 FP8 MoE 与原生 FP4 全长索引器为主导）。
-
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=\textwidth]{dse_migration_curves.pdf}
-  \caption{三类代表性模型架构在六种通过硬件筛选的算力配比及 $\alpha=0.327,\,\gamma=0.65,\,\lambda_A=\lambda_P=1.0$ 下的逐场景 Prefill 加速比演进曲线（P0--P5，横虚线为基线 \ratio{1}{2}{4}，竖虚线区分近期 P0--P4 与远期全 FP4 阶段 P5）}
-  \label{fig:dse-heatmap}
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[b]{.49\linewidth}
+\centering\includegraphics[width=\linewidth]{p09-group-base.png}\par （a）基础组 T2H4Q8E16
+\end{minipage}\hfill
+\begin{minipage}[b]{.49\linewidth}
+\centering\includegraphics[width=\linewidth]{p09-group-q.png}\par （b）Q 组 Q8
+\end{minipage}
+\par\medskip
+\begin{minipage}[b]{.49\linewidth}
+\centering\includegraphics[width=\linewidth]{p09-group-e.png}\par （c）E 组 E16
+\end{minipage}\hfill
+\begin{minipage}[b]{.49\linewidth}
+\centering\includegraphics[width=\linewidth]{p09-group-qe.png}\par （d）QE 组 Q8E16
+\end{minipage}
+\caption{基础组和三种专用组的运算通路示意}
+\label{fig:groups}
 \end{figure}
 
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=\textwidth]{dse_pareto_strategy.pdf}
-  \caption{六种有效算力配比的芯片战略帕累托前沿（$\alpha=0.327,\,\gamma=0.65,\,\lambda_A=\lambda_P=1.0$）：横轴为最差场景保底加速比，纵轴为峰值场景加速比；浅绿与浅橙区分别对应 $\ge 90\%$ 与 $\ge 80\%$ 保底区间，星标（$*$）为“最坏差距最小”的均衡抗风险赢家}
-  \label{fig:dse-pareto}
+Q 组支持 MXFP8 和 MXFP6，每个 Lane 仅保留四路 $4\times4$ 乘法，保留组内最大指数比较与 27 位局部对齐，省去四位乘积配对、微指数和带尾数尺度乘法。E 组支持三种四位格式，每个 Lane 采用八路小乘法和配对求和，省去逐元素最大指数比较和宽移位器，保留微指数与组尺度乘法。QE 组在两种模式间复用电路，每个 Lane 的八路 $4\times4$ 乘法器在 Q 模式启用四路，在 E 模式启用八路。两条路径在局部对齐或配对求和后共用加法树。
+
+\FloatBarrier
+各组在第五级输出相同的数值表示，包括有效位、符号位、30 位幅值、两个 10 位有符号指数和 2 位特殊值标志。专用组只裁去当前格式用不到的运算和位段。例如，E 组在 22 位有效幅值上完成前导零检测，再按基础组的定点位置补零。这样，同一格式的部分和具有一致的位权，可直接进入同一个全局对齐和求和电路。
+
+设基础组、QE 组、Q 组、E 组的个数分别为 $b,u,q,e$，物理组数为 $G=b+u+q+e$，支持 1 至 16 组。综合时根据 $G$ 确定每侧 $64G$ 位数据和 $8G$ 位尺度接口，并为支持 HiF4 的组配置微指数输入。三种模式的原生点积长度为
+\begin{equation}
+ K_H=4b,\qquad K_Q=8(b+u+q),\qquad K_E=16(b+u+e).
+ \label{eq:k}
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.72\linewidth]{p10-dp-extended.png}
+\caption{多种计算组共用全局对齐、归约与输出电路，图内固定位宽以四组基线为例}
+\label{fig:extend}
 \end{figure}
 
-\begin{figure}[!htbp]
-  \centering
-  \includegraphics[width=\textwidth]{dse_alpha_gamma_minimax.pdf}
-  \caption{三类代表模型在严格等面积等功耗（$\lambda_A=\lambda_P=1.0$）及 $(\alpha\in[0.25,0.45],\,\gamma\in[0.50,0.80])$ 参数空间下的均衡抗风险最优配比相图（零主观场景权重，虚线交点星标为 $\alpha=0.327,\,\gamma=0.65$，左下角标出主导配比占全空间的胜率）：上行为近期 P0--P4，下行为全周期 P0--P5}
-  \label{fig:dse-phase}
+运行时按每拍请求的精度控制组的参与范围。输入端检查两个操作数和累加数的有效信号、格式及尺度类型，仅使能支持当前格式的组。例如，\ratio{1}{4}{8} 配置含四个基础组和四个 QE 组，BF16 请求只启动前四组，FP8 和 FP4 请求均启动八组。精度标记随流水推进至第五、六级，未参与组不进入最大指数比较、特殊值和负零判断，对齐结果寄存器保持原值，送往求和树的数据和符号校正项均置零。由此，连续切换精度时，上一拍保留的数据不会影响当前结果。
+
+\FloatBarrier
+图~\ref{fig:extend} 中，最大指数树按输入数递归划分，能够处理非二次幂组数。求和端将 $G$ 个组和、累加数 $C$ 和一行负数校正量送入 Wallace 树，每层将三行压缩为两行，余行传至下一层，最后由一个进位传播加法器完成求和。以四组基线为例，行数依次为 $6\rightarrow4\rightarrow3\rightarrow2$。求和位宽按 $37+\lceil\log_2(G+1)\rceil$ 确定，4、8、16 组分别使用 40、41、42 位，末级统一输出 FP32 或 INT32。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{dp_area_power_11_ratios_20261204.pdf}
+\caption{11 种算力配比在 1.00\,GHz 下的单元面积与分模式功耗}
+\label{fig:ppa}
 \end{figure}
 
-综合逐场景加速比演进曲线（图~\ref{fig:dse-heatmap}）、战略帕累托前沿（图~\ref{fig:dse-pareto}）与二维参数稳健性相图（图~\ref{fig:dse-phase}），本模型定量印证了四条清晰且符合客观规律的架构结论。
+在 1.00\,GHz 下，已完成 11 种配比及 3 个独立专用单元的综合，共获得 14 个面积测量点和 37 个门级功耗估计值。图~\ref{fig:ppa} 采用其中 11 种配比的冻结网表结果。由 \ratio{1}{2}{4} 扩展到 \ratio{1}{2}{8} 时，增加四个 E 组使面积增加 32.7\%，MXFP4 功耗由 10.28 增至 15.91\,mW。若增加四个 Q 组构成 \ratio{1}{4}{4}，面积增加 45.3\%，MXFP8 功耗由 13.93 增至 24.29\,mW。两者增加的组数相同，Q 组需要额外保留指数比较和宽对齐电路。
 
-首先，\textbf{模型注意力机制的结构演进直接驱动算力配比需求的分化}。从图~\ref{fig:dse-heatmap} 可以直观看到：在排除远期全 FP4 注意力的近期部署口径（P0--P4）下，传统稠密全注意力代表 Qwen3-32B 随着 Prefill 上下文拉长，$O(L^2)$ 高精/FP8 注意力占主导，强化 FP8 的 \ratio{1}{4}{4} 在 P2--P4 领先且最坏差距最小（图~\ref{fig:dse-phase} 上行占优率 99.3\%）；而在线性注意力代表 Qwen4-35B-A3B 与稀疏注意力代表 DeepSeek-V4.1 中，二次方高精度注意力被大幅压缩，计算重心转向耐量化的前馈专家与低精度索引器，\ratio{1}{4}{8} 在 P0--P4 即跃升为均衡最优（占优率均为 100\%，其中 DeepSeek-V4.1 从 P0 起全阶段实现 1.11$\times$--1.55$\times$ 正加速）。
+\FloatBarrier
+\subsection{面积与功耗约束下的多核芯片算力建模}
 
-其次，\textbf{在跨代际全周期演进（P0--P5）视角下，\ratio{1}{4}{8} 展现出压倒性的均衡抗风险优势}。从图~\ref{fig:dse-heatmap} 中可见，纯扩 FP8 的 \ratio{1}{4}{4} 在 P3--P5 迅速滑落（Qwen3 与 DeepSeek 在 P5 均跌至 0.86$\times$），而协同翻倍 FP8 与 FP4 的 \ratio{1}{4}{8} 曲线全程稳步爬升，在三类模型上均将“跨各阶段距最优方案的最坏差距”压至最低（图~\ref{fig:dse-pareto} 星标所示，且在 Qwen4-35B 上以 1.42$\times$ 领跑全场）。
+将单个点积单元的面积、分模式功耗和原生点积长度作为芯片模型的输入。基线芯片设有 $N_0=36$ 个计算核，每核包含四个 $8\times8$ 阵列，共 $D=256$ 个点积单元。图~\ref{fig:chip} 给出了层次关系。各方案保持每核点积单元数量和核内其他电路开销不变，通过调整点积单元的组数改变核的面积及功耗。
 
-再次，\textbf{帕累托前沿清晰区分了“均衡通吃型”与两档“一技之长专精型”芯片路线}。从图~\ref{fig:dse-pareto} 下行可以看出，在全周期演进中：\ratio{1}{4}{8} 是“不踩大坑”的均衡解；若芯片定位强调对历史高精度负载守住严苛的 $\ge 90\%$ 保底、同时在纯 FP4 赛道弯道超车，零暗硅的 \ratio{1}{2}{8} 在 DeepSeek-V4.1 上以 0.92$\times$ 底线打出 1.78$\times$ 峰值；若进一步接受 $\ge 80\%$ 保底，\ratio{1}{2}{12} 则可在 Qwen3 与 DeepSeek 上将 P5 峰值推升至 2.17$\times$（底线 0.81$\times$--0.84$\times$）。而在含原生 FP8 块索引器的 Qwen4-35B 上，纯偏 FP4 的 \ratio{1}{2}{8} 与 \ratio{1}{2}{12} 在 P5 均被卡死在 1.16$\times$--1.17$\times$，此时 90\% 保底专精解转为 \ratio{1}{4}{4}（底线 0.93$\times$，P2 峰值 1.33$\times$），印证了中高精度辅助算子对纯偏 FP4 路线的制约。
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.66\linewidth]{p12-chip.png}
+\caption{点积单元、阵列与多核芯片的层次示意，图中仅展示部分计算核和阵列单元}
+\label{fig:chip}
+\end{figure}
 
-最后，\textbf{在合理的经验参数扰动区间内，均衡选型结论具备极高稳健性}。如图~\ref{fig:dse-phase} 所示，将核内面积占比 $\alpha$ 在 $[0.25, 0.45]$、功耗占比 $\gamma$ 在 $[0.50, 0.80]$ 范围内联合扫描，三类模型在 P0--P4 与 P0--P5 下的均衡最优解占优率分别高达 99.3\%/100.0\%（Qwen3-32B）、100.0\%/100.0\%（Qwen4-35B-A3B）与 100.0\%/94.3\%（DeepSeek-V4.1），说明尽管 $\alpha$ 与 $\gamma$ 具有经验不确定性，但本工具输出的架构定性结论对参数摄动高度不敏感。
+基线单元面积 $A_0$ 为 13,843.46\,$\mu\mathrm{m}^2$，BF16、MXFP8 E4M3 和 MXFP4 E2M1 模式下的总功耗分别为 12.624、13.933 和 10.277\,mW。取三者最大值作为功耗基准 $P_{0,\max}$。设基线核内点积单元的面积占比 $\alpha=0.327$，功耗占比 $\beta=0.65$，得到计算核总面积预算约 390.16\,mm$^2$、功耗预算约 197.54\,W。两项占比为本算例的模型参数。
 
-综上所述，本节所建软硬件联合建模工具的核心价值在于依托 12\,nm 实测 PPA 底座与明确约束边界，定量印证了工业界对超宽配比保持谨慎的物理根源、不同注意力机制（Full / Linear / Sparse）对低精度算力的分化诉求，以及商用芯片在 \ratio{1}{4}{4}（Trainium3）、\ratio{1}{2}{8}（昇腾 960PR）与 \ratio{1}{4}{8}（Rubin/MI455）三大路线上的战略取舍。需要指出的是，由于 Decode 阶段本质上受限于片外访存带宽（Memory-bound），本课题聚焦于算力主导的 Prefill 阶段；后续工作将进一步补齐宽 $K$ 扩展在小维度算子下的映射利用率折损模型、归约维 $K$ 扩展与独立低精度单元 $N$ 扩展的系统级对照以及多类真实 Prefill Trace 分布敏感性分析。
+对面积为 $A$、模式 $p$ 下功耗为 $P_p$ 的候选单元，先按面积预算确定可容纳的物理核数 $N_A$，再按功耗预算确定各模式可同时工作的核数 $N_p$。当工作频率 $f=1$\,GHz、每拍发起一次点积时，模式 $p$ 的预算内峰值算力 $R_p$ 为
+\begin{align}
+ N_A &= \left\lfloor \frac{N_0}{1+\alpha(A/A_0-1)}\right\rfloor,\\
+ N_p &= \min\left(N_A,\left\lfloor\frac{N_0}{1+\beta(P_p/P_{0,\max}-1)}\right\rfloor\right),\\
+ R_p &= 2f D K_p N_p,\qquad p\in\{H,Q,E\}.
+\end{align}
 
-\subsection{阶段性研究成果汇总}
+\begin{table}[htbp]
+\centering
+\caption{固定面积与功耗预算下的计算组配置、核数及分模式峰值算力}
+\label{tab:chip}
+\zihao{5-}
+\renewcommand{\arraystretch}{0.96}\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcrcrrr@{}}
+\toprule
+单元配比 & $b/u/q/e$ & 物理核 & 激活核 H/Q/E & BF16 & MXFP8 & MXFP4\\
+\midrule
+\ratio{1}{2}{4} & 4/0/0/0 & 36 & 36/36/36 & 294.9 & 589.8 & 1179.6 \\
+\ratio{1}{2}{6} & 4/0/0/2 & 34 & 34/34/34 & 278.5 & 557.1 & 1671.2 \\
+\ratio{1}{2}{8} & 4/0/0/4 & 32 & 32/32/32 & 262.1 & 524.3 & 2097.2 \\
+\ratio{1}{2}{12} & 4/0/0/8 & 29 & 29/29/26 & 237.6 & 475.1 & 2555.9 \\
+\ratio{1}{2}{16} & 4/0/0/12 & 26 & 26/26/21 & 213.0 & 426.0 & 2752.5 \\
+\ratio{1}{4}{4} & 4/0/4/0 & 31 & 31/24/31 & 254.0 & 786.4 & 1015.8 \\
+\ratio{1}{6}{4} & 4/0/8/0 & 27 & 27/18/27 & 221.2 & 884.7 & 884.7 \\
+\ratio{1}{8}{4} & 4/0/12/0 & 24 & 24/14/24 & 196.6 & 917.5 & 786.4 \\
+\ratio{1}{4}{8} & 4/4/0/0 & 29 & 29/23/29 & 237.6 & 753.7 & 1900.5 \\
+\ratio{1}{6}{12} & 4/8/0/0 & 24 & 24/17/22 & 196.6 & 835.6 & 2162.7 \\
+\ratio{1}{8}{16} & 4/12/0/0 & 21 & 21/13/18 & 172.0 & 852.0 & 2359.3 \\
+\bottomrule
+\end{tabular*}
+\tabnote{注：后三列单位为 TFLOP/s。三种模式分别占用同一批硬件，峰值不能相加。取整后实际用量可低于预算上限。}
+\end{table}
 
-围绕本课题研究内容，截至目前已在专利申请、高水平学术论文及开源/工程硬件实现方面取得如下阶段性成果：
-\begin{itemize}
-  \item \textbf{发明专利}：
-  \begin{enumerate}
-    \item 宋晓有，刘威，马鸣远，何虎．一种张量计算协处理器．中国发明专利，申请号：202511404187.6（已进入实质审查阶段）．
-  \end{enumerate}
-  \item \textbf{学术论文}：
-  \begin{enumerate}
-    \item X. Song, W. Liu, W. He, X. Yuan, et al., ``DP-Puzzle: Exploring Throughput Ratios in Multi-Precision Tensor Cores with Composable Dot-Product Units,'' \textit{Design Automation Conference (DAC)}, 2027 (Under Review).
-    \item W. Liu, Y. Yu, Q. Liu, X. Song, et al., ``TensorGauge: A Pre-Silicon End-to-End Framework for Quantifying Numerical Effects of Tensor Core Microarchitecture in GEMM,'' in \textit{Proc. 33rd IEEE Symposium on Computer Arithmetic (ARITH)}, 2026, pp. 145--152\cite{tensorgauge}.
-    \item W. Liu, M. Ma, Y. Yu, X. Song, et al., ``TensorForge: Synthesis-Backed Design Space Exploration of Multi-Precision Tensor Core Microarchitectures,'' in \textit{Proc. IEEE/ACM International Conference on Computer-Aided Design (ICCAD)}, 2026.
-  \end{enumerate}
-  \item \textbf{工程实现与验证资产}：完成覆盖 9 种主流格式、支持 11 种非对称算力配比的参数化可综合多精度点积单元 RTL 代码库，以及基于 256-bit MPFR 与 B200 实测对标的 308,500 笔精度验证与 PPA 自动化评测流程。
-\end{itemize}
+\FloatBarrier
+表~\ref{tab:chip} 中，\ratio{1}{2}{8} 方案可容纳 32 个核，FP4 模式下可全部工作，算力为基线的 $2\times32/36=1.78$ 倍。\ratio{1}{4}{4} 方案可容纳 31 个核，FP8 模式下受功耗限制只能同时开启 24 个核，算力为基线的 $2\times24/36=1.33$ 倍。两种方案的 BF16 算力分别降至基线的 88.9\% 和 86.1\%。因此，评价扩展方案还需要知道负载中有多少运算可以使用新增的低精度算力。
 
-% =========================================================================
-% 第 3 章 存在的主要问题及与开题报告的调整说明
-% =========================================================================
-\section{阶段性工作存在的主要问题及与开题报告的调整说明}
+\subsection{从 Qwen3 模型结构提取计算负载}
 
-\subsection{与开题报告内容的对照及调整说明}
+以 Qwen3-32B 的一次 Prefill 为例，令序列长度为 $L$，隐藏维度为 $H=5120$，查询和键值投影宽度分别为 $U=8192$、$V=1024$，前馈层中间维度为 $I=25600$。按矩阵乘法 $2MNK$ 计数，每层四个注意力投影的计算量为 $2LH(2U+2V)$，三个前馈投影为 $6LHI$。因果注意力有 $L(L+1)/2$ 个有效位置对，$QK^\mathsf{T}$ 和注意力权重与值矩阵的乘法合计为 $2UL(L+1)$。前两类计算量随序列长度线性增长，注意力内积则近似按平方增长。
 
-本课题在开题报告中规划了三大核心研究内容：（1）数值精度格式对大模型推理的影响分析与建模；（2）可复用多精度点积单元的微架构重构；（3）灵活算力配比的深度探索与 PPA 综合权衡。截至目前，实际研究主线与开题报告完全吻合，并在执行过程中顺应最新学术与工业界发展进行了三项良性扩展与聚焦：
-\begin{enumerate}
-  \item \textbf{量化评测对象与格式更新}：将算法侧伪量化评测对象更新为最新开源的 Qwen3 多尺度模型系列，并完整纳入 NVFP4 与 HiF4 两类工业界最新层次化微缩放格式，使硬件规格更具前沿代表性。
-  \item \textbf{新增商业 GPU 标尺精度闭环}：在微架构重构阶段新增了基于 256-bit MPFR 真值与 NVIDIA B200 实测对标的 30.85 万笔压测位宽寻优实验，从数值工程角度严格论证了内部移位位宽的合理性。
-  \item \textbf{算力配比探索谱系扩展}：针对最新发布的 AWS Trainium3（\ratio{1}{4}{4}）及 NVIDIA/AMD/华为最新路线图，将非对称算力配比 RTL 与 PPA 实测范围扩展至 11 种，完整覆盖偏 FP4、偏 FP8 及均衡扩展三类路线。
-\end{enumerate}
+全模型 64 层连同末位置词表投影共含 $64\times9+1=577$ 项矩阵计算。取 $L=4096$，上述三类计算量分别为 49.478、206.158 和 17.596\,TFLOP，加上词表投影共约 273.234\,TFLOP。例如，若线性层使用 FP4、注意力内积使用 FP8、词表投影保留 BF16，便可按精度分别汇总计算量，与表~\ref{tab:chip} 的三列算力对应。这里的精度分配用于演示建模方法，仍需在 32B 模型上独立验证。
 
-\subsection{当前阶段存在的主要问题}
+\subsection{阶段性成果}
 
-在已取得阶段性进展的基础上，当前工作仍存在以下两方面有待深入完善的问题：
-\begin{enumerate}
-  \item \textbf{面向 Prefill 的非理想计算利用率与扩展路径建模尚待深化}：当前多模型 DSE 建模已完整耦合实测单 DP 面积/功耗、芯片双约束暗硅截断与真实上下文 Trace，但仍基于理想满载利用率假设，尚未显式刻画宽 $K$ 扩展在较小矩阵维度（如部分注意力头维）下的填充利用率损耗，以及同配比下不同扩展路线（单 DP 归约维 $K$ 扩展与并联独立低精度单元的 $N$ 扩展）及多业务 Prefill 分布下的系统权衡。
-  \item \textbf{物理实现层级边界局限}：当前 11 种配比的硬件 PPA 数据基于 12\,nm 逻辑综合后网表与门级开关活动率估算（时钟树综合与布局布线前），尚未评估更宽配比在高密度二维阵列布局布线下的连线拥塞与互连功耗税，后续需在系统建模中补充边界敏感性分析。
-\end{enumerate}
+已完成参数化多精度点积单元的 Verilog 实现、数值参考模型及从功能验证到综合和功耗分析的评测流程。相关工作形成论文《DP-Puzzle: Exploring Throughput Ratios in Multi-Precision Tensor Cores with Composable Dot-Product Units》，已投稿 DAC 2027，正在审稿。参与完成的 TensorGauge\cite{tensorgauge} 和 TensorForge 工作分别发表于 ARITH 2026 和 ICCAD 2026。发明专利《一种张量计算协处理器》（申请号 202511404187.6）已进入实质审查阶段。
 
-% =========================================================================
-% 第 4 章 下一阶段研究内容与工作计划
-% =========================================================================
+\section{存在的主要问题及与开题报告的调整}
+
+开题时计划采用 Chisel 构建参数化硬件，并从系统推理性能评价算力配比。现阶段采用手写 Verilog 和独立数值参考模型，在单个点积单元上明确各级位宽、寄存器使能和运算器复用关系，完成多种配比的同条件比较。阵列及多核部分目前采用解析模型，硬件验证范围限于单个点积单元。
+
+目前的功耗数据以 MXFP8 和 MXFP4 代表两种低精度模式。NVFP4 和 HiF4 涉及额外尺度乘法，其功耗尚需分别测量。芯片模型暂未计入未激活核的功耗，也未校准阵列分块、数据供给和调度损失。现阶段结果用于比较预算内峰值算力，尚不能直接推算首词元时延或端到端推理速度。
+
 \section{下一阶段研究内容与工作计划}
 
-在前期已完整打通“多格式量化实证—高复用多精度微架构—精度边界—11 种配比真实 PPA—多模型双约束 DSE 选型”全链路的基础上，下一阶段将聚焦系统建模纵深扩展与学位论文高质量撰写，具体安排如下：
+2026 年 12 月至 2027 年 1 月，补充不同缩放格式的功耗评估，结合 Qwen3 的投影、前馈和注意力矩阵形状，计算原生点积长度与实际归约维度不整除时的利用率，比较增加点积长度与增加独立低精度单元两种方案。
 
-\begin{enumerate}
-  \item \textbf{深化面向 Prefill 场景的算力配比精细化建模与扩展路径对照}：坚持聚焦算力主导的 Prefill 场景，避免引入与配比弱相关的片外访存不确定性；在现有多模型 DSE 框架基础上，重点补齐算子维度对齐与阵列分块利用率建模、同配比下归约维 $K$ 扩展与并联独立低精度单元 $N$ 扩展的系统级权衡分析，以及多业务 Prefill 上下文分布下的敏感性验证，使算力配比选型准则更加严谨完备。
-  \item \textbf{学位论文全稿撰写与全链路图表规范化}：系统整合量化实证、高复用多精度 DP 微架构与精度验证、11 种非对称配比 PPA 剖析以及多模型软硬件联合成本-收益建模四章主体内容，完成全链路实验数据交叉核验与学位论文初稿撰写。
-  \item \textbf{论文修改、盲审与毕业答辩准备}：根据校内导师与企业导师的审阅意见开展多轮修改润色，按学院时间节点完成格式审查、学位论文送审及最终毕业答辩。
-\end{enumerate}
+2027 年 2 月至 3 月，结合不同输入长度和精度分配，评估预填充阶段各类矩阵计算的完成时间，明确低精度计算收益能够补偿高精度算力损失的负载条件，完成学位论文初稿及实验数据复核。
 
-\begin{table}[!htbp]
-  \centering
-  \caption{下一阶段工作进度安排}
-  \label{tab:schedule}
-  \zihao{5}
-  \begin{tabularx}{\textwidth}{l Y}
-    \toprule
-    \textbf{阶段划分} & \textbf{核心研究任务与可检查里程碑} \\
-    \midrule
-    阶段 A（Prefill 建模深化） & 聚焦 Prefill 场景补齐算子维度填充利用率、$K/N$ 扩展路径对照及多业务 Trace 敏感性分析，定型配比选型实验 \\
-    阶段 B（学位论文初稿） & 整合微架构设计、精度边界、11 配比 PPA 与多模型 DSE 选型结论，完成硕士学位论文全稿撰写与数据复核 \\
-    阶段 C（定稿与毕业答辩） & 推进校企导师多轮审阅修改、学术不端检测、盲审送审及最终硕士学位论文答辩 \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+2027 年 4 月，根据校内外导师意见修改论文，完成送审材料和答辩准备。
 
-% =========================================================================
-% 参考文献
-% =========================================================================
 \clearpage
 \section{参考文献}
 \vspace{12bp}
-\renewcommand{\bibsection}{}
+\renewcommand{\bibsection}{}\renewcommand{\baselinestretch}{1.16}
 \bibliographystyle{gbt7714-numerical}
 \bibliography{references}
 
