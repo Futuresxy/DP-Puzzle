@@ -3,9 +3,14 @@
 \RequirePackage{fix-cm}
 \documentclass[10.5pt,compsoc,UTF8]{CjC}
 \usepackage{xeCJK}
-\setCJKmainfont[Language=Chinese Simplified,BoldFont={NotoSerifCJKsc-Bold}]{NotoSerifCJKsc-Regular}
-\setCJKsansfont[Language=Chinese Simplified,BoldFont={NotoSansCJKsc-Bold}]{NotoSansCJKsc-Regular}
-\setCJKmonofont[Language=Chinese Simplified]{NotoSansCJKsc-Regular}
+% 开题报告采用 Fandol 中文字族和 Latin Modern 西文字族。
+\defaultCJKfontfeatures{}
+\setCJKmainfont[BoldFont=FandolSong-Bold.otf,ItalicFont=FandolKai-Regular.otf]{FandolSong-Regular.otf}
+\setCJKsansfont[BoldFont=FandolHei-Bold.otf]{FandolHei-Regular.otf}
+\setCJKmonofont{FandolFang-Regular.otf}
+% “昇”等 Fandol 缺字使用 Noto Serif CJK SC 补齐。
+\xeCJKsetup{AutoFallBack=true}
+\setCJKfallbackfamilyfont{\CJKrmdefault}[Script=CJK,Language=Chinese Simplified,BoldFont=NotoSerifCJKsc-Bold]{NotoSerifCJKsc-Regular}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs,tabularx,array,multirow}
 \usepackage{xcolor}
@@ -13,35 +18,51 @@
 \usepackage{fancyhdr}
 \usepackage{graphicx}
 \usepackage[section]{placeins}
-\usepackage[numbers,super,sort&compress]{natbib}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage{xurl}
 \usepackage[hidelinks,bookmarksnumbered,hypertexnames=false]{hyperref}
 
-\newcommand{\heiti}{\sffamily\bfseries}
+% CjC 的 \zihao 同时设置字号和行距，小五号正文的基线间距约为 15.2 bp。
+\renewcommand{\baselinestretch}{1.3}
+\newcommand{\heiti}{\sffamily}
+\newcommand{\coverlabel}[1]{\makebox[4cm][s]{\xeCJKsetup{CJKglue=\hfill}#1}}
 \newcommand{\reporttitle}{面向LLM量化的多精度硬件架构设计与算力配比优化}
+\newcommand{\reporthead}[1]{\zihao{5-}\raisebox{4bp}[0pt][0pt]{#1}}
 \fancypagestyle{midterm}{%
   \fancyhf{}
-  \fancyhead[LO,RE]{\zihao{5-}\reporttitle}
-  \fancyhead[LE,RO]{\zihao{5-}\thepage}
+  \fancyhead[LO]{\reporthead{\hspace*{1em}\reporttitle}}
+  \fancyhead[RE]{\reporthead{\reporttitle\hspace*{1em}}}
+  \fancyhead[LE]{\reporthead{\hspace*{1em}\thepage}}
+  \fancyhead[RO]{\reporthead{\thepage\hspace*{1em}}}
   \renewcommand{\headrulewidth}{0.5pt}
 }
-\DeclareRobustCommand{\midtermcontentsheading}{\zihao{3}\heiti\centerline{目\quad 录}}
+\DeclareRobustCommand{\midtermcontentsheading}{\zihao{3}\heiti\bfseries\centerline{目\quad 录}}
 \renewcommand{\contentsname}{\texorpdfstring{\midtermcontentsheading}{目录}}
-\renewcommand{\figurename}{图}
-\renewcommand{\tablename}{表}
-\captiondelim{\quad}
-\captionnamefont{\zihao{5-}}
-\captiontitlefont{\zihao{5-}}
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+% 在 CjC 初始化 ccaption 后设置题注。短题注居中，长题注按标题文字悬挂缩进。
+\AtBeginDocument{%
+  \captiondelim{\quad}
+  \captionnamefont{\zihao{5}\bfseries}
+  \captiontitlefont{\zihao{5}\mdseries}
+  \hangcaption
+}
+% 优先让插图与说明文字同页，避免半页大小的插图独占一页。
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\clubpenalty=10000
+\widowpenalty=10000
 \graphicspath{{figures/}}
 \hypersetup{pdftitle={面向LLM量化的多精度硬件架构设计与算力配比优化——中期检查报告},pdfauthor={宋晓有}}
 \setcounter{tocdepth}{2}
-\renewcommand{\bibfont}{\zihao{5-}}
+\renewcommand{\bibfont}{\zihao{5}}
 \setlength{\bibsep}{0pt}
-\setlength{\parindent}{2em}
 \setlength{\emergencystretch}{2em}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcommand{\ratio}[3]{\ensuremath{#1\!:\!#2\!:\!#3}}
-\newcommand{\tabnote}[1]{\par\smallskip\begin{minipage}{\linewidth}\zihao{5-}#1\end{minipage}}
+\newcommand{\tabnote}[1]{\par\smallskip\begin{minipage}{\linewidth}\zihao{6}#1\end{minipage}}
 \lstdefinestyle{jsonstyle}{%
   basicstyle=\ttfamily\zihao{5-},
   backgroundcolor=\color{black!3},
@@ -67,25 +88,24 @@
 % =========================================================================
 \begin{titlepage}
   \begin{center}
-    \vspace{2cm}
-    {\zihao{2}\bfseries 面向LLM量化的多精度硬件架构设计\par 与算力配比优化\par}
+    {\zihao{2}\bfseries \reporttitle\par}
     \vspace{1.5cm}
     {\zihao{3}\heiti 清华大学工程硕博士培养改革专项工程硕士生\par 学位论文中期检查报告\par}
-    \vspace{3.8cm}
+    \vspace{4cm}
     {\zihao{4}
-    \renewcommand{\arraystretch}{1.25}
+    \renewcommand{\arraystretch}{1.2}
     \begin{tabular}{lc}
-      \makebox[4cm][l]{研究生姓名}： & \makebox[7cm][c]{宋晓有} \\ \cline{2-2}
-      \makebox[4cm][l]{学号}： & \makebox[7cm][c]{2024211104} \\ \cline{2-2}
-      \makebox[4cm][l]{院系}： & \makebox[7cm][c]{集成电路学院} \\ \cline{2-2}
-      \makebox[4cm][l]{专业}： & \makebox[7cm][c]{电子信息} \\ \cline{2-2}
-      \makebox[4cm][l]{联合培养单位}： & \makebox[7cm][c]{华为技术有限公司} \\ \cline{2-2}
-      \makebox[4cm][l]{领域}： & \makebox[7cm][c]{计算机体系结构} \\ \cline{2-2}
-      \makebox[4cm][l]{学校指导教师}： & \makebox[7cm][c]{何虎} \\ \cline{2-2}
-      \makebox[4cm][l]{企业指导教师}： & \makebox[7cm][c]{张帼玮} \\ \cline{2-2}
+      \coverlabel{研究生姓名}： & \makebox[7cm][c]{宋晓有} \\ \cline{2-2}
+      \coverlabel{学号}： & \makebox[7cm][c]{2024211104} \\ \cline{2-2}
+      \coverlabel{院系}： & \makebox[7cm][c]{集成电路学院} \\ \cline{2-2}
+      \coverlabel{专业}： & \makebox[7cm][c]{电子信息} \\ \cline{2-2}
+      \coverlabel{联合培养单位}： & \makebox[7cm][c]{华为技术有限公司} \\ \cline{2-2}
+      \coverlabel{领域}： & \makebox[7cm][c]{计算机体系结构} \\ \cline{2-2}
+      \coverlabel{学校指导教师}： & \makebox[7cm][c]{何虎} \\ \cline{2-2}
+      \coverlabel{企业指导教师}： & \makebox[7cm][c]{张帼玮} \\ \cline{2-2}
     \end{tabular}\par}
     \vfill
-    {\zihao{4}二〇二六年\quad 十二月\par}
+    {\zihao{4}二〇二六年\quad 十二月\par}\vspace{2bp}
   \end{center}
 \end{titlepage}
 
@@ -95,7 +115,7 @@
 \raggedbottom
 \thispagestyle{empty}
 \zihao{5-}
-\vspace*{-13mm}
+\setlength{\parindent}{2em}
 \noindent 宋晓有 \hfill 《\reporttitle》\hfill 2026 年 12 月\par
 \noindent\rule[0.25\baselineskip]{\textwidth}{1pt}
 \tableofcontents
@@ -112,7 +132,7 @@
 截至中期检查，本课题已完成约 85\% 的核心研究工作：（1）参考 RaZeR 评估框架在 Qwen3-4B/8B/14B 上完成 10 种主流浮点与微缩放格式的线性层权重-激活双量化评测，明确了 4-bit 需原生支持 NVFP4/HiF4 多级细粒度缩放、8/6-bit 优选 MXFP8 E4M3 与 MXFP6 E2M3、以及大参数下线性层对 FP4 更友好而敏感层仍需高精度的硬件设计规格；（2）提出高复用、可扩展的 Lane-Group-DP 三层解耦点积微架构（8 级流水、$II=1$），支持 9 种格式及多级缩放；构建了基于 256-bit MPFR 真值与 NVIDIA B200 实测标尺的 308,500 笔多维精度测试集，锁定两级移位位宽为 27\,bit / 36\,bit，并在 12\,nm 工艺下通过并行度折中定型基线 $K_{\mathrm{BF16}}=16$，全格式 1.20\,GHz 能效与面效分别达 11.99\,TFLOPS/W 与 10.76\,TFLOPS/mm$^2$，显著领先同类多精度点积单元；（3）设计三类低精度专用计算组，沿归约维 $K$ 模块化拼接构建覆盖 \ratio{1}{2}{4} 至 \ratio{1}{8}{16} 的 11 种非对称算力配比 RTL，完成 12\,nm 1.00\,GHz 综合与真实负载门级功耗评估，量化揭示了低精度扩容的“亚线性面积杠杆收益”以及 FP8 扩容功耗增幅远高于 FP4 的物理规律；（4）构建了耦合实测 PPA、芯片等面积/等功耗双约束、通用模型 JSON 模板、真实 Agent 上下文长度 Trace 加权与 \texttt{P0--P5} 六阶段单调迁移的多模型 DSE 评估框架，基于几何平均（GM）、最小最大遗憾（Minimax Regret）与保底帕累托前沿完成 5 大代表架构评估，揭示了暗硅功耗墙截断效应，并系统给出了“均衡抗风险（\ratio{1}{4}{8}）”与“守底线一技之长（\ratio{1}{2}{8} / \ratio{1}{4}{4} / \ratio{1}{2}{12}）”两类芯片选型准则。下一阶段将继续聚焦算力主导的 Prefill 场景，进一步深化算子分块利用率、不同阵列扩展路径（$K$ 扩展与 $N$ 扩展）及多业务 Trace 分布下的配比敏感性建模，并高质量完成学位论文撰写与答辩。
 
 \smallskip
-\noindent{\heiti 关键词}\quad 大语言模型量化；微缩放浮点格式；多精度点积单元；非对称算力配比；软硬件协同建模
+\noindent{\heiti\bfseries 关键词}\quad 大语言模型量化；微缩放浮点格式；多精度点积单元；非对称算力配比；软硬件协同建模
 
 % =========================================================================
 % 第 1 章 选题背景与课题总体路线
@@ -129,10 +149,11 @@
   \centering
   \caption{主流工业界 AI 芯片张量算力规格与配比分化（稠密矩阵峰值，单位：PFLOP/s）}
   \label{tab:industry-ratios}
-  \zihao{5-}
-  \begin{tabularx}{\textwidth}{l l c c c c}
+  \zihao{5}
+  \setlength{\tabcolsep}{2pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l c c c c@{}}
     \toprule
-    厂商 & 代表产品 & BF16 & MXFP8/FP8 & MXFP4/FP4 & 归一化配比（BF16:FP8:FP4） \\
+    \textbf{厂商} & \textbf{代表产品} & \textbf{BF16} & \textbf{MXFP8/FP8} & \textbf{MXFP4/FP4} & \textbf{归一化配比（BF16:FP8:FP4）} \\
     \midrule
     \multirow{3}{*}{NVIDIA\cite{nvidiahgx,nvidiaverarubin}} & B200 SXM & 2.250 & 4.500 & 9.000 & \ratio{1}{2}{4} \\
      & B300 SXM & 2.250 & 4.500 & 13.500 & \textbf{\ratio{1}{2}{6}} \\
@@ -147,7 +168,7 @@
     \multirow{2}{*}{Huawei\cite{huawei950,huawei960roadmap}} & Ascend 950PR & 0.432 & 0.865 & 1.730 & \ratio{1}{2}{4} \\
      & Ascend 960PR$^\dagger$ & 1.000 & 2.000 & 8.000 & \textbf{\ratio{1}{2}{8}} \\
     \bottomrule
-  \end{tabularx}
+  \end{tabular*}
   \tabnote{注：表中均为单芯片稠密矩阵峰值算力，配比按各芯片 BF16 算力归一化；$^\dagger$表示公开路线图规划目标。}
 \end{table}
 
@@ -179,7 +200,9 @@
 \begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.92\textwidth]{formats_bit_layout.png}
-  \caption{本课题面向的主流高精度与异构微缩放（MX / NVFP4 / HiF4）数值格式位布局与共享粒度\cite{ocpmx2023,nvidia2025nvfp4,hifloat4}}
+  \normalcaption
+  \captionstyle{\centering}
+  \caption{本课题面向的主流高精度与异构微缩放（MX / NVFP4 / HiF4）\mbox{数值格式位布局与共享粒度\cite{ocpmx2023,nvidia2025nvfp4,hifloat4}}}
   \label{fig:formats-layout}
 \end{figure}
 
@@ -208,10 +231,11 @@
   \centering
   \caption{Qwen3 系列模型线性层权重与激活双量化精度评测结果（参考 RaZeR 框架\cite{qwen3technicalreport,razer}）}
   \label{tab:qwen3-quant}
-  \zihao{5-}
-  \begin{tabularx}{\textwidth}{l c c c c c c}
+  \zihao{5}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c c c c@{}}
     \toprule
-    \multirow{2}{*}{量化格式} & \multicolumn{2}{c}{Qwen3-4B} & \multicolumn{2}{c}{Qwen3-8B} & \multicolumn{2}{c}{Qwen3-14B} \\
+    \multirow{2}{*}{\textbf{量化格式}} & \multicolumn{2}{c}{\textbf{Qwen3-4B}} & \multicolumn{2}{c}{\textbf{Qwen3-8B}} & \multicolumn{2}{c}{\textbf{Qwen3-14B}} \\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
      & PPL$\downarrow$ & 准确率(\%)$\uparrow$ & PPL$\downarrow$ & 准确率(\%)$\uparrow$ & PPL$\downarrow$ & 准确率(\%)$\uparrow$ \\
     \midrule
@@ -226,24 +250,25 @@
     \textbf{NVFP4} & \textbf{13.94} & \textbf{65.00} & \textbf{10.01} & \textbf{72.75} & \textbf{8.92} & \textbf{76.61} \\
     \textbf{HiF4} & \textbf{15.17} & \textbf{66.51} & \textbf{10.18} & \textbf{71.95} & \textbf{9.02} & \textbf{76.18} \\
     \bottomrule
-  \end{tabularx}
+  \end{tabular*}
 \end{table}
 
 \begin{table}[!htbp]
   \centering
   \caption{不同数值格式档位的有效位宽与 14B 模型权重显存压缩收益}
   \label{tab:weight-compression}
-  \zihao{5-}
-  \begin{tabularx}{\textwidth}{Y c c c c}
+  \zihao{5--}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c c@{}}
     \toprule
-    数值格式档位 & 共享块大小 & 含 Scale 有效位宽 & 显存压缩比 & 14B 权重占用 \\
+    \textbf{数值格式档位} & \textbf{共享块大小} & \textbf{含 Scale 有效位宽} & \textbf{显存压缩比} & \textbf{14B 权重占用} \\
     \midrule
     BF16（高精度基准） & --- & 16.00\,bit & 1.00$\times$ & $\approx$28.0\,GB \\
     MXFP8 / INT8 & 32 / Channel & 8.25 / 8.00\,bit & 1.94$\times$ / 2.00$\times$ & $\approx$14.4\,GB \\
     MXFP6（E2M3/E3M2） & 32 & 6.25\,bit & 2.56$\times$ & $\approx$10.9\,GB \\
     \textbf{NVFP4 / HiF4（对比 MXFP4）} & \textbf{16 / 64（32）} & \textbf{4.50\,bit（4.25\,bit）} & \textbf{3.56$\times$（3.76$\times$）} & \textbf{$\approx$7.9\,GB} \\
     \bottomrule
-  \end{tabularx}
+  \end{tabular*}
 \end{table}
 
 综合表~\ref{tab:qwen3-quant} 与表~\ref{tab:weight-compression}，本课题凝练出三条直接指导硬件微架构设计的核心结论：
@@ -308,10 +333,10 @@
   \caption{本文全格式基线点积单元与同类多精度点积单元 PPA 横向对比}
   \label{tab:related-ppa}
   \zihao{5-}
-  \setlength{\tabcolsep}{4pt}
+  \setlength{\tabcolsep}{3pt}
   \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c c c c@{}}
     \toprule
-    对比指标 & Ten-Four v3\cite{rout2026tenfourv3}（原始 $|$ 14\,nm$^\ddagger$） & TransDot\cite{transdot2026} & MiniFloats\cite{bertaccini2024minifloats} & \textbf{本文（DP-Puzzle）} \\
+    \textbf{对比指标} & \textbf{Ten-Four v3\cite{rout2026tenfourv3}（原始 $|$ 14\,nm$^\ddagger$）} & \textbf{TransDot\cite{transdot2026}} & \textbf{MiniFloats\cite{bertaccini2024minifloats}} & \textbf{本文（DP-Puzzle）} \\
     \midrule
     工艺 / 电压 & 7\,nm (0.70\,V) $|$ 14\,nm$^\ddagger$ & 12\,nm / 0.80\,V & 12\,nm / 0.80\,V & \textbf{12\,nm / 0.70\,V} \\
     工作频率（GHz） & 1.58 $|$ 1.40 & 1.00 & 1.26 & \textbf{1.20} \\
@@ -390,7 +415,7 @@
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{l c c c c c c c c}
     \toprule
-    配比 & 工业对标 & 面积($\mu$m$^2$) & 相对面积 & BF16(mW) & FP8(mW) & FP4(mW) & 主扩精度面效变化 & 主扩精度能效变化 \\
+    \textbf{配比} & \textbf{工业对标} & \textbf{面积($\mu$m$^2$)} & \textbf{相对面积} & \textbf{BF16(mW)} & \textbf{FP8(mW)} & \textbf{FP4(mW)} & \textbf{主扩精度面效变化} & \textbf{主扩精度能效变化} \\
     \midrule
     \ratio{1}{2}{4} & B200/950PR & 13,843.5 & 1.00$\times$ & 12.62 & 13.93 & 10.28 & 基线 & 基线 \\
     \textbf{\ratio{1}{2}{6}} & B300 & 16,209.0 & 1.17$\times$ & 12.83 & 14.16 & 13.22 & FP4 +28.1\% & FP4 +16.6\% \\
@@ -444,6 +469,7 @@
 
 在大模型负载侧，现代推理架构差异显著：传统稠密或同构混合专家（MoE）模型各层结构完全一致，仅需依据层数、隐藏维度、注意力头数与专家配置即可直接展开全网计算量；而前沿异构模型往往引入跨层键值复用、滑窗注意力、稀疏索引器等复杂机制，若逐层展开成数千行算子明细，既不利于跨模型复用，也难以把握计算瓶颈的本质。为此，本文采用“抓大放小”的声明式核心矩阵乘配置方法，将任意待评估模型抽象为结构化的 JSON 描述文件。对于传统同构模型，配置模型超参数与原生精度即可自动展开；对于复杂异构模型，用户只需列出占计算量主体的核心矩阵乘算子，并将同角色、同精度且维度对称的矩阵乘（如 MoE 的门控/升维/降维投影，或注意力的 $QK^\top$ 与 $PV$）合并描述，为每类算子指明其所属标准角色、原生精度、有效层数以及随上下文长度 $L$ 变化的计算形态（涵盖与 $L$ 呈线性的稠密投影、与 $L$ 无关的常量输出头、与 $L^2$ 成正比的因果全注意力与索引器、以及分别受限于窗口 $W$ 与稀疏度 $K$ 的滑窗和稀疏注意力）。以下给出 DeepSeek-V4.1-Flash 核心矩阵乘配置节选，以说明待评估模型的具体组织方式：
 
+\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}[style=jsonstyle]
 {
   "arch": "gemm_template", "name": "DeepSeek-V4.1-Flash", "max_context": 1048576,
@@ -459,6 +485,7 @@
   ]
 }
 \end{lstlisting}
+\end{minipage}
 
 经与 DeepSeek-V4.1-Flash 完整的 8,294 行逐层算子账本比对，上述仅包含 11 个核心算子项的精简模板在真实请求分布加权下的总计算量误差仅为 $-3.9\%$，其中 BF16 与 FP4 计算量的误差分别低至 $-0.2\%$ 与 $-0.1\%$，在大幅降低建模复杂度的同时完整保留了各精度的计算占比特征。
 
@@ -477,7 +504,7 @@
   \zihao{5-}
   \begin{tabularx}{\textwidth}{l c c c c c Y}
     \toprule
-    阶段 & 路由/稠密前馈 & 共享专家 & 注意力投影 & 主注意力核心 & 头与控制类 & 对应量化部署演进阶段 \\
+    \textbf{阶段} & \textbf{路由/稠密前馈} & \textbf{共享专家} & \textbf{注意力投影} & \textbf{主注意力核心} & \textbf{头与控制类} & \textbf{对应量化部署演进阶段} \\
     \midrule
     P0 & 原生精度 & 原生精度 & 原生精度 & 原生精度 & 原生精度 & 模型官方原生发布状态 \\
     P1 & \textbf{FP8} & \textbf{FP8} & \textbf{FP8} & 原生精度 & 原生精度 & 主流稳健 FP8 推理（线性层 FP8） \\
@@ -588,10 +615,10 @@
   \centering
   \caption{下一阶段工作进度安排}
   \label{tab:schedule}
-  \zihao{5-}
+  \zihao{5}
   \begin{tabularx}{\textwidth}{l Y}
     \toprule
-    阶段划分 & 核心研究任务与可检查里程碑 \\
+    \textbf{阶段划分} & \textbf{核心研究任务与可检查里程碑} \\
     \midrule
     阶段 A（Prefill 建模深化） & 聚焦 Prefill 场景补齐算子维度填充利用率、$K/N$ 扩展路径对照及多业务 Trace 敏感性分析，定型配比选型实验 \\
     阶段 B（学位论文初稿） & 整合微架构设计、精度边界、11 配比 PPA 与多模型 DSE 选型结论，完成硕士学位论文全稿撰写与数据复核 \\
@@ -604,9 +631,8 @@
 % 参考文献
 % =========================================================================
 \clearpage
-\phantomsection
-\addcontentsline{toc}{section}{参考文献}
-\section*{参考文献}
+\section{参考文献}
+\vspace{12bp}
 \renewcommand{\bibsection}{}
 \bibliographystyle{gbt7714-numerical}
 \bibliography{references}
