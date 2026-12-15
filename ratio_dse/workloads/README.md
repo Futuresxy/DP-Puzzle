@@ -8,7 +8,8 @@
 | `attention.type = causal_gqa` | 给出查询头数 H、KV 头数 J 和每头宽度 d。要求 H 能整除分配到 J 组，显式填写 d |
 | `ffn.type = dense_swiglu` | `intermediate_size` 给出中间宽度 F |
 | `ffn.type = routed_swiglu` | `moe_intermediate_size` 给出单专家 F，`num_experts` 给出总专家数 E，`top_k` 给出每 token 的激活数 |
-| `default_precision` | 缺省 BF16。可在可选的 `default_precisions` 对象中用展开后的算子名逐项覆盖 |
+| `attention.precisions` | 分别设置 `q_proj`、`k_proj`、`v_proj`、`o_proj`、`qk`、`pv` 的初始计算精度 |
+| `ffn.precisions` | 设置 `gate`、`up`、`down` 的初始计算精度。MoE 另支持 `router` |
 | `native_context`、`max_context` | 原生上限和分析上限。省略前者时取后者。两者不同时须填写 `context_extension` |
 | `lm_head` | 可选的 `vocab_size` 与 `positions = last` 元数据。当前分析跳过该项 |
 
@@ -31,7 +32,9 @@
 
 QK 和 PV 的 M/N/K 给出每头的逻辑形状。两项各自只计每头 S(S+1)/2 个有效配对。MoE 的 M 是专家分派后的合计行数。Router 每个 token 计算一次，不能乘 top_k。
 
-[精度策略](migrations/quantization_recipes.json) 的情景按文件顺序继承 `parent`，在 `changes` 中按角色指定目标计算格式。开启 `monotonic` 后，已有的更低位宽保留。比如 `"default_precisions": {"attn.qk": "TF32", "attn.pv": "FP16"}` 在 Q0 保留两种计算格式，Q2 会把它们映射到 FP8。新增配方无需修改解析器。
+在 `attention` 中写入 `"precisions": {"qk": "TF32", "pv": "FP16"}` 即可分别指定 QK 和 PV。模块内设置优先于旧版顶层 `default_precisions`，未指定的算子沿用 `default_precision`，缺省为 BF16。
+
+[精度策略](migrations/quantization_recipes.json) 按文件顺序继承 `parent`，在 `changes` 中按角色指定目标计算格式。默认 Q0 保留上述设置，Q2 将两项映射到 FP8。开启 `monotonic` 后，已有的更低位宽保留。
 
 | 情景 | FFN / 专家 | Q/K/V/O 投影 | QK 和 PV | MoE Router |
 |---|---|---|---|---|

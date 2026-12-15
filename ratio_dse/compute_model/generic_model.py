@@ -91,8 +91,14 @@ def load_block_config(raw):
     for proj, k, n in [('gate', hidden, width), ('up', hidden, width), ('down', width, hidden)]:
         add(f'{prefix}.{proj}', role, k=k, n=n, top_k=top_k)
 
+    # 模块内用短名称，展开时统一到已有算子名。局部设置优先于旧的顶层配置。
+    precisions = dict(raw.get('default_precisions', {}))
+    for group, block in [('attn', attention), (prefix, ffn)]:
+        for key, value in block.get('precisions', {}).items():
+            name = 'moe.router' if group == 'routed' and key == 'router' else f'{group}.{key}'
+            precisions[name] = value
     return GemmTemplateConfig(name=raw['name'], operators=tuple(operators),
-                              precisions=raw.get('default_precisions', {}), **_context_limits(raw))
+                              precisions=precisions, **_context_limits(raw))
 
 
 def load_legacy_block(raw):

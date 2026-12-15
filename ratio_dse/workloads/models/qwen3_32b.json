@@ -7,17 +7,24 @@
     "type": "causal_gqa",
     "num_attention_heads": 64,
     "num_key_value_heads": 8,
-    "head_dim": 128
+    "head_dim": 128,
+    "precisions": {
+      "q_proj": "BF16", "k_proj": "BF16",
+      "v_proj": "BF16", "o_proj": "BF16",
+      "qk": "BF16", "pv": "BF16"
+    }
   },
   "ffn": {
     "type": "dense_swiglu",
-    "intermediate_size": 25600
+    "intermediate_size": 25600,
+    "precisions": {
+      "gate": "BF16", "up": "BF16", "down": "BF16"
+    }
   },
   "lm_head": {
     "vocab_size": 151936,
     "positions": "last"
   },
-  "default_precision": "BF16",
   "max_context": 131072,
   "native_context": 32768,
   "context_extension": "YaRN"

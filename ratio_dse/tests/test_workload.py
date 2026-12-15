@@ -1,5 +1,6 @@
 """保留同构层、映射和单模型输出的关键回归。"""
 import csv
+import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -8,6 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from compute_model.generic_model import load_block_config, template_prefill_work
 from compute_model.workload import load_model
 from dse.evaluate import operator_cost
 from dse.run_operator_dse import main
@@ -39,10 +41,15 @@ class DseTest(unittest.TestCase):
         self.assertEqual(ops['routed.down']['k'], 768)
 
     def test_precision_and_padding(self):
-        op = operators('qwen3_32b', 24)['attn.pv']
+        raw = json.loads((MODELS / 'qwen3_30b_a3b.json').read_text())
+        raw['attention']['precisions'].update(qk='TF32', pv='FP16')
+        raw['ffn']['precisions'].update(router='FP32', gate='FP4')
+        ops = {o['kernel']: o for o in template_prefill_work(24, load_block_config(raw))}
+        for name, mode in [('attn.qk', 'TF32'), ('attn.pv', 'FP16'), ('moe.router', 'FP32'), ('routed.gate', 'FP4')]:
+            self.assertEqual(ops[name]['precision'], mode)
         hw = {'BF16': dict(active=36, k_native=16, tflops=100)}
         for mode, rate, k in [('FP16', 100, 32), ('FP32', 50, 24), ('TF32', 50, 24)]:
-            cost = operator_cost(op, mode, hw)
+            cost = operator_cost(ops['attn.pv'], mode, hw)
             self.assertEqual((cost['budget_tflops'], cost['k_padded']), (rate, k))
 
     def test_selected_scenarios(self):
