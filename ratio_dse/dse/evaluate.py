@@ -1,149 +1,116 @@
-"""从各个情景的加速比计算选型指标，并生成 Markdown 报告。"""
-import numpy as np
+"""在相同面积、功耗预算下计算单次 Prefill 的纯计算服务时间。"""
+from math import isfinite
+
+from compute_model.generic_model import context_mode
+from compute_model.workload import PRECISIONS, _resolve_precision
+
+# (活动功耗与算力的参考模式, 原生 K 和吞吐的除数)
+MODE_PROXY = {
+    'BF16': ('BF16', 1), 'FP16': ('BF16', 1),
+    'FP32': ('BF16', 2), 'TF32': ('BF16', 2),
+    'FP8': ('MXFP8', 1), 'FP4': ('MXFP4', 1),
+}
 
 
-def evaluate_ratios(chip, scores, stages):
-    """按配比计算几何平均、最大遗憾、最差加速比和峰值加速比。"""
-    score_map = {}
+def padded_k(k_gemm, k_native):
+    if k_gemm <= 0 or k_native <= 0:
+        raise ValueError('K dimensions must be positive')
+    return ((k_gemm + k_native - 1) // k_native) * k_native
+
+
+def eta_k(k_gemm, k_native):
+    return k_gemm / padded_k(k_gemm, k_native)
+
+
+def format_ctx(length):
+    return f'{length // 1024}K' if length % 1024 == 0 else str(length)
+
+
+def hardware_table(chip, alpha, beta):
+    """按精度保留从单 DP 到激活核数的完整预算计算。"""
+    if not 0 < alpha <= 1 or not 0 < beta <= 1:
+        raise ValueError('alpha and beta must be in (0, 1]')
+    rows, _, _ = chip.hardware(alpha, beta=beta)
+    base = {r['mode']: r['tflops'] for r in rows if r['ratio'] == chip.ratios[chip.base]}
+    if any(not isfinite(r['tflops']) or r['tflops'] <= 0 for r in rows):
+        raise ValueError('All hardware modes require positive throughput within budget')
+    for row in rows:
+        area_only = row['tflops'] * row['physical'] / row['active']
+        row.update(area_only_tflops=area_only, area_only_gain=area_only / base[row['mode']],
+                   budget_gain=row['tflops'] / base[row['mode']])
+    return rows
+
+
+def operator_cost(op, mode, hardware):
+    """hardware 按功耗参考模式索引。FP32 与 TF32 复用 BF16 激活核数。"""
+    proxy, divisor = MODE_PROXY[mode]
+    hw = hardware[proxy]
+    native, remainder = divmod(hw['k_native'], divisor)
+    if remainder:
+        raise ValueError(f'{proxy} K must be divisible by {divisor} for {mode}')
+    rate = hw['tflops'] / divisor
+    k = op['k']
+    eta = eta_k(k, native)
+    if min(op['m'], op['n'], op['repeat'], op['flops']) <= 0:
+        raise ValueError(f"Invalid shape or work for {op['kernel']}")
+    ideal_ms = op['flops'] / (rate * 1e9)
+    return dict(kernel=op['kernel'], role=op['role'], template_index=op['template_index'],
+                heads=op.get('heads'), pairs_per_head=op.get('pairs_per_head'),
+                native_precision=op['precision'], mode=mode, power_mode=proxy,
+                active=hw['active'], budget_tflops=rate, m=op['m'], n=op['n'], k=k,
+                repeat=op['repeat'], flops=op['flops'], k_native=native,
+                k_padded=padded_k(k, native), eta_k=eta,
+                ideal_ms=ideal_ms, padded_ms=ideal_ms / eta)
+
+
+def evaluate_model(model, generate, lengths, policies, monotonic, hardware, baseline):
+    """每个场景共享一份算子形状，按配比分别补齐 K 后串行累加时间。"""
+    by_ratio = {}
+    for row in hardware:
+        by_ratio.setdefault(row['ratio'], {})[row['mode']] = row
+    scores, mixes, details = [], [], []
+    for length in lengths:
+        ops = generate(length, model)
+        if not ops:
+            raise ValueError(f'No Prefill GEMM work for {model.name}')
+        for recipe, mapping in policies.items():
+            case = dict(model=model.name, seq_len=length, context=format_ctx(length),
+                        context_mode=context_mode(length, model), recipe=recipe)
+            work = [(op, _resolve_precision(op['precision'], mapping.get(op['role']), monotonic))
+                    for op in ops]
+            demand = dict.fromkeys(PRECISIONS, 0)
+            for op, mode in work:
+                demand[mode] += op['flops']
+            flops = sum(demand.values())
+            mixes.append(dict(**case, flops=flops, **{p + '_flops': f for p, f in demand.items()}))
+
+            current = {}
+            for ratio, modes in by_ratio.items():
+                costs = [operator_cost(op, mode, modes) for op, mode in work]
+                ideal = sum(o['ideal_ms'] for o in costs)
+                padded = sum(o['padded_ms'] for o in costs)
+                for op in costs:
+                    details.append(dict(**case, ratio=ratio, **op, time_pct=100 * op['padded_ms'] / padded))
+                current[ratio] = dict(**case, ratio=ratio, flops=flops,
+                                      time_ideal_ms=ideal, time_padded_ms=padded,
+                                      workload_tflops=flops / (padded * 1e9), avg_eta_k=ideal / padded)
+
+            best = min(row['time_padded_ms'] for row in current.values())
+            for row in current.values():
+                row.update(speedup_ideal=current[baseline]['time_ideal_ms'] / row['time_ideal_ms'],
+                           speedup_padded=current[baseline]['time_padded_ms'] / row['time_padded_ms'],
+                           throughput_loss=1 - best / row['time_padded_ms'])
+                scores.append(row)
+    return scores, mixes, details
+
+
+def minimax(scores):
+    """所有模型、长度、方案共用同一配比。损失按各场景自身最快吞吐归一化。"""
+    worst = {}
     for row in scores:
-        # 元组 (配比, 情景) 作键，以便直接取到一条加速比记录。
-        key = (row['ratio'], row['scenario'])
-        score_map[key] = row
-
-    # 每个情景各有一个最快候选。它是这一情景的遗憾参照。
-    best_per_stage = {}
-    for scenario in stages:
-        speedups = [score_map[ratio, scenario]['speedup'] for ratio in chip.ratios]
-        best_per_stage[scenario] = max(speedups)
-
-    metrics = {}
-    for ratio in chip.ratios:
-        speedups = {}
-        regrets = {}
-        scenario_speedups = []
-        for scenario in stages:
-            speedup = score_map[ratio, scenario]['speedup']
-            speedups[scenario] = speedup
-            scenario_speedups.append(speedup)
-            regrets[scenario] = 1.0 - speedup / best_per_stage[scenario]
-
-        # 几何平均等于先求对数的平均值，再求指数。
-        geomean = float(np.exp(np.mean(np.log(scenario_speedups))))
-        worst_stage = max(regrets, key=regrets.get)
-        best_stage = max(speedups, key=speedups.get)
-        min_stage = min(speedups, key=speedups.get)
-        metrics[ratio] = {
-            'geomean': geomean,
-            'max_regret': regrets[worst_stage],
-            'worst_stage': worst_stage,
-            'best_stage': best_stage,
-            'best_speedup': speedups[best_stage],
-            'min_stage': min_stage,
-            'min_speedup': speedups[min_stage],
-        }
-    return score_map, metrics
-
-
-def constrained_peak(chip_ratios, metrics, floor):
-    """一技之长型。最差情景先达标，再选最好情景加速比最高的配比。"""
-    best_ratio = None
-    for ratio in chip_ratios:
-        if metrics[ratio]['min_speedup'] >= floor:
-            if best_ratio is None or metrics[ratio]['best_speedup'] > metrics[best_ratio]['best_speedup']:
-                best_ratio = ratio
-    # 并列时保留先读到的配比，与候选表顺序一致。
-    return best_ratio
-
-
-def write_summary(path, chip, hw, scores, cfg):
-    """把已算好的硬件、加速比和选型指标写成 Markdown。"""
-    # 建立 配比 -> 精度 -> 硬件记录 的查找表。
-    by_ratio = {ratio: {} for ratio in chip.ratios}
-    for row in hw:
-        by_ratio[row['ratio']][row['mode']] = row
-    base_ratio = cfg['baseline']
-    base_h = by_ratio[base_ratio]['BF16']['tflops']
-    base_q = by_ratio[base_ratio]['MXFP8']['tflops']
-    base_e = by_ratio[base_ratio]['MXFP4']['tflops']
-    area_budget = hw[0]['area_budget_mm2']
-    power_budget = hw[0]['core_power_budget_w']
-    area_scale = cfg.get('area_scale', '1.0')
-    power_scale = cfg.get('power_scale', '1.0')
-    beta = cfg.get('beta', cfg.get('gamma', '1.0'))
-
-    lines = [
-        '# DP-Puzzle DSE Summary Report',
-        '',
-        f"- **Baseline**: `{base_ratio}` ({chip.n0} cores, {chip.d} DP/core)",
-        f"- **Fixed Budget**: `alpha={cfg['alpha']}`, `lambda_A={area_scale}` (area budget `{area_budget:.2f} mm²`); `beta={beta}`, `lambda_P={power_scale}` (core power budget `{power_budget:.2f} W`)",
-        f"- **Scenarios**: {', '.join(cfg['scenarios'])}",
-        '',
-        '## 1. Hardware Effective Cores & Absolute Throughput (vs Baseline)',
-        '',
-        '| Ratio | Ext | Physical | Active (H/Q/E) | BF16 TFLOPS (Gain) | MXFP8 TFLOPS (Gain) | MXFP4 TFLOPS (Gain) |',
-        '|---|---|---:|---:|---:|---:|---:|',
-    ]
-    for j, ratio in enumerate(chip.ratios):
-        h, q, e = by_ratio[ratio]['BF16'], by_ratio[ratio]['MXFP8'], by_ratio[ratio]['MXFP4']
-        lines.append(
-            f"| `{ratio}` | {chip.ext_types[j]} | {h['physical']} | "
-            f"{h['active']} / {q['active']} / {e['active']} | "
-            f"{h['tflops']:.1f} ({h['tflops']/base_h:.2f}×) | "
-            f"{q['tflops']:.1f} ({q['tflops']/base_q:.2f}×) | "
-            f"{e['tflops']:.1f} ({e['tflops']/base_e:.2f}×) |"
-        )
-
-    # All 用于显示平均时间排序。最优、最差和遗憾只在实际情景间比较。
-    only_stages = list(cfg['scenarios'])
-    stages = [*only_stages, 'All']
-    score_map, metrics = evaluate_ratios(chip, scores, only_stages)
-    ordered = sorted((r for r in scores if r['scenario'] == 'All'), key=lambda r: r['rank'])
-
-    lines.extend([
-        '',
-        '## 2. Workload Speedup & Multi-Scenario Evaluation (Ranked by `All`)',
-        '',
-        '| Rank | Ratio | Ext | ' + ' | '.join(stages) + ' | Geomean | Max Regret | Min Scene | Peak Scene |',
-        '|---:|---|---|' + '|'.join(['---:'] * len(stages)) + '|---:|---:|---|---|',
-    ])
-    for r in ordered:
-        ratio = r['ratio']
-        ext = chip.ext_types[chip.ratios.index(ratio)]
-        vals = ' | '.join(f"{score_map[(ratio, s)]['speedup']:.2f}×" for s in stages)
-        m = metrics[ratio]
-        lines.append(
-            f"| {r['rank']} | `{ratio}` | {ext} | {vals} | "
-            f"{m['geomean']:.2f}× | {m['max_regret']*100:.1f}% ({m['worst_stage']}) | "
-            f"{m['min_stage']} ({m['min_speedup']:.2f}×) | "
-            f"{m['best_stage']} ({m['best_speedup']:.2f}×) |"
-        )
-
-    # 均衡型在所有配比中选择最大遗憾最小者。
-    robust_ratio = min(chip.ratios, key=lambda ratio: metrics[ratio]['max_regret'])
-    rm = metrics[robust_ratio]
-    # 两种保底门槛都用相对 1:2:4 的加速比。若推荐相同，报告只显示一次。
-    peak_90 = constrained_peak(chip.ratios, metrics, 0.90)
-    peak_80 = constrained_peak(chip.ratios, metrics, 0.80)
-    lines.extend([
-        '',
-        '## 3. Architecture Decision Insights',
-        '',
-        f"- **Most Balanced / Robust (Minimax Regret)**: `{robust_ratio}` — "
-        f"max regret **{rm['max_regret']*100:.1f}%** (worst in `{rm['worst_stage']}`), "
-        f"Geomean **{rm['geomean']:.2f}×**, time-weighted `All` **{score_map[(robust_ratio, 'All')]['speedup']:.2f}×**.",
-    ])
-    if peak_90 is not None:
-        m90 = metrics[peak_90]
-        lines.append(
-            f"- **Specialist with 90% Floor (min ≥ 0.90×)**: `{peak_90}` — "
-            f"peak **{m90['best_speedup']:.2f}×** in `{m90['best_stage']}` "
-            f"(min **{m90['min_speedup']:.2f}×** in `{m90['min_stage']}`)."
-        )
-    if peak_80 is not None and peak_80 != peak_90:
-        m80 = metrics[peak_80]
-        lines.append(
-            f"- **Specialist with 80% Floor (min ≥ 0.80×)**: `{peak_80}` — "
-            f"peak **{m80['best_speedup']:.2f}×** in `{m80['best_stage']}` "
-            f"(min **{m80['min_speedup']:.2f}×** in `{m80['min_stage']}`)."
-        )
-    path.write_text('\n'.join(lines) + '\n')
+        ratio = row['ratio']
+        if ratio not in worst or row['throughput_loss'] > worst[ratio]['throughput_loss']:
+            worst[ratio] = row
+    result = [dict(ratio=r, max_loss=s['throughput_loss'], model=s['model'],
+                   context=s['context'], recipe=s['recipe']) for r, s in worst.items()]
+    return sorted(result, key=lambda r: r['max_loss'])

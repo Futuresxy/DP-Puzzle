@@ -1,0 +1,26 @@
+{
+  "arch": "repeated_transformer_block",
+  "name": "Qwen3-30B-A3B",
+  "num_layers": 48,
+  "hidden_size": 2048,
+  "attention": {
+    "type": "causal_gqa",
+    "num_attention_heads": 32,
+    "num_key_value_heads": 4,
+    "head_dim": 128
+  },
+  "ffn": {
+    "type": "routed_swiglu",
+    "num_experts": 128,
+    "top_k": 8,
+    "moe_intermediate_size": 768
+  },
+  "lm_head": {
+    "vocab_size": 151936,
+    "positions": "last"
+  },
+  "default_precision": "BF16",
+  "max_context": 131072,
+  "native_context": 32768,
+  "context_extension": "YaRN"
+}

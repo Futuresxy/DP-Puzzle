@@ -1,5 +1,7 @@
 # DeepSeek-V4.1-Flash Prefill GEMM 与 11 项 JSON 模板
 
+> 历史简化模板说明。当前默认实验仅展开两种 Qwen3 结构，本文数值与 LM Head 口径供后续重审。
+
 对图中的 DeepSeek-V4.1-Flash，仓库用 11 条公式估算一次文本 Prefill 的主要矩阵乘加。**每条公式代表一组可以合计的运算**，例如把 20 层中相同形状的 Q 投影乘以 20，把 MoE 的专家调用合计成 $6L$ 行。对单请求、无前缀缓存、$L=1{,}048{,}576$ token 的 Prefill，模板算出 **23.992121 PFLOP**，Git 历史中的逐层 GEMM 账本算出 **24.933813 PFLOP**。模板按逐层账本为分母低估 **3.78%**。本文的 FLOP 数均按 $1\ \mathrm{MAC}=2\ \mathrm{FLOP}$ 计。 [当前 JSON](../workloads/models/deepseek_v41_simplified.json) · [官方结构图 Figure 3](https://arxiv.org/html/2609.19969v1#S2.F3)
 
 ## 1. 从结构图读出哪些层要算

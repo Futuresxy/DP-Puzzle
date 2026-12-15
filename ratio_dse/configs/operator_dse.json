@@ -1,0 +1,19 @@
+{
+  "hardware": "../area_model/hardware/dp11_k_ext.csv",
+  "hardware_source": {
+    "lab": "hw/lab/dp_ratios_1ghz/2026-12-04-v1/data.csv",
+    "corner": "N12 TT 0.7 V 85 C, 1 GHz, ICG, pre-CTS",
+    "activity": "Qwen3-8B, 512-cycle SAIF proxy"
+  },
+  "models": [
+    "../workloads/models/qwen3_32b.json",
+    "../workloads/models/qwen3_30b_a3b.json"
+  ],
+  "recipes": "../workloads/migrations/quantization_recipes.json",
+  "lengths": [4096, 32768, 131072],
+  "baseline": "1:2:4",
+  "baseline_cores": 36,
+  "core": {"arrays_per_core": 4, "array_m": 8, "array_n": 8},
+  "alpha": "0.327",
+  "beta": "0.65"
+}

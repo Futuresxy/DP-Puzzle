@@ -65,13 +65,16 @@ class Chip:
         # area 保存单 DP 面积（µm²），on 保存三档运行功耗（mW/DP）。
         self.area = [number(row['area_um2']) for row in rows]
         self.on = [[number(row[field]) for field in POWER_FIELDS] for row in rows]
+        if min(self.area) <= 0 or any(min(powers) <= 0 for powers in self.on):
+            raise ValueError('Hardware area and active power must be positive')
+        self.ii = [positive_integer(row['ii_cycles']) for row in rows]
 
         # 计算每种候选在三种精度下的单核算力（FLOP/s）和原生 K 规约维度。
         rates = []
         native_ks = []
         for ratio_index, row in enumerate(rows):
             frequency_hz = number(row['frequency_hz'])
-            initiation_interval = positive_integer(row['ii_cycles'])
+            initiation_interval = self.ii[ratio_index]
             mode_rates = []
             mode_ks = []
             for k_field, eff_field in zip(K_FIELDS, EFF_FIELDS):
@@ -133,9 +136,11 @@ class Chip:
         rows = []
         for ratio_index, ratio in enumerate(self.ratios):
             physical_cores = physical[ratio_index]
+            core_area = self.d * (self.area[ratio_index] + baseline_dp_area * (1 / alpha - 1))
             for mode_index, mode in enumerate(MODES):
                 active_cores = int(active[ratio_index, mode_index])
                 dp_power = self.on[ratio_index][mode_index]
+                native_k = int(self.native_k[ratio_index, mode_index])
 
                 array_used_w = float(self.d * active_cores * dp_power / 1000)
                 dp_power_ratio = dp_power / self.base_max_power
@@ -149,7 +154,12 @@ class Chip:
                     'mode': mode,
                     'physical': physical_cores,
                     'active': active_cores,
+                    'k_native': native_k,
+                    'installed_dps': self.d * physical_cores,
+                    'peak_mac_per_cycle_per_dp': native_k / self.ii[ratio_index],
                     'area_budget_mm2': area_budget_mm2,
+                    'area_used_mm2': float(physical_cores * core_area / 10**6),
+                    'dp_area_fraction': float(self.d * self.area[ratio_index] / core_area),
                     'dp_area_um2': float(self.area[ratio_index]),
                     'dp_active_mw': float(dp_power),
                     'array_power_w': array_used_w,
@@ -158,21 +168,3 @@ class Chip:
                     'tflops': effective_tflops,
                 })
         return rows, physical, active
-
-
-def service_times(work, rates):
-    """按精度计算 FLOP / (FLOP/s)，再对每个候选求和得到秒数。"""
-    demand = np.asarray(work)
-    # 只选计算量大于零的精度列，避免对没有需求的精度做除法。
-    required_modes = demand > 0
-    if not required_modes.any():
-        raise ValueError('No modeled GEMM work in this workload')
-
-    required_rates = rates[:, required_modes]
-    feasible = (required_rates > 0).all(axis=1)
-
-    # 无法完成负载的候选用无穷大秒标记，其余候选将各精度用时相加。
-    times = np.full(len(rates), np.inf)
-    times_by_mode = demand[required_modes] / required_rates[feasible]
-    times[feasible] = times_by_mode.sum(axis=1)
-    return times

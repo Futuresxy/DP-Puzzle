@@ -4,45 +4,54 @@
   "scenarios": [
     {
       "id": "Q0",
-      "label": "Native / BF16",
-      "reference": "原生发布精度（Qwen3 全 BF16；DeepSeek-V4.1 原生 FP8+BF16+FP4 混合）",
+      "label": "Native",
       "parent": null,
       "changes": {}
     },
     {
       "id": "Q1",
-      "label": "FP8 Linear + BF16 Attn",
-      "reference": "DeepSeek-V3 / vLLM / TensorRT-LLM 主流 FP8 线上部署方案",
+      "label": "FP8 linear, BF16 QK/PV",
       "parent": "Q0",
-      "changes": {"ffn": "FP8", "ffn_routed": "FP8", "ffn_shared": "FP8", "attn_proj": "FP8"}
+      "changes": {
+        "ffn": "FP8",
+        "ffn_routed": "FP8",
+        "ffn_shared": "FP8",
+        "attn_proj": "FP8"
+      }
     },
     {
       "id": "Q2",
-      "label": "Full FP8 (incl. Attn)",
-      "reference": "FlashAttention-3 FP8 / SageAttention（全 FP8 推理）",
+      "label": "FP8 backbone",
       "parent": "Q1",
-      "changes": {"attn_core": "FP8"}
+      "changes": {
+        "attn_core": "FP8"
+      }
     },
     {
       "id": "Q3",
-      "label": "FP4 FFN/MoE + FP8 Attn",
-      "reference": "Blackwell GB200 TRT-LLM / vLLM NVFP4-FFN 部署方案",
+      "label": "FP4 FFN, FP8 projection and QK/PV",
       "parent": "Q2",
-      "changes": {"ffn": "FP4", "ffn_routed": "FP4", "ffn_shared": "FP4"}
+      "changes": {
+        "ffn": "FP4",
+        "ffn_routed": "FP4",
+        "ffn_shared": "FP4"
+      }
     },
     {
       "id": "Q4",
-      "label": "FP4 All-Linear + FP8 Attn",
-      "reference": "QuaRot / SpinQuant（全线性层 W4A4 + FP8 Attention）",
+      "label": "FP4 linear, FP8 QK/PV",
       "parent": "Q3",
-      "changes": {"attn_proj": "FP4"}
+      "changes": {
+        "attn_proj": "FP4"
+      }
     },
     {
       "id": "Q5",
-      "label": "Full FP4 (incl. Attn)",
-      "reference": "SageAttention2 / FP4-Attention 前沿全低精度方案",
+      "label": "FP4 backbone",
       "parent": "Q4",
-      "changes": {"attn_core": "FP4"}
+      "changes": {
+        "attn_core": "FP4"
+      }
     }
   ]
 }

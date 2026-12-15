@@ -1,5 +1,7 @@
 # 从模型 JSON 和 trace 得到多精度 Prefill 计算量
 
+> 本文记录旧版请求加权结果。当前按每个上下文单独评估，见 [现行模板](README.md)。
+
 **模型 JSON 决定每个算子做多少乘加和它的原始精度，迁移 JSON 决定各情景下用什么精度记账，trace CSV 决定各输入长度出现多少次。** 把三者交给 `work_inputs()`，就能得到各精度的平均 FLOPs/request。保留中间记录里的 `role`，还能把同一份结果拆到 FFN、注意力投影、注意力核心等类别。
 
 本文用仓库里的 **Qwen3-32B** 和 **DeepSeek-V4.1-Flash 简化模板**贯穿说明，另用 Qwen3-235B-A22B 说明通用 Transformer 路径怎样处理 MoE。下面的数字均为单请求、`batch=1` 的 Prefill 核心矩阵计算量。1 次乘加计 2 FLOPs，`1 TFLOP = 10¹² FLOPs`。

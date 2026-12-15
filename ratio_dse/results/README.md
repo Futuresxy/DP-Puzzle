@@ -1,11 +1,9 @@
-# `ratio_dse/results/` 实验结果与图表总目录
+# 算力配比分析结果
 
-| 子目录 | 实验内容 | 核心查看入口 |
-|---|---|---|
-| `multi_model_figures/` | 5 大模型 DAC 2027 风格全套 4 图（矢量 PDF + 高清 PNG） | `fig1_hardware_budget.pdf`、`fig2_pareto_strategy.pdf`、`fig3_alpha_beta_minimax.pdf`、`fig4_scenario_heatmap.pdf` |
-| `canonical_qwen3_32b/` | Qwen3-32B（64 层纯同构 Dense，统一 P0–P5，11 配比） | `summary.md`、`fixed_scores.csv`、`reference_bands.csv` |
-| `canonical_qwen3_235b/` | Qwen3-235B-A22B（94 层纯同构 MoE，统一 P0–P5，11 配比） | `summary.md`、`fixed_scores.csv`、`reference_bands.csv` |
-| `canonical_gpt_oss_120b/` | OpenAI `gpt-oss-120b`（原生 MXFP4+BF16，统一 P0–P5，11 配比） | `summary.md`、`fixed_scores.csv`、`reference_bands.csv` |
-| `canonical_qwen4_35b/` | Qwen4-35B-A3B（30 DeltaNet + 10 QSA，统一 P0–P5，11 配比） | `summary.md`、`fixed_scores.csv`、`reference_bands.csv` |
-| `canonical_deepseek_v41/` | DeepSeek-V4.1-Flash（11 行核心模板，统一 P0–P5，11 配比） | `summary.md`、`fixed_scores.csv`、`reference_bands.csv` |
-| `dp11_kn_compare/` | K-扩展 vs N-扩展同台对照实验 | `summary.md`、`hardware.csv` |
+[2026-12-16-v1 结果、图与复算入口](summaries/2026-12-16-v1/README.md) 记录两款 Qwen3 的同构层拆解、11 个配比的联合预算评估和 Q5 上下文扫描。
+
+- `operator_dse_v3/` 保存 4K、32K、128K 在 Q0–Q5 下的完整本地输出。
+- `operator_dse_v3_q5/` 保存 1K 至 128K、步长 1K 的 Q5 扫描。
+- Git 仅收录本批次精简表、输入指纹和矢量 PDF。完整逐算子数据及 PNG 可按批次说明生成。
+
+早期筛选、请求加权和含 LM Head 的结果保留供历史对照，跨批次数字需先核对计算范围。

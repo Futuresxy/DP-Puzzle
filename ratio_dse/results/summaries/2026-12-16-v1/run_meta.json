@@ -1,0 +1,207 @@
+{
+  "status": "analytical_uncalibrated",
+  "scope": "prefill_gemm",
+  "lm_head": false,
+  "config": {
+    "path": "configs/operator_dse.json",
+    "sha256": "9ad01d1b83e93c1426a22d706a04b5fa2179d056c585b90f40f6040e6868abdb"
+  },
+  "hardware": {
+    "path": "area_model/hardware/dp11_k_ext.csv",
+    "sha256": "808bb2468a6407ce7973df42fab762b804139cc4dedd677075d29dd9e23cb5d4"
+  },
+  "precision_policy": {
+    "path": "workloads/migrations/quantization_recipes.json",
+    "sha256": "7459584af0f2c1f034e70db153f0e2dd8c8898f4579b8c5eb013fe9e49ccc843"
+  },
+  "baseline": "1:2:4",
+  "baseline_cores": 36,
+  "dp_per_core": 256,
+  "alpha": "0.327",
+  "beta": "0.65",
+  "ratios": [
+    "1:2:4",
+    "1:2:6",
+    "1:2:8",
+    "1:2:12",
+    "1:2:16",
+    "1:4:4",
+    "1:6:4",
+    "1:8:4",
+    "1:4:8",
+    "1:6:12",
+    "1:8:16"
+  ],
+  "lengths": [
+    4096,
+    32768,
+    131072
+  ],
+  "contexts": [
+    "4K",
+    "32K",
+    "128K"
+  ],
+  "recipes": [
+    "Q0",
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5"
+  ],
+  "scenarios": [
+    {
+      "id": "Q0",
+      "label": "Native",
+      "parent": null,
+      "changes": {}
+    },
+    {
+      "id": "Q1",
+      "label": "FP8 linear, BF16 QK/PV",
+      "parent": "Q0",
+      "changes": {
+        "ffn": "FP8",
+        "ffn_routed": "FP8",
+        "ffn_shared": "FP8",
+        "attn_proj": "FP8"
+      }
+    },
+    {
+      "id": "Q2",
+      "label": "FP8 backbone",
+      "parent": "Q1",
+      "changes": {
+        "attn_core": "FP8"
+      }
+    },
+    {
+      "id": "Q3",
+      "label": "FP4 FFN, FP8 projection and QK/PV",
+      "parent": "Q2",
+      "changes": {
+        "ffn": "FP4",
+        "ffn_routed": "FP4",
+        "ffn_shared": "FP4"
+      }
+    },
+    {
+      "id": "Q4",
+      "label": "FP4 linear, FP8 QK/PV",
+      "parent": "Q3",
+      "changes": {
+        "attn_proj": "FP4"
+      }
+    },
+    {
+      "id": "Q5",
+      "label": "FP4 backbone",
+      "parent": "Q4",
+      "changes": {
+        "attn_core": "FP4"
+      }
+    }
+  ],
+  "monotonic": true,
+  "resolved_policies": {
+    "Q0": {},
+    "Q1": {
+      "ffn": "FP8",
+      "ffn_routed": "FP8",
+      "ffn_shared": "FP8",
+      "attn_proj": "FP8"
+    },
+    "Q2": {
+      "ffn": "FP8",
+      "ffn_routed": "FP8",
+      "ffn_shared": "FP8",
+      "attn_proj": "FP8",
+      "attn_core": "FP8"
+    },
+    "Q3": {
+      "ffn": "FP4",
+      "ffn_routed": "FP4",
+      "ffn_shared": "FP4",
+      "attn_proj": "FP8",
+      "attn_core": "FP8"
+    },
+    "Q4": {
+      "ffn": "FP4",
+      "ffn_routed": "FP4",
+      "ffn_shared": "FP4",
+      "attn_proj": "FP4",
+      "attn_core": "FP8"
+    },
+    "Q5": {
+      "ffn": "FP4",
+      "ffn_routed": "FP4",
+      "ffn_shared": "FP4",
+      "attn_proj": "FP4",
+      "attn_core": "FP4"
+    }
+  },
+  "mode_proxy": {
+    "BF16": [
+      "BF16",
+      1
+    ],
+    "FP16": [
+      "BF16",
+      1
+    ],
+    "FP32": [
+      "BF16",
+      2
+    ],
+    "TF32": [
+      "BF16",
+      2
+    ],
+    "FP8": [
+      "MXFP8",
+      1
+    ],
+    "FP4": [
+      "MXFP4",
+      1
+    ]
+  },
+  "models": [
+    {
+      "name": "Qwen3-32B",
+      "slug": "qwen3_32b",
+      "source": {
+        "path": "workloads/models/qwen3_32b.json",
+        "sha256": "bd663a5b14a111f91bd4b955c871b93563fe4ac1e0c6165a2545cd28cb00172f"
+      },
+      "max_context": 131072,
+      "native_context": 32768,
+      "context_modes": [
+        "native",
+        "native",
+        "YaRN"
+      ]
+    },
+    {
+      "name": "Qwen3-30B-A3B",
+      "slug": "qwen3_30b_a3b",
+      "source": {
+        "path": "workloads/models/qwen3_30b_a3b.json",
+        "sha256": "c2ed1b3c467d9a6f212451d34d9512695393ca9a06c98948bff415e421bdb948"
+      },
+      "max_context": 131072,
+      "native_context": 32768,
+      "context_modes": [
+        "native",
+        "native",
+        "YaRN"
+      ]
+    }
+  ],
+  "hardware_source": {
+    "lab": "hw/lab/dp_ratios_1ghz/2026-12-04-v1/data.csv",
+    "corner": "N12 TT 0.7 V 85 C, 1 GHz, ICG, pre-CTS",
+    "activity": "Qwen3-8B, 512-cycle SAIF proxy"
+  }
+}
