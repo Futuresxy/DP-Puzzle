@@ -1,25 +1,14 @@
 {
-  "arch": "transformer",
-  "name": "Qwen3-32B",
+  "arch": "gemm_template",
+  "model": "Qwen3-32B",
   "max_context": 131072,
-  "num_layers": 64,
-  "hidden_size": 5120,
-  "num_attention_heads": 64,
-  "num_kv_heads": 8,
-  "head_dim": 128,
-  "intermediate_size": 25600,
-  "vocab_size": 151936,
-  "causal": true,
-  "default_precisions": {
-    "q_proj": "BF16",
-    "k_proj": "BF16",
-    "v_proj": "BF16",
-    "o_proj": "BF16",
-    "attn.qk": "BF16",
-    "attn.pv": "BF16",
-    "mlp.gate": "BF16",
-    "mlp.up": "BF16",
-    "mlp.down": "BF16",
-    "lm_head": "BF16"
-  }
+  "operators": [
+    {"name": "mlp_gate_up", "role": "ffn",       "precision": "BF16", "layers": 64, "formula": "dense",       "n": 25600, "k": 5120,  "repeat": 2},
+    {"name": "mlp_down",    "role": "ffn",       "precision": "BF16", "layers": 64, "formula": "dense",       "n": 5120,  "k": 25600, "repeat": 1},
+    {"name": "q_proj",      "role": "attn_proj", "precision": "BF16", "layers": 64, "formula": "dense",       "n": 8192,  "k": 5120,  "repeat": 1},
+    {"name": "kv_proj",     "role": "attn_proj", "precision": "BF16", "layers": 64, "formula": "dense",       "n": 1024,  "k": 5120,  "repeat": 2},
+    {"name": "o_proj",      "role": "attn_proj", "precision": "BF16", "layers": 64, "formula": "dense",       "n": 5120,  "k": 8192,  "repeat": 1},
+    {"name": "attn_full",   "role": "attn_core", "precision": "BF16", "layers": 64, "formula": "causal_attn", "heads": 64, "head_dim": 128},
+    {"name": "lm_head",     "role": "head_ctrl", "precision": "BF16", "layers": 1,  "formula": "fixed_dense", "m": 1, "n": 151936, "k": 5120}
+  ]
 }

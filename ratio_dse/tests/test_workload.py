@@ -88,6 +88,36 @@ class UnifiedDseTest(unittest.TestCase):
         self.assertEqual(constrained_peak(DummyChip.ratios, metrics, 0.90), '1:4:8')
         self.assertEqual(constrained_peak(DummyChip.ratios, metrics, 0.70), '1:2:16')
 
+    def test_unified_template_top_k_linear_attn_and_eta_k(self):
+        from compute_model.generic_model import load_template_config, template_prefill_work
+        from dse.run_operator_dse import eta_k
+
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / 'unified.json'
+            p.write_text(json.dumps({
+                'arch': 'gemm_template',
+                'model': 'Unified-Test',
+                'max_context': 131072,
+                'operators': [
+                    {'name': 'moe_ffn', 'role': 'ffn', 'precision': 'FP8', 'layers': 2, 'formula': 'dense', 'top_k': 6, 'n': 2304, 'k': 5120, 'repeat': 3},
+                    {'name': 'lin_attn', 'role': 'attn_core', 'precision': 'BF16', 'layers': 2, 'formula': 'linear_attn', 'heads': 16, 'head_dim': 128, 'chunk_size': 64},
+                ],
+            }))
+            cfg = load_template_config(p)
+            self.assertEqual(cfg.name, 'Unified-Test')
+            ops = template_prefill_work(4096, cfg)
+            # 1 dense op + 3 linear_attn ops (.intra_qk, .intra_pv, .state)
+            self.assertEqual(len(ops), 4)
+            self.assertEqual(ops[0]['m'], 4096 * 6)
+            self.assertEqual([op['kernel'] for op in ops[1:]], ['lin_attn.intra_qk', 'lin_attn.intra_pv', 'lin_attn.state'])
+            self.assertEqual(ops[1]['k'], 128)
+            self.assertEqual(ops[2]['k'], 64)
+
+        # Verify eta_k edge cases including K_gemm < K_native
+        self.assertAlmostEqual(eta_k(128, 192), 128 / 192)
+        self.assertAlmostEqual(eta_k(128, 128), 1.0)
+        self.assertAlmostEqual(eta_k(512, 192), 512 / 576)
+
 
 if __name__ == '__main__':
     unittest.main()

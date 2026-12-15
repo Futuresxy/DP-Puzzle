@@ -14,7 +14,7 @@
       "label": "FP8 Linear + BF16 Attn",
       "reference": "DeepSeek-V3 / vLLM / TensorRT-LLM 主流 FP8 线上部署方案",
       "parent": "Q0",
-      "changes": {"ffn_routed": "FP8", "ffn_shared": "FP8", "attn_proj": "FP8"}
+      "changes": {"ffn": "FP8", "ffn_routed": "FP8", "ffn_shared": "FP8", "attn_proj": "FP8"}
     },
     {
       "id": "Q2",
@@ -28,7 +28,7 @@
       "label": "FP4 FFN/MoE + FP8 Attn",
       "reference": "Blackwell GB200 TRT-LLM / vLLM NVFP4-FFN 部署方案",
       "parent": "Q2",
-      "changes": {"ffn_routed": "FP4", "ffn_shared": "FP4"}
+      "changes": {"ffn": "FP4", "ffn_routed": "FP4", "ffn_shared": "FP4"}
     },
     {
       "id": "Q4",

@@ -8,7 +8,8 @@ import json
 
 
 # 迁移配置使用这些角色名称为一组算子设置计算精度。
-STANDARD_ROLES = ('ffn_routed', 'ffn_shared', 'attn_proj', 'attn_core', 'head_ctrl')
+# 新版统一模板使用 ffn / attn_proj / attn_core；保留 ffn_routed / ffn_shared / head_ctrl 以向后兼容。
+STANDARD_ROLES = ('ffn', 'ffn_routed', 'ffn_shared', 'attn_proj', 'attn_core', 'head_ctrl')
 
 # 模型 JSON 可以按算子名称覆盖这里的原生精度。
 DEFAULT_PRECISIONS = {
@@ -124,7 +125,7 @@ def load_template_config(path):
             raise ValueError(f"Operator {op.get('name')} has invalid role {op.get('role')!r}; "
                              f"expected one of {STANDARD_ROLES}")
     return GemmTemplateConfig(
-        name=raw.get('name', path.stem),
+        name=raw.get('model') or raw.get('name') or path.stem,
         max_context=int(raw['max_context']),
         operators=tuple(ops),
     )
@@ -262,15 +263,40 @@ def template_prefill_work(seq_len, config: GemmTemplateConfig):
         total_repeat = repeat * layers
 
         if formula in ('dense', 'fixed_dense'):
-            # 普通 Dense 的 M 随 token 数变化，fixed_dense 的 M 由模板指定。
+            # 普通 Dense 的 M 随 token 数变化（MoE 优先读取 top_k，兼容旧字段 token_mult），fixed_dense 的 M 由模板指定。
             if formula == 'dense':
-                token_multiplier = int(spec.get('token_mult', 1))
+                token_multiplier = int(spec.get('top_k', spec.get('token_mult', 1)))
                 m = seq_len * token_multiplier
             else:
                 m = int(spec.get('m', 1))
             n = int(spec['n'])
             k = int(spec['k'])
             flops = 2 * m * n * k * total_repeat
+
+        elif formula == 'linear_attn':
+            # Chunkwise 线性注意力（如 DeltaNet / GLA）：块内注意力 (QK/PV) + 块间状态读写。
+            heads = int(spec['heads'])
+            head_dim = int(spec['head_dim'])
+            chunk_size = int(spec.get('chunk_size', 64))
+            pairs = _capped_causal_pairs(seq_len, chunk_size)
+            intra_flops = 2 * heads * head_dim * pairs * total_repeat
+            state_flops = 2 * 2 * seq_len * heads * head_dim * head_dim * total_repeat
+            operators.append({
+                'phase': 'prefill', 'segment': 'template', 'layer_id': operator_index, 'batch': 1,
+                'kernel': f"{spec['name']}.intra_qk", 'role': spec['role'], 'precision': spec['precision'],
+                'm': seq_len, 'n': chunk_size, 'k': head_dim, 'repeat': total_repeat, 'flops': intra_flops,
+            })
+            operators.append({
+                'phase': 'prefill', 'segment': 'template', 'layer_id': operator_index, 'batch': 1,
+                'kernel': f"{spec['name']}.intra_pv", 'role': spec['role'], 'precision': spec['precision'],
+                'm': seq_len, 'n': head_dim, 'k': chunk_size, 'repeat': total_repeat, 'flops': intra_flops,
+            })
+            operators.append({
+                'phase': 'prefill', 'segment': 'template', 'layer_id': operator_index, 'batch': 1,
+                'kernel': f"{spec['name']}.state", 'role': spec['role'], 'precision': spec['precision'],
+                'm': seq_len, 'n': head_dim, 'k': head_dim, 'repeat': total_repeat * heads * 2, 'flops': state_flops,
+            })
+            continue
 
         elif formula in ('causal_attn', 'swa_attn', 'sparse_attn'):
             heads = int(spec['heads'])
