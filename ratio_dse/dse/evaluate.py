@@ -11,6 +11,9 @@ MODE_PROXY = {
     'FP8': ('MXFP8', 1), 'FP4': ('MXFP4', 1),
 }
 
+# 同构 FFN、激活专家和共享专家都计入 FFN。每个算子在映射硬件前只计一次。
+ROLE_LABELS = {'ffn': 'FFN', 'attn_proj': 'Q/K/V/O 投影', 'attn_core': '注意力核心', 'head_ctrl': '路由及控制'}
+
 
 def padded_k(k_gemm, k_native):
     if k_gemm <= 0 or k_native <= 0:
@@ -50,16 +53,15 @@ def operator_cost(op, mode, hardware):
         raise ValueError(f'{proxy} K must be divisible by {divisor} for {mode}')
     rate = hw['tflops'] / divisor
     k = op['k']
-    eta = eta_k(k, native)
-    if min(op['m'], op['n'], op['repeat'], op['flops']) <= 0:
-        raise ValueError(f"Invalid shape or work for {op['kernel']}")
+    padded = padded_k(k, native)
+    eta = k / padded
     ideal_ms = op['flops'] / (rate * 1e9)
     return dict(kernel=op['kernel'], role=op['role'], template_index=op['template_index'],
                 heads=op.get('heads'), pairs_per_head=op.get('pairs_per_head'),
                 native_precision=op['precision'], mode=mode, power_mode=proxy,
                 active=hw['active'], budget_tflops=rate, m=op['m'], n=op['n'], k=k,
                 repeat=op['repeat'], flops=op['flops'], k_native=native,
-                k_padded=padded_k(k, native), eta_k=eta,
+                k_padded=padded, eta_k=eta,
                 ideal_ms=ideal_ms, padded_ms=ideal_ms / eta)
 
 
@@ -71,18 +73,26 @@ def evaluate_model(model, generate, lengths, policies, monotonic, hardware, base
     scores, mixes, details = [], [], []
     for length in lengths:
         ops = generate(length, model)
-        if not ops:
-            raise ValueError(f'No Prefill GEMM work for {model.name}')
+        roles = dict.fromkeys(ROLE_LABELS, 0)
+        for op in ops:
+            role = 'ffn' if op['role'].startswith('ffn') else op['role']
+            roles[role] += op['flops']
+        flops = sum(roles.values())
+        if flops <= 0:
+            raise ValueError(f'Expected positive Prefill FLOPs for {model.name}')
+        shape = dict(model=model.name, seq_len=length, context=format_ctx(length),
+                     context_mode=context_mode(length, model))
+        role_flops = {'role_' + role + '_flops': f for role, f in roles.items()}
         for recipe, mapping in policies.items():
-            case = dict(model=model.name, seq_len=length, context=format_ctx(length),
-                        context_mode=context_mode(length, model), recipe=recipe)
+            case = dict(shape, recipe=recipe)
             work = [(op, _resolve_precision(op['precision'], mapping.get(op['role']), monotonic))
                     for op in ops]
             demand = dict.fromkeys(PRECISIONS, 0)
             for op, mode in work:
                 demand[mode] += op['flops']
-            flops = sum(demand.values())
-            mixes.append(dict(**case, flops=flops, **{p + '_flops': f for p, f in demand.items()}))
+            mixes.append(dict(**case, flops=flops,
+                              **{p + '_flops': f for p, f in demand.items()},
+                              **{p + '_pct': 100 * f / flops for p, f in demand.items()}, **role_flops))
 
             current = {}
             for ratio, modes in by_ratio.items():

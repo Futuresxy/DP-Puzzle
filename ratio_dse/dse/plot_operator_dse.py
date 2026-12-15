@@ -23,6 +23,11 @@ STYLES = {
     '1:8:16': ('#AF237A', '*'),
 }
 DOTTED = (0, (1.4, 1.9))
+PRECISION_STYLE = {
+    'BF16': ('#2c5d8a', 'BF16 (H)'), 'FP16': ('#117c76', 'FP16'),
+    'FP32': ('#74503b', 'FP32'), 'TF32': ('#b33850', 'TF32'),
+    'FP8': ('#d9822b', 'MXFP8 (Q)'), 'FP4': ('#7d569e', 'MXFP4 (E)'),
+}
 
 
 def read_csv(path):
@@ -34,6 +39,66 @@ def save(fig, path):
     for ext in ('.png', '.pdf'):
         fig.savefig(path.with_suffix(ext), bbox_inches='tight', pad_inches=.1, dpi=300)
     plt.close(fig)
+
+
+def panel_grid(count, width, row_height, labels):
+    """负载与性能图共用每行最多三幅子图的布局。"""
+    cols = min(3, count)
+    rows = ceil(count / cols)
+    width = max(width * cols, min(9.6, 1.55 * labels))
+    legend_cols = min(labels, int(width / 1.45))
+    top = .45 + .3 * ceil(labels / legend_cols)
+    height = top + row_height * rows
+    fig, axes = plt.subplots(rows, cols, figsize=(width, height), sharey=True, squeeze=False)
+    fig.subplots_adjust(left=.7 / width, right=.993, bottom=.6 / height,
+                        top=1 - top / height, wspace=.09, hspace=.37)
+    for ax in axes.flat[count:]:
+        ax.remove()
+    return fig, legend_cols
+
+
+def plot_precision_mix(meta, model, rows):
+    """按输入方案排序。浅色带连接同一精度的占比边界。"""
+    rows = [r for r in rows if r['model'] == model['name']]
+    modes = [p for p in PRECISION_STYLE if any(int(r[p + '_flops']) for r in rows)]
+    recipes, contexts = meta['recipes'], meta['contexts']
+    lookup = {(r['context'], r['recipe']): r for r in rows}
+    fig, legend_cols = panel_grid(len(contexts), max(4.55, .78 * len(recipes)), 2.9, len(modes))
+    x = np.arange(len(recipes))
+    bar_width = .59
+    for j, (ax, context) in enumerate(zip(fig.axes, contexts)):
+        data = [lookup[context, q] for q in recipes]
+        bottom = np.zeros(len(recipes))
+        for p in modes:
+            color, label = PRECISION_STYLE[p]
+            vals = np.array([float(r[p + '_pct']) for r in data])
+            upper = bottom + vals
+            for k in range(len(x) - 1):
+                edges = [x[k] + bar_width / 2, x[k + 1] - bar_width / 2]
+                ax.fill_between(edges, bottom[k:k+2], upper[k:k+2], color=color, alpha=.16, lw=0)
+            ax.bar(x, vals, bottom=bottom, width=bar_width, color=color, label=label)
+            for k, value in enumerate(vals):
+                if value >= 6:
+                    text = '100' if value == 100 else f'{value:.2f}' if value > 99 else f'{value:.1f}'
+                    ax.text(k, bottom[k] + value / 2, text, ha='center', va='center',
+                            fontsize=9.6, color='white')
+            bottom = upper
+        share = int(data[0]['role_attn_core_flops']) / int(data[0]['flops'])
+        tag = chr(97 + j) if j < 26 else str(j + 1)
+        extension = '' if data[0]['context_mode'] == 'native' else ' ' + data[0]['context_mode']
+        ax.set_title(f"({tag}) {model['name']}  {context}{extension}  (Attn {share:.1%})", fontsize=11.6)
+        ax.set_xticks(x, recipes)
+        ax.set_xlim(-.55, len(x) - .45)
+        ax.set_ylim(0, 103)
+        ax.set_yticks(range(0, 101, 20))
+        ax.grid(axis='y', ls=':', lw=.55, color='#bdc7cd')
+        if ax.get_subplotspec().is_first_col():
+            ax.set_ylabel('GEMM FLOPs share (%)')
+        if ax.get_subplotspec().is_last_row():
+            ax.set_xlabel('Quantization recipe')
+    fig.legend(*fig.axes[0].get_legend_handles_labels(), loc='upper center',
+               ncol=legend_cols, frameon=False, handlelength=1.8)
+    return fig
 
 
 def plot_hardware(meta, rows):
@@ -112,16 +177,7 @@ def plot_model(meta, model, scores):
         color, marker = STYLES.get(ratio, (f'C{i % 10}', 'o'))
         styles[ratio] = dict(color=color, marker=marker, lw=1.55, mec='white', mew=.4,
                              ls='--' if ratio == meta['baseline'] else '-', ms=8 if marker == '*' else 5.8)
-    # 所有模型统一纵轴。任意上下文长度按每行最多三幅子图排版。
-    cols = min(3, len(panels))
-    rows = ceil(len(panels) / cols)
-    width = max(6 * cols, 9.6)
-    legend_cols = min(len(ratios) + 1, int(width / 1.45))
-    legend_height = .29 * ceil((len(ratios) + 1) / legend_cols) + .54
-    height = legend_height + rows * max(4.2, .32 * len(ratios))
-    fig, axes = plt.subplots(rows, cols, squeeze=False, sharey=True, figsize=(width, height))
-    fig.subplots_adjust(left=.78 / width, right=.994, top=1 - legend_height / height,
-                        bottom=.68 / height, wspace=.074, hspace=.38)
+    fig, legend_cols = panel_grid(len(panels), 6, max(4.2, .32 * len(ratios)), len(ratios) + 1)
     handles = [Line2D([], [], **styles[r], label=r) for r in ratios]
     handles.append(Line2D([], [], color='#56636b', lw=1.3, ls=DOTTED, label='No K padding'))
     fig.legend(handles=handles, loc='upper center', ncol=legend_cols, fontsize=10.7,
@@ -131,11 +187,7 @@ def plot_model(meta, model, scores):
     low, high = max(0, min(speeds) - margin), max(speeds) + margin
     table = {(s['context'], s['recipe'], s['ratio']): s for s in scores if s['model'] == model['name']}
     dx = max(1 / 1024, x[-1] - x[0]) / 5
-    for i, ax in enumerate(axes.flat):
-        if i >= len(panels):
-            ax.set_visible(False)
-            continue
-        panel = panels[i]
+    for i, (ax, panel) in enumerate(zip(fig.axes, panels)):
         if sweep:
             title = panel
             native = model['native_context'] / 1024
@@ -159,7 +211,7 @@ def plot_model(meta, model, scores):
         ax.set_title(f"{model['name']}  ·  {title}", pad=9, fontsize=13.3)
         ax.set_xlim(x[0] - (.19 if len(x) > 1 else 1) * dx, x[-1] + 2.12 * dx)
         ax.set_ylim(low, high)
-        if i % cols == 0:
+        if ax.get_subplotspec().is_first_col():
             ax.set_ylabel(f"Speedup vs {meta['baseline']} (×)")
         ax.grid(True, ls=':', lw=.63, color='#c8ced1')
         ends = []
@@ -186,10 +238,13 @@ def plot(directory):
     with plt.rc_context({'font.family': 'serif', 'font.size': 11.5, 'pdf.fonttype': 42,
                          'font.serif': ['Times New Roman', 'Liberation Serif', 'DejaVu Serif'],
                          'axes.spines.right': False, 'axes.spines.top': False, 'axes.axisbelow': True}):
+        mixes = read_csv(directory / 'precision_mix.csv')
         save(plot_hardware(meta, read_csv(directory / 'hardware_effective.csv')),
              directory / 'hardware_effective')
         for model in meta['models']:
-            save(plot_model(meta, model, scores), directory / (model['slug'] + '_speedup_by_context'))
+            slug = model['slug']
+            save(plot_precision_mix(meta, model, mixes), directory / f'{slug}_precision_mix')
+            save(plot_model(meta, model, scores), directory / f'{slug}_speedup_by_context')
 
 
 if __name__ == '__main__':
