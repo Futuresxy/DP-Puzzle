@@ -120,6 +120,8 @@ def load_template_config(path):
     if not ops:
         raise ValueError(f'gemm_template requires a non-empty operators list: {path}')
     for op in ops:
+        if op.get('qk_pv_mult', 2) not in (1, 2):
+            raise ValueError('qk_pv_mult must be 1 (QK) or 2 (QK and PV)')
         if op.get('role') not in STANDARD_ROLES:
             raise ValueError(f"Operator {op.get('name')} has invalid role {op.get('role')!r}; "
                              f"expected one of {STANDARD_ROLES}")
@@ -145,105 +147,63 @@ def _capped_causal_pairs(seq_len, cap):
     return warmup_pairs + remaining_pairs
 
 
+def _attention_pair(op, heads, width, columns, pairs, *, qk_only=False, prefix=''):
+    """QK 和 PV 共用有效配对数，分别保留各自的规约维度。"""
+    common = dict(op, heads=heads, pairs_per_head=pairs, flops=2 * heads * width * pairs * op['repeat'])
+    if qk_only:
+        return [dict(common, n=columns, k=width)]
+    return [dict(common, kernel=f"{op['kernel']}.{prefix}{suffix}", n=n, k=k)
+            for suffix, n, k in [('qk', columns, width), ('pv', width, columns)]]
+
+
+def _special_attention(spec, op):
+    """仅兼容手写的专用公式。DeepSeek 的窗口、Top-K 和压缩比例仍来自输入 JSON。"""
+    formula, length = spec['formula'], op['m']
+    heads, width = spec['heads'], spec['head_dim']
+    if formula == 'linear_attn':
+        chunk = spec.get('chunk_size', 64)
+        work = _attention_pair(op, heads, width, chunk, _capped_causal_pairs(length, chunk), prefix='intra_')
+        repeat = op['repeat'] * heads * 2
+        work.append(dict(op, kernel=op['kernel'] + '.state', n=width, k=width, repeat=repeat,
+                         flops=2 * length * width * width * repeat))
+        return work
+    if formula == 'causal_attn':
+        compress = spec.get('kv_compress', 1)
+        columns = max(1, length // compress)
+        pairs = (length * (length + 1) // 2) // compress
+    else:
+        columns = spec['window' if formula == 'swa_attn' else 'topk']
+        pairs = _capped_causal_pairs(length, columns)
+    return _attention_pair(op, heads, width, columns, pairs, qk_only=spec.get('qk_pv_mult') == 1)
+
+
 def template_prefill_work(seq_len, config: GemmTemplateConfig):
-    """按 JSON 的公式逐条生成算子记录，层数和重复次数已经合入 FLOP。"""
+    """按上下文展开一次同构块，层数已经计入每条记录的 repeat。"""
     context_mode(seq_len, config)
     operators = []
-    for operator_index, spec in enumerate(config.operators):
+    for index, spec in enumerate(config.operators):
         if spec['name'] == 'lm_head':
             continue
         formula = spec['formula']
-        layers = int(spec.get('layers', 1))
-        repeat = int(spec.get('repeat', 1))
-        total_repeat = repeat * layers
-
+        repeat = spec.get('repeat', 1) * spec.get('layers', 1)
+        op = dict(phase='prefill', segment='template', template_index=index, batch=1,
+                  kernel=spec['name'], role=spec['role'], precision=spec['precision'], m=seq_len, repeat=repeat)
         if formula in ('dense', 'fixed_dense'):
-            # 普通 Dense 的 M 随 token 数变化（MoE 优先读取 top_k，兼容旧字段 token_mult），fixed_dense 的 M 由模板指定。
-            if formula == 'dense':
-                token_multiplier = int(spec.get('top_k', spec.get('token_mult', 1)))
-                m = seq_len * token_multiplier
-            else:
-                m = int(spec.get('m', 1))
-            n = int(spec['n'])
-            k = int(spec['k'])
-            flops = 2 * m * n * k * total_repeat
-
-        elif formula == 'linear_attn':
-            # Chunkwise 线性注意力（如 DeltaNet / GLA）：块内注意力 (QK/PV) + 块间状态读写。
-            heads = int(spec['heads'])
-            head_dim = int(spec['head_dim'])
-            chunk_size = int(spec.get('chunk_size', 64))
-            pairs = _capped_causal_pairs(seq_len, chunk_size)
-            intra_flops = 2 * heads * head_dim * pairs * total_repeat
-            state_flops = 2 * 2 * seq_len * heads * head_dim * head_dim * total_repeat
-            operators.append({
-                'phase': 'prefill', 'segment': 'template', 'template_index': operator_index, 'batch': 1,
-                'kernel': f"{spec['name']}.intra_qk", 'role': spec['role'], 'precision': spec['precision'],
-                'm': seq_len, 'n': chunk_size, 'k': head_dim, 'repeat': total_repeat, 'flops': intra_flops,
-            })
-            operators.append({
-                'phase': 'prefill', 'segment': 'template', 'template_index': operator_index, 'batch': 1,
-                'kernel': f"{spec['name']}.intra_pv", 'role': spec['role'], 'precision': spec['precision'],
-                'm': seq_len, 'n': head_dim, 'k': chunk_size, 'repeat': total_repeat, 'flops': intra_flops,
-            })
-            operators.append({
-                'phase': 'prefill', 'segment': 'template', 'template_index': operator_index, 'batch': 1,
-                'kernel': f"{spec['name']}.state", 'role': spec['role'], 'precision': spec['precision'],
-                'm': seq_len, 'n': head_dim, 'k': head_dim, 'repeat': total_repeat * heads * 2, 'flops': state_flops,
-            })
-            continue
-
-        elif formula in ('causal_attn', 'swa_attn', 'sparse_attn'):
-            heads = int(spec['heads'])
-            head_dim = int(spec['head_dim'])
-            # 默认同时累计 QK 和 PV。只计算 QK 的索引器可填 1。
-            qk_pv_count = int(spec.get('qk_pv_mult', 2))
-            if formula == 'causal_attn':
-                kv_compress = int(spec.get('kv_compress', 1))
-                causal_pairs = seq_len * (seq_len + 1) // 2
-                pairs = causal_pairs // kv_compress
-                n = max(1, seq_len // kv_compress)
-            else:
-                cap_field = 'window' if formula == 'swa_attn' else 'topk'
-                n = int(spec[cap_field])
-                pairs = _capped_causal_pairs(seq_len, n)
-            m = seq_len
-            single_flops = 2 * heads * head_dim * pairs * total_repeat
-            if qk_pv_count == 2:
-                # 两项各用有效配对计算 FLOP。PV 取整段上下文为代表 K。
-                for suffix, cols, reduction in [('qk', n, head_dim), ('pv', head_dim, n)]:
-                    operators.append(dict(
-                        phase='prefill', segment='template', template_index=operator_index, batch=1,
-                        kernel=f"{spec['name']}.{suffix}", role=spec['role'], precision=spec['precision'],
-                        m=m, n=cols, k=reduction, repeat=total_repeat,
-                        heads=heads, pairs_per_head=pairs, flops=single_flops,
-                    ))
-                continue
-            k = head_dim
-            flops = single_flops * qk_pv_count
-
+            multiplier = spec.get('top_k', spec.get('token_mult', 1))
+            m = seq_len * multiplier if formula == 'dense' else spec.get('m', 1)
+            n, k = spec['n'], spec['k']
+            operators.append(dict(op, m=m, n=n, k=k, flops=2 * m * n * k * repeat))
+        elif formula == 'causal_attn' and spec.get('kv_compress', 1) == 1 and spec.get('qk_pv_mult', 2) == 2:
+            pairs = seq_len * (seq_len + 1) // 2
+            operators.extend(_attention_pair(op, spec['heads'], spec['head_dim'], seq_len, pairs))
+        elif formula in ('causal_attn', 'swa_attn', 'sparse_attn', 'linear_attn'):
+            operators.extend(_special_attention(spec, op))
         else:
             raise ValueError(f'Unsupported formula {formula!r} for operator {spec["name"]}')
 
-        operators.append({
-            'phase': 'prefill',
-            'segment': 'template',
-            # 模板的一行可代表多层，这里记录的是模板条目下标。
-            'template_index': operator_index,
-            'batch': 1,
-            'kernel': spec['name'],
-            'role': spec['role'],
-            'precision': spec['precision'],
-            'm': m,
-            'n': n,
-            'k': k,
-            'repeat': total_repeat,
-            'flops': flops,
-        })
-    if config.precisions:
-        unknown = set(config.precisions) - {op['kernel'] for op in operators}
-        if unknown:
-            raise ValueError(f'Unknown precision overrides: {sorted(unknown)}')
-        for op in operators:
-            op['precision'] = config.precisions.get(op['kernel'], op['precision'])
+    unknown = set(config.precisions) - {op['kernel'] for op in operators}
+    if unknown:
+        raise ValueError(f'Unknown precision overrides: {sorted(unknown)}')
+    for op in operators:
+        op['precision'] = config.precisions.get(op['kernel'], op['precision'])
     return operators

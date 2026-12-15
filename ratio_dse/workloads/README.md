@@ -46,4 +46,6 @@ QK 和 PV 的 M/N/K 给出每头的逻辑形状。两项各自只计每头 S(S+1
 
 ## 兼容边界
 
-旧 `transformer` 格式的因果同构层也经同一条路径展开。含共享专家、前置稠密层或非因果注意力的旧结构需要显式 `gemm_template`。手写模板仍能直接列出已有公式。保留的 [DeepSeek 拆解材料](../doc/deepseek-v41-prefill-gemm-walkthrough.md) 用于后续复查，其中压缩、稀疏选择和投影的 K 需要另行核验。历史 Trace 与 P0–P5 文件只用于追溯早期材料。
+旧 `transformer` 格式的因果同构层也经同一条路径展开。含共享专家、前置稠密层或非因果注意力的旧结构需要显式 `gemm_template`。
+
+[DeepSeek-V4.1-Flash 旧模板](models/deepseek_v41_simplified.json) 已人工列出算子。[解析器](../compute_model/generic_model.py) 中的 `_special_attention` 读取窗口、稀疏 Top-K 和压缩比例并代入既有公式。输出照常按角色应用精度策略。该接口尚未自动拆解 DeepSeek 原始结构，具体的压缩、稀疏选择和投影 K 待后续核验。[历史拆解说明](../doc/deepseek-v41-prefill-gemm-walkthrough.md)、Trace 数据与 P0–P5 文件只用于追溯早期材料。

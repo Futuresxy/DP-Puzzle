@@ -22,23 +22,16 @@ QK 的 K=128 在 K96 上需要两次规约，补到 192。该算子的有效算�
 
 ## 2. 相同 Q5 配方，增长上下文会让两种模型选出不同配比
 
-[Dense 逐长度曲线](../../figures/2026-12-16-v1/qwen3_32b_q5_sweep.pdf) · [MoE 逐长度曲线](../../figures/2026-12-16-v1/qwen3_30b_a3b_q5_sweep.pdf) · [每个采样点的 11 条曲线数据](q5_sweep.csv)
+Q5 将 FFN、Q/K/V/O 和 QK/PV 都映射到 FP4，MoE Router 仍用 BF16。按同一批结果，4K 下两款模型最快的都是 `1:2:16`。到 32K 时，Dense 仍选择 `1:2:16`，但与 `1:2:12` 只差 0.004×。MoE 的 `1:2:12` 已经领先，达到 1.818×，同期 `1:2:16` 为 1.713×。
 
-Q5 将 FFN、Q/K/V/O 和 QK/PV 都映射到 FP4，MoE Router 仍用 BF16。专门在 1K 到 128K 间以 1K 为步长复算。下表列出各区间内吞吐最高的配比，未做配比预筛选。
-
-| 模型 | 1:2:16 领先 | 1:2:12 领先 | 1:2:8 领先 |
-|---|---:|---:|---:|
-| Qwen3-32B | 1K–33K | 34K–128K | 无 |
-| Qwen3-30B-A3B | 1K–8K | 9K–81K | 82K–128K |
-
-在 128K，三种配比的 FP4 激活核数分别为 21、26、32，原生 K 分别为 256、192、128。QK 的 K=128 只能使用其中 50%、66.67%、100% 的规约槽位。该项有效吞吐随激活核数增加而上升。PV 的 K=S，长序列上补齐损失较小，更能利用较宽的 K。两个算子的有效 FLOPs 相等，硬件开销却不同。
+按 `1:2:16`、`1:2:12`、`1:2:8` 的顺序，三种配比的 FP4 激活核数分别为 21、26、32，原生 K 分别为 256、192、128。QK 的 K=128 只能使用其中 50%、66.67%、100% 的规约槽位。该项有效吞吐随激活核数增加而上升。PV 的 K=S，长序列上补齐损失较小，更能利用较宽的 K。两个算子的有效 FLOPs 相等，硬件开销却不同。
 
 | 128K、Q5 | 基线 QK 时间占比 | 1:2:16 | 1:2:12 | 1:2:8 |
 |---|---:|---:|---:|---:|
 | Dense | 34.39% | 1.736× | **1.844×** | 1.778× |
 | MoE | 45.15% | 1.603× | 1.760× | **1.775×** |
 
-MoE 每个 token 只执行选中的专家，QK 在该模型中的时间占比更高，因而更早受益于 K 匹配。这一解释同时依赖两款模型各自的宽度和头数，无法单独归因于 MoE 结构。交界处很接近，例如 33K Dense 的前两名为 1.975604× 和 1.975144×。表中区间仅描述离散采样点，不宜直接用作部署阈值。若只考虑这 256 个 Q5 场景，最小最大损失配比变为 `1:2:12`，最大损失 7.76%。
+MoE 每个 token 只执行选中的专家，QK 在该模型中的时间占比更高，因而更早受益于 K 匹配。这一解释同时依赖两款模型各自的宽度和头数，无法单独归因于 MoE 结构。仅比较配置中的三个长度，不能从这些点推断精确切换阈值。
 
 ## 3. 保留 BF16 注意力时，扩大 FP8 有时得不偿失
 
@@ -46,14 +39,13 @@ Q1 在 32K 下，基线的 QK 与 PV 合计占 Dense 计算时间的 52.41%，�
 
 ## 复算与证据
 
-[默认配置与输入指纹](run_meta.json) · [专项扫描输入指纹](q5_sweep_meta.json) · [完整输出校验和](outputs.sha256) · [公式和精度代理](../../../doc/DSE_METHODOLOGY_AND_DESIGN.md) · [模型参数和上下文来源](../../../workloads/README.md) · [硬件原始记录与 run/export ID](../../../../hw/lab/dp_ratios_1ghz/2026-12-04-v1/README.md)
+[默认配置与输入指纹](run_meta.json) · [完整输出校验和](outputs.sha256) · [公式和精度代理](../../../doc/DSE_METHODOLOGY_AND_DESIGN.md) · [模型参数和上下文来源](../../../workloads/README.md) · [硬件原始记录与 run/export ID](../../../../hw/lab/dp_ratios_1ghz/2026-12-04-v1/README.md)
 
-在仓库根目录的 Bash 中运行。环境为 Python 3.13.11、NumPy 2.2.6、Matplotlib 3.10.8。Q5 表从专项扫描的 `operator_scores.csv` 按模型和长度展开 `speedup_padded`，保留八位小数。
+在仓库根目录的 Bash 中运行。环境为 Python 3.13.11、NumPy 2.2.6、Matplotlib 3.10.8。
 
 ```bash
-python3 -m unittest discover -s ratio_dse/tests -v
-python3 ratio_dse/dse/run.py --plot
-python3 ratio_dse/dse/run.py --scenarios Q5 --lengths $(seq 1024 1024 131072) --plot --output ratio_dse/results/operator_dse_v3_q5
+make -C ratio_dse test
+make -C ratio_dse run
 cd ratio_dse/results
 sha256sum --check summaries/2026-12-16-v1/outputs.sha256
 ```

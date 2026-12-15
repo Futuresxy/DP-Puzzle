@@ -2,18 +2,28 @@
 
 从重复的 Transformer 层得到算子形状，依次计算有效 FLOPs、预算内各精度算力、K 补齐后的服务时间。每个模型、上下文和精度方案组成一个独立场景。默认对比 [Qwen3-32B](workloads/models/qwen3_32b.json) 和 [Qwen3-30B-A3B](workloads/models/qwen3_30b_a3b.json)，使用 [11 个 K 扩展候选](area_model/hardware/dp11_k_ext.csv) 的全部行。
 
-## 运行
+## 用 Make 生成结果
 
-在仓库根目录执行。计算依赖 NumPy，绘图另需 Matplotlib，版本见 [requirements.txt](dse/requirements.txt)。
+在仓库根目录执行。计算依赖 NumPy，绘图另需 Matplotlib，版本见 [requirements.txt](dse/requirements.txt)。[Makefile](Makefile) 默认运行一次指定配置，生成数据、Markdown、PNG 和矢量 PDF。
 
 ```bash
-python3 ratio_dse/dse/run.py --plot
-python3 ratio_dse/dse/run.py --lengths 4097 8K 32K 128K --output ratio_dse/results/custom --plot
-python3 ratio_dse/dse/plot_operator_dse.py --result-dir ratio_dse/results/custom
-python3 -m unittest discover -s ratio_dse/tests -v
+make -C ratio_dse run
+make -C ratio_dse run MODEL=workloads/models/qwen3_32b.json LENGTHS="4097 32K" OUT=results/custom
+make -C ratio_dse plot OUT=results/custom
 ```
 
-[默认实验](configs/operator_dse.json) 使用 4K、32K、128K 及 Q0–Q5。1K 表示 1,024 token。可以用 `--models` 指定一个或多个 JSON，用 `--recipes` 指定精度策略文件，用 `--scenarios Q1 Q3` 选取其中的方案。指定长度须在每个模型允许的范围内，程序会在写入前拒绝超限请求。`run_operator_dse.py` 与 `run.py` 共用入口。省略 `--plot` 即只算数据。
+[默认配置](configs/operator_dse.json) 使用 4K、32K、128K 及 Q0–Q5。1K 表示 1,024 token。指定长度须在每个模型允许的范围内，程序会在写入前拒绝超限请求。
+
+| Make 变量 | 作用 |
+|---|---|
+| `CONFIG` | 指定实验 JSON，未设置的参数从该文件继承 |
+| `MODEL` 或 `MODELS` | 单个模型 JSON 或多个空格分隔的模型路径 |
+| `LENGTHS` | 空格分隔的上下文长度 |
+| `RECIPES`、`SCENARIOS` | 精度方案 JSON 及其中要运行的 ID 列表，例如 `SCENARIOS="Q1 Q3"` |
+| `HARDWARE`、`ALPHA`、`BETA` | 候选硬件 CSV、基准阵列的面积和功耗占比 |
+| `OUT`、`PYTHON` | 输出目录和解释器 |
+
+Make 传入的路径以 `ratio_dse/` 为起点，实验 JSON 内的路径以该 JSON 所在目录为起点。可用 `make -C ratio_dse -n run` 预览命令。将目标换成 `compute` 只算数据，`plot` 只根据 OUT 中的数据重绘，`test` 运行单元测试。直接调用 `python3 ratio_dse/dse/run.py --help` 可查看等价命令行参数。
 
 ## 查看结果
 

@@ -89,7 +89,7 @@ def run(args):
     if not paths or not lengths or len(set(lengths)) != len(lengths):
         raise ValueError('Expected models and distinct context lengths')
     alpha, beta = args.alpha or cfg['alpha'], args.beta or cfg['beta']
-    policies, monotonic = migration_maps(recipes_path, args.scenarios)
+    policies, monotonic = migration_maps(recipes_path, args.scenarios or cfg.get('scenarios'))
     chip = Chip(hardware_path, cfg)
     hardware = hardware_table(chip, number(alpha), number(beta))
     scores, mixes, costs, models = [], [], [], []

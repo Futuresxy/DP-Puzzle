@@ -93,10 +93,12 @@ class WorkloadTest(unittest.TestCase):
             _resolve_precision('unknown', None, monotonic)
 
     def test_template_and_legacy_model(self):
-        for name in ('deepseek_v41_simplified', 'qwen3_235b_a22b', 'qwen4_35b_a3b'):
-            ops = operators(DENSE.with_name(name + '.json'), 1024)
-            self.assertNotIn('lm_head', ops)
-            self.assertTrue(ops)
+        ops = operators(DENSE.with_name('deepseek_v41_simplified.json'), 1024)
+        self.assertNotIn('lm_head', ops)
+        self.assertEqual(ops['attn_swa_qkpv.pv']['k'], 128)
+        self.assertEqual(ops['attn_global_qkpv.pv']['k'], 512)
+        self.assertEqual(ops['index_full_qk']['n'], 512)
+        self.assertNotIn('index_full_qk.pv', ops)
         self.assertEqual(operators(DENSE.with_name('qwen3_235b_a22b.json'), 1024)['routed.down']['k'], 1536)
 
 
