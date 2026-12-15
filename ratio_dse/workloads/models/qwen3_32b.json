@@ -1,7 +1,7 @@
 {
   "arch": "transformer",
   "name": "Qwen3-32B",
-  "max_context": 1048576,
+  "max_context": 131072,
   "num_layers": 64,
   "hidden_size": 5120,
   "num_attention_heads": 64,

@@ -66,12 +66,14 @@ class Chip:
         self.area = [number(row['area_um2']) for row in rows]
         self.on = [[number(row[field]) for field in POWER_FIELDS] for row in rows]
 
-        # 计算每种候选在三种精度下的单核算力（FLOP/s）。
+        # 计算每种候选在三种精度下的单核算力（FLOP/s）和原生 K 规约维度。
         rates = []
+        native_ks = []
         for ratio_index, row in enumerate(rows):
             frequency_hz = number(row['frequency_hz'])
             initiation_interval = positive_integer(row['ii_cycles'])
             mode_rates = []
+            mode_ks = []
             for k_field, eff_field in zip(K_FIELDS, EFF_FIELDS):
                 native_k = positive_integer(row[k_field])
                 raw_eff = row.get(eff_field)
@@ -79,10 +81,13 @@ class Chip:
                 # 一次乘加计 2 FLOP：2 × 每核 DP 数 × 频率 × 原生 K / II × 效率
                 ideal_rate = 2 * self.d * frequency_hz * native_k / initiation_interval
                 mode_rates.append(float(ideal_rate) * efficiency)
+                mode_ks.append(native_k)
             rates.append(mode_rates)
+            native_ks.append(mode_ks)
 
-        # rate[j, p] 是候选 j 在精度 p 下的单核算力，单位是 FLOP/s。
+        # rate[j, p] 是候选 j 在精度 p 下的单核算力（FLOP/s）；native_k[j, p] 是对应原生 K。
         self.rate = np.array(rates)
+        self.native_k = np.array(native_ks, dtype=int)
         # 基线最耗电的精度决定功耗预算的参考点。
         self.base_max_power = max(self.on[self.base])
         self.reference = self.n0 * self.base_max_power

@@ -24,7 +24,7 @@
 \renewcommand{\baselinestretch}{1.3}
 \newcommand{\heiti}{\sffamily}
 \newcommand{\coverlabel}[1]{\makebox[4cm][s]{\xeCJKsetup{CJKglue=\hfill}#1}}
-\newcommand{\reporttitle}{面向LLM量化的多精度硬件架构设计与算力配比优化}
+\newcommand{\reporttitle}{面向LLM量化的多精度硬件架构设计与算力配比研究}
 \newcommand{\reporthead}[1]{\zihao{5-}\raisebox{4bp}[0pt][0pt]{#1}}
 \fancypagestyle{midterm}{%
   \fancyhf{}
@@ -56,7 +56,7 @@
 \clubpenalty=10000
 \widowpenalty=10000
 \graphicspath{{figures/}}
-\hypersetup{pdftitle={面向LLM量化的多精度硬件架构设计与算力配比优化——中期检查报告},pdfauthor={宋晓有}}
+\hypersetup{pdftitle={面向LLM量化的多精度硬件架构设计与算力配比研究——中期检查报告},pdfauthor={宋晓有}}
 \setcounter{tocdepth}{2}
 \renewcommand{\bibfont}{\zihao{5}}
 \setlength{\bibsep}{0pt}
@@ -584,122 +584,203 @@ QE Group & Q32E64 & 9,547.22 & --- & 12.265 & 8.908\\
 \section{固定预算下的有效算力建模与联合负载收益分析}
 \subsection{软硬件联合分析框架总体思路}
 
-单个点积单元的面积与功耗数据尚不足以直接决定芯片级算力配比：低精度扩展既提升了单单元吞吐，又在固定芯片面积与热设计功耗（TDP）下制约了可用核心数。围绕大模型计算密集型的预填充（Prefill）阶段，本文基于 Roofline 计算屋顶思想，搭建了一套由 12\,nm 真实综合 PPA 驱动的一阶软硬件联合分析框架（图~\ref{fig:dse}）。
+单个点积单元的面积与功耗数据尚不足以直接决定芯片级算力配比：低精度扩展既提升了单单元吞吐，又在固定芯片面积与热设计功耗（TDP）下制约了可用核心数，同时不同大模型架构与量化方案对各精度算力的依赖迥异。围绕大语言模型计算密集型的预填充（Prefill）阶段，本文搭建了一套由 12\,nm 真实综合 PPA 驱动的软硬件联合算力配比分析框架（Throughput-Ratio DSE，如图~\ref{fig:dse} 所示）。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\linewidth]{dse-overview.png}
-\caption{基于真实 DP 硬件成本与大模型计算负载的算力配比分析框架}
+\includegraphics[width=\linewidth]{dse-overview-v3.png}
+\caption{面向多精度算力配比决策的软硬件联合分析框架（Throughput-Ratio DSE）}
 \label{fig:dse}
 \end{figure}
 
-该框架将硬件成本评估与上层负载评估清晰解耦：下方的硬件模型接收 11 种配比的单 DP 实测面积、分模式功耗及芯片层级参数，在等面积、等功耗约束下给出芯片级真实有效算力；上方的负载模型结合大模型核心矩阵算子描述、真实 Agent 预填充请求长度分布及渐进低精度迁移路径，统计各精度档位的平均计算量；两者汇合于联合评估器，通过理论计算时延与相对基线加速比直观呈现不同配比的收益与权衡。
+该框架将硬件物理约束、模型负载特征与算子级性能评估解耦为三大核心模块，并对应输出三份量化分析报告：
+\begin{enumerate}
+  \item \textbf{硬件模型（Hardware Model）}：输入第 5 章实测的 11 种配比单 DP 面积与分模式功耗，结合芯片层级配置（核数、阵列规模、频率及核内占比 $\alpha,\beta$），在等面积、等功耗约束下推导各配比的物理核数、有效激活核数与三精度芯片有效算力，输出\textbf{芯片算力报告（Chip Throughput Report）}并自动筛选剔除低效超宽配比。
+  \item \textbf{工作负载模型（Workload Model）}：输入统一算子级 JSON 模板描述的 LLM 核心 GEMM 算子与典型预填充上下文长度 $S\in\{4\mathrm{K},32\mathrm{K},128\mathrm{K}\}$，结合工业界真实落地的六档量化方案（Q0–Q5），统计各精度与算子角色的计算量分布，输出\textbf{负载分布报告（Workload Report）}。
+  \item \textbf{算子级计算性能评估器（Operator-Level Compute Perf. Evaluator）}：将算子级负载与硬件有效算力对接，显式计入各算子规约维度 $K_o$ 与硬件原生并行度 $K_{\mathrm{ratio}}^{p}$ 之间的对齐填充利用率 $\eta_K$，累加求得理想计算时延与相对 \ratio{1}{2}{4} 基线的加速比，输出\textbf{性能评估报告（Performance Report）}，为芯片架构师提供面向场景的算力配比选型依据。
+\end{enumerate}
 
-\subsection{面积功耗约束与暗硅效应下的有效算力建模}
+\subsection{面积功耗双约束、暗硅效应与硬件准入筛选}
 
-设基线芯片包含 $N_0=36$ 个计算核，每核配置 4 个 $8\times8$ 张量阵列（共 $D=256$ 个 DP）。基线 \ratio{1}{2}{4} 单 DP 面积为 $A_0=13{,}843.46\,\mu\mathrm{m}^2$，三档模式中的最大功耗为 $P_{0,\max}=13.933$\,mW。为适配不同芯片微架构的外围开销，模型引入两个可配置参数：基线单核中 DP 阵列的面积占比 $\alpha$ 与满载功耗占比 $\beta$。本案例取典型参考值 $\alpha=32.7\%$、$\beta=65\%$，对应计算核总面积预算约 390.16\,mm$^2$、总功耗预算约 197.54\,W。
+设基线 \ratio{1}{2}{4} 芯片包含 $N_0=36$ 个计算核，每核配置 $C_{\mathrm{arr}}=1$ 个 $M_a\times N_a=16\times16$ 张量阵列（即每核 $D_{\mathrm{core}}=256$ 个 DP），工作频率 $f=1.0$\,GHz，启动间隔 $\mathrm{II}=1$ 周期。基线单 DP 面积为 $A_{1:2:4}=13{,}843.46\,\mu\mathrm{m}^2$，三档运行模式中的峰值功耗出现在 MXFP8 模式，为 $P_{1:2:4}^{\mathrm{FP8}}=13.933$\,mW。为适配不同 AI 芯片的核内外围电路比例，模型引入两个可配置经验参数：基线单核中计算阵列的面积占比 $\alpha=A_{\mathrm{Array}}/A_{\mathrm{Core}}$ 与满载功耗占比 $\beta=P_{\mathrm{Array}}/P_{\mathrm{Core}}$。本案例取典型参考值 $\alpha=32.7\%$、$\beta=65\%$，假定单核外围面积与功耗随阵列扩展保持不变（该假设对宽配比偏宽松，若宽配比在此前提下仍无优势，则真实外围开销下结论更稳健）。
 
-对于面积为 $A$、模式 $p$ 功耗为 $P_p$ 的候选配比，芯片总面积预算决定可部署的物理核数 $N_A$；当单核功耗超过预算时，真实芯片需通过 DVFS 降频降压控制功耗，本文将其一阶等效为限制可同时激活的核心数 $N_p$（即体系结构中的\textbf{暗硅效应}），从而得到模式 $p$ 下的芯片真实有效峰值算力 $R_p$：
+对于单 DP 面积为 $A_{\mathrm{ratio}}$、精度模式 $p\in\{\mathrm{BF16},\mathrm{MXFP8},\mathrm{MXFP4}\}$ 下功耗为 $P_{\mathrm{ratio}}^{p}$ 的候选配比，在等总面积预算下芯片可部署的物理核数 $N_{\mathrm{phys,ratio}}$ 满足式~(\ref{eq:nphys})；当单核满载功耗超出等总功耗上限时，真实芯片需通过 DVFS 降频降压控制功耗，本文将其一阶等效为限制可同时激活的核心数 $N_{\mathrm{act,ratio}}^{p}$（即体系结构中的\textbf{暗硅效应}），见式~(\ref{eq:nact})；最终结合阵列规模与单 DP 原生规约长度 $K_{\mathrm{ratio}}^{p}$，得到模式 $p$ 下的芯片绝对有效峰值算力 $R_{\mathrm{eff,ratio}}^{p}$，见式~(\ref{eq:reff})：
 \begin{align}
- N_A &= \left\lfloor \frac{N_0}{1+\alpha(A/A_0-1)}\right\rfloor,\\
- N_p &= \min\left(N_A,\left\lfloor\frac{N_0}{1+\beta(P_p/P_{0,\max}-1)}\right\rfloor\right),\\
- R_p &= 2f D K_p N_p,\qquad p\in\{H,Q,E\}.
+ N_{\mathrm{phys,ratio}} &= \left\lfloor \frac{N_0}{(1-\alpha)+\alpha\cdot \dfrac{A_{\mathrm{ratio}}}{A_{1:2:4}}} \right\rfloor, \label{eq:nphys}\\
+ N_{\mathrm{act,ratio}}^{p} &= \min\!\left(N_{\mathrm{phys,ratio}},\,\left\lfloor \frac{N_0}{(1-\beta)+\beta\cdot \dfrac{P_{\mathrm{ratio}}^{p}}{P_{1:2:4}^{\mathrm{FP8}}}} \right\rfloor\right), \label{eq:nact}\\
+ R_{\mathrm{eff,ratio}}^{p} &= N_{\mathrm{act,ratio}}^{p}\cdot C_{\mathrm{arr}}\cdot (M_a\times N_a)\cdot \frac{2\cdot K_{\mathrm{ratio}}^{p}}{\mathrm{II}}\cdot f. \label{eq:reff}
 \end{align}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.91\linewidth]{fig1_hardware_budget.png}
-\caption{面积占比 $\alpha=32.7\%$、功耗占比 $\beta=65\%$ 约束下的物理核数、激活核数与芯片有效算力}
+\includegraphics[width=\linewidth]{hardware_11to6_screening.pdf}
+\caption{面积占比 $\alpha=32.7\%$、功耗占比 $\beta=65\%$ 约束下 11 种配比的（a）物理与有效激活核数（虚线示暗硅降核）及（b）相对 \ratio{1}{2}{4} 的芯片有效算力（浅色延伸条为仅受面积约束的理想算力）}
 \label{fig:budget}
-\end{figure}
-
-如图~\ref{fig:budget} 所示，引入面积与功耗双约束后，硬件侧呈现出两条明确规律：第一，\textbf{功耗墙对 FP8 扩展的制约远严于 FP4}。同样将单 DP 低精度并行度翻倍，\ratio{1}{2}{8} 可容纳 32 核且在 FP4 模式下全部激活（零暗硅），真实有效算力达到基线的 $2\times32/36=1.78$ 倍；而 \ratio{1}{4}{4} 虽可容纳 31 核，但 FP8 模式下触发功耗墙仅能激活 24 核（暗硅 7 核），真实有效算力仅达基线的 1.33 倍。第二，\textbf{3 倍、4 倍超宽配比存在显著的边际收益衰减}。如 \ratio{1}{2}{16}、\ratio{1}{8}{16} 等配比暗硅比例高达 29\%–42\%，BF16 能力大幅跌落至基线的 0.58–0.75 倍，且由 \ratio{1}{2}{12} 进一步扩至 \ratio{1}{2}{16} 时有效 FP4 算力仅微增 7.4\%。这从硬件物理层面直观解释了为何当前工业界主流配比普遍集中在 2 至 3 倍以内。
-
-\subsection{面向低精度演进的模型负载建模}
-
-大模型算子中，全因果注意力的计算量随上下文长度近似平方增长，而线性投影与 FFN 呈线性增长。为避免单一短序列长度掩盖长上下文特征，本文采用包含 2,047 条真实 Agent 预填充请求的上下文分布（1K–1M 分桶加权），选取两类代表性模型展开对比：采用传统全因果注意力的稠密模型 \textbf{Qwen3-32B}\cite{qwenconfig}，以及采用稀疏与滑窗混合注意力的 MoE 模型 \textbf{DeepSeek-V4.1-Flash}\cite{dsvreport}。
-
-考虑到芯片服役周期（3–5 年）远长于量化算法迭代周期，本文按算子抗量化能力由强到弱的顺序（FFN/MoE $\rightarrow$ 注意力投影 $\rightarrow$ 注意力核心），构造了从当前原生精度（P0）经全 FP8（P2）、混合 FP4（P3–P4）直至远期全 FP4（P5）的六档渐进迁移路径。图~\ref{fig:mix} 展示了两类模型在 P0–P5 下的三精度加权计算量占比演化。
-
-\begin{figure}[htbp]
-\centering
-\begin{minipage}[b]{.49\linewidth}
-\centering\includegraphics[width=\linewidth]{qwen3_precision_mix.pdf}\par （a）Qwen3-32B（Full Attention）
-\end{minipage}\hfill
-\begin{minipage}[b]{.49\linewidth}
-\centering\includegraphics[width=\linewidth]{deepseek_precision_mix.pdf}\par （b）DeepSeek-V4.1-Flash（Sparse+SWA）
-\end{minipage}
-\caption{P0–P5 精度迁移路径下两类代表模型的三精度 GEMM 计算量占比演化}
-\label{fig:mix}
-\end{figure}
-
-由图~\ref{fig:mix} 可见，两类注意力架构的计算量结构存在根本分化：在长上下文下，Qwen3-32B 的全因果注意力核心一项便占总计算量的 87.2\%，导致即便 FFN 与注意力投影在 P3、P4 率先降为 FP4，仍有近九成计算量停留在 FP8；而 DeepSeek-V4.1-Flash 通过稀疏与滑窗机制将注意力核心占比压缩至 8.1\%，FFN 与投影重新主导，使 FP4 计算量在 P3、P4 阶段便提前跃升至 65.5\% 与 91.9\%。
-
-\subsection{联合计算负载与有效算力的收益对比}
-
-各精度分时复用同一张量阵列时，配比 $r$ 在给定迁移阶段的平均单请求理论计算时延 $T_r$ 与相对 \ratio{1}{2}{4} 基线的加速比 $S_r$ 定义为
-\begin{equation}
- T_r=\sum_{p\in\{H,Q,E\}}\frac{\bar F_p}{R_{r,p}},\qquad
- S_r=\frac{T_{(1:2:4)}}{T_r}.
-\end{equation}
-图~\ref{fig:curves} 给出了 6 种具工程现实意义的配比（5 种工业界主流配比与 \ratio{1}{2}{12}）在两类模型上的全周期加速比折线图，表~\ref{tab:joint} 进一步列出了典型混合精度阶段 P4 下的具体时延对比。
-
-\begin{figure}[htbp]
-\centering
-\begin{minipage}[b]{.49\linewidth}
-\centering\includegraphics[width=\linewidth]{qwen3_speedup_curve.png}\par （a）Qwen3-32B（Full Attention）
-\end{minipage}\hfill
-\begin{minipage}[b]{.49\linewidth}
-\centering\includegraphics[width=\linewidth]{deepseek_speedup_curve.png}\par （b）DeepSeek-V4.1-Flash（Sparse+SWA）
-\end{minipage}
-\caption{不同算力配比在 P0–P5 精度迁移路径下的理论计算加速比对比}
-\label{fig:curves}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{P4 混合精度阶段下两类模型的理论矩阵计算时间与相对加速比}
-\label{tab:joint}
-\zihao{5-}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\caption{等面积与等功耗双约束下 11 种配比的芯片级有效核数、三精度有效算力与硬件准入筛选结果}
+\label{tab:hw_screen}
+\zihao{6}\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccrrrrrl@{}}
 \toprule
-& \multicolumn{2}{c}{Qwen3-32B} & \multicolumn{2}{c}{DeepSeek-V4.1-Flash 核心算子}\\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-配比 & 秒/请求 & 加速比 & 秒/请求 & 加速比\\
+配比 & 物理核 & 激活核(H/Q/E) & BF16(TF) & MXFP8(TF) & MXFP4(TF) & 阶梯增益 & 硬件筛选判定\\
 \midrule
-\ratio{1}{2}{4} & 102.271 & 1.000 & 2.291 & 1.000\\
-\ratio{1}{2}{8} & 111.127 & 0.920 & 1.482 & 1.545\\
-\ratio{1}{4}{4} & 79.575 & 1.285 & 2.518 & 0.910\\
-\ratio{1}{4}{8} & 78.908 & 1.296 & 1.478 & 1.550\\
+\ratio{1}{2}{4}  & 36 & 36/36/36 & 294.9 (1.00$\times$) & 589.8 (1.00$\times$) & 1179.6 (1.00$\times$) & ---     & 保留（基线）\\
+\ratio{1}{2}{6}  & 34 & 34/34/34 & 278.5 (0.94$\times$) & 557.1 (0.94$\times$) & 1671.2 (1.42$\times$) & +41.7\% & 保留\\
+\ratio{1}{2}{8}  & 32 & 32/32/32 & 262.1 (0.89$\times$) & 524.3 (0.89$\times$) & 2097.2 (1.78$\times$) & +25.5\% & 保留\\
+\ratio{1}{2}{12} & 29 & 29/29/26 & 237.6 (0.81$\times$) & 475.1 (0.81$\times$) & 2555.9 (2.17$\times$) & +21.9\% & 保留\\
+\ratio{1}{4}{4}  & 31 & 31/24/31 & 254.0 (0.86$\times$) & 786.4 (1.33$\times$) & 1015.8 (0.86$\times$) & +33.3\% & 保留\\
+\ratio{1}{4}{8}  & 29 & 29/23/29 & 237.6 (0.81$\times$) & 753.7 (1.28$\times$) & 1900.5 (1.61$\times$) & +61.1\% & 保留\\
+\midrule
+\ratio{1}{2}{16} & 26 & 26/26/21 & 213.0 (0.72$\times$) & 426.0 (0.72$\times$) & 2752.5 (2.33$\times$) & +7.7\%  & 淘汰（BF16/增益）\\
+\ratio{1}{6}{4}  & 27 & 27/18/27 & 221.2 (0.75$\times$) & 884.7 (1.50$\times$) &  884.7 (0.75$\times$) & +12.5\% & 淘汰（BF16/增益）\\
+\ratio{1}{8}{4}  & 24 & 24/14/24 & 196.6 (0.67$\times$) & 917.5 (1.56$\times$) &  786.4 (0.67$\times$) & +16.7\% & 淘汰（BF16$<$0.8$\times$）\\
+\ratio{1}{6}{12} & 24 & 24/17/22 & 196.6 (0.67$\times$) & 835.6 (1.42$\times$) & 2162.7 (1.83$\times$) & +13.8\% & 淘汰（BF16/增益）\\
+\ratio{1}{8}{16} & 21 & 21/13/18 & 172.0 (0.58$\times$) & 852.0 (1.44$\times$) & 2359.3 (2.00$\times$) & +24.1\% & 淘汰（BF16$<$0.8$\times$）\\
 \bottomrule
 \end{tabular*}
-\tabnote{注：加速比均相对各自的 \ratio{1}{2}{4} 基线计算，用于评估预填充计算屋顶下的算力配比收益。}
+\tabnote{注：括号内为相对 \ratio{1}{2}{4} 基线（294.9 / 589.8 / 1179.6\,TFLOPS）的有效算力倍率；阶梯增益指相对同扩展族前序保留档位的目标精度有效算力增幅；筛选门限为 BF16$\ge 0.80\times$ 且阶梯增益 $\ge 15\%$。}
 \end{table}
 
-综合图~\ref{fig:curves} 与表~\ref{tab:joint} 可以直观看出不同配比的权衡规律：第一，\textbf{模型架构决定了低精度红利的释放时机}。在 Qwen3-32B 的 P2–P4 阶段，由于 FP8 仍占主导，纯扩 FP4 的 \ratio{1}{2}{8} 因可用核数减少反较基线慢 8\%（0.920 倍），而扩展了 FP8 的 \ratio{1}{4}{4} 与 \ratio{1}{4}{8} 则取得约 1.29 倍加速；但在 DeepSeek-V4.1-Flash 上，稀疏注意力使 \ratio{1}{2}{8} 在 P4 即提前获得 1.545 倍加速。第二，\textbf{跨架构与全周期视角下，单一阶段最优解往往彼此冲突}：\ratio{1}{4}{8} 在两类模型及 P2–P5 阶段均保持 1.28–1.61 倍的稳健加速，适应面最广；若押注未来低精度同时希望传统高精度场景保持 90\% 以上性能，\ratio{1}{2}{6} 与 \ratio{1}{2}{8} 提供了良好折中；而 \ratio{1}{2}{12} 在全 FP4 阶段可达 2.17 倍峰值，但需承受前期近两成的性能回落。
+综合图~\ref{fig:budget} 与表~\ref{tab:hw_screen} 可得两条明确的硬件物理规律：
+\begin{enumerate}
+  \item \textbf{功耗墙对 FP8 扩展的制约远严于 FP4}。同样将单 DP 低精度并行度翻倍，\ratio{1}{2}{8} 可容纳 32 核且在 FP4 模式下全部激活（零暗硅），真实有效算力达到基线的 $2\times 32/36=1.78\times$（2,097.2\,TF）；而 \ratio{1}{4}{4} 虽可容纳 31 核，但 FP8 模式下触发功耗墙仅能激活 24 核（暗硅 7 核），真实有效算力仅达基线的 $1.33\times$（786.4\,TF，远低于纯面积约束下的 $1.72\times$）。
+  \item \textbf{超宽配比遭遇边际收益断崖并触发硬件准入筛选（11 $\rightarrow$ 6）}。底部 5 种 3 倍、4 倍超宽配比在 FP8/FP4 模式下触发高达 29\%–42\% 的暗硅（如 \ratio{1}{8}{16} 物理 21 核仅能激活 13 核），同时高精度 BF16 算力暴跌至基线的 0.58$\times$–0.75$\times$；且由 \ratio{1}{2}{12} 扩至 \ratio{1}{2}{16} 时标称 FP4 算力增加 33\%，实际有效算力仅微增 7.7\%（2.17$\times\rightarrow$2.33$\times$）。因此，框架在硬件层设置两项可配置准入门禁——\textbf{通用 BF16 算力保留率 $\ge 0.80\times$} 且 \textbf{同族阶梯有效增益 $\ge 15\%$}，自动淘汰 5 种低效超宽配比，收敛至 6 种可行配比（5 种工业界主流配比与 \ratio{1}{2}{12} 前沿边界）进入软硬件联合评估。这亦从底层电路约束解释了为何当前工业界 AI 芯片配比普遍保持在 2 至 3 倍以内的克制区间。
+\end{enumerate}
+
+\subsection{面向统一算子模板与真实量化方案的负载建模}
+
+大模型算子中，全因果注意力的计算量随上下文长度 $S$ 呈 $O(S^2)$ 增长，而线性投影、FFN/MoE 以及滑窗/稀疏注意力呈 $O(S)$ 增长。为兼容标准同构 Transformer（MHA/GQA/MQA + Dense/MoE）与异构前沿架构（MLA、SWA、Sparse Attention、Linear Attention），本文在负载模型中设计了\textbf{统一算子级 JSON 中间表示}：所有模型的核心张量计算均抽象为两类公式原语与三类精度角色（\texttt{ffn}、\texttt{attn\_proj}、\texttt{attn\_core}），其中标准 Transformer 可由官方超参自动展开，异构模型仅需按同格式声明算子条目即可零代码接入。
+
+具体而言，给定预填充上下文长度 $S$（单 Batch $B=1$，由于 $B$ 对所有算子与配比呈同比例线性缩放，在相对加速比中严格消去），两类核心 GEMM 原语的计算量与规约维度 $K_o$ 展开规则如下：
+\begin{itemize}
+  \item \textbf{线性与专家类（\texttt{dense}）}：覆盖 Dense MLP、MoE 路由/共享专家及 QKVO/MLA 投影，输入参数为 $(n,k,\mathrm{top\_k},R,L)$，其中激活词元数 $M=S\cdot\mathrm{top\_k}$（Dense 层取 $\mathrm{top\_k}=1$），规约维度 $K_o=k$，计算量为
+  \begin{equation}
+   \mathrm{FLOPs}_{\mathrm{dense}}(S) = 2\cdot (S\cdot \mathrm{top\_k})\cdot n\cdot k\cdot R\cdot L.
+  \end{equation}
+  \item \textbf{注意力核心类（\texttt{causal\_attn} / \texttt{swa\_attn} / \texttt{sparse\_attn}）}：输入参数为头数 $H$、头维度 $d$、层数 $L$ 与有效上下文上限 $C$，自动拆分为 $\mathrm{QK}$（$K_o=d$）与 $\mathrm{PV}$（$K_o=C$）两个 GEMM。三类注意力的数学差异统一归结为有效注意力对数 $\mathrm{Pairs}(S,C)$：
+  \begin{equation}
+   \mathrm{Pairs}(S,C) =
+   \begin{cases}
+    \dfrac{S(S+1)}{2}, & S\le C\text{（或全因果 }C=S\text{）},\\[6pt]
+    \dfrac{C(C+1)}{2} + (S-C)\cdot C, & S > C\text{（滑窗 }C=W\text{ 或稀疏 }C=k_{\mathrm{topk}}\text{）},
+   \end{cases}
+  \end{equation}
+  对应单侧（$\mathrm{QK}$ 或 $\mathrm{PV}$）计算量为 $\mathrm{FLOPs}_{\mathrm{QK}}=\mathrm{FLOPs}_{\mathrm{PV}}=2\cdot H\cdot d\cdot \mathrm{Pairs}(S,C)\cdot L$。对于仅计算 $\mathrm{QK}$ 的稀疏索引器（如 DeepSeek Indexer），通过可选参数 \texttt{qk\_pv\_mult=1} 兼容；而占比不足 0.001\% 的 \texttt{lm\_head} 及运行于 Vector 单元的 Norm/Softmax 等非矩阵算子不消耗张量计算阵列算力，在当前计算屋顶域中予以隔离。
+\end{itemize}
+
+本节选取两类极具代表性的模型展开对比：采用传统全因果 GQA 与稠密 FFN 的 \textbf{Qwen3-32B}（64 层、64 头、$\mathrm{head\_dim}=128$，官方 YaRN 支持至 128K）\cite{qwenconfig}，以及采用 MLA 投影、MoE 与 SWA（$W=128$）+ Top-K 稀疏注意力（$k=512$、$\mathrm{head\_dim}=512$）混合结构的 \textbf{DeepSeek-V4.1-Flash}\cite{dsvreport}。上下文长度选取工业界三档典型预填充长度 \textbf{4K、32K 与 128K}；量化配置不再依赖主观假设，而是依据当前业界已落地或公开报道的真实部署方案构造 \textbf{Q0–Q5} 六档演进配方（表~\ref{tab:recipes}）。
+
+\begin{table}[htbp]
+\centering
+\caption{面向工业界真实落地的 Q0–Q5 六档多精度量化部署方案}
+\label{tab:recipes}
+\zihao{5-}
+\begin{tabularx}{\linewidth}{@{}lcccY@{}}
+\toprule
+方案 & MLP / MoE & Attn Proj & Attn Core & 对应工业界落地与演进阶段\\
+\midrule
+Q0 & 原生精度 & 原生精度 & 原生精度 & 原生发布基线（Qwen3 全 BF16；DeepSeek 混合 FP8/BF16）\\
+Q1 & MXFP8 & MXFP8 & BF16  & 主流生产 FP8 方案（DeepSeek-V3 / vLLM / TRT-LLM FP8 Linear + BF16 Attn）\\
+Q2 & MXFP8 & MXFP8 & MXFP8 & 全 FP8 推理方案（Hopper/Blackwell 落地 FlashAttention-3 / SageAttention）\\
+Q3 & MXFP4 & MXFP8 & MXFP8 & 混合 FP4 生产方案（Blackwell GB200 部署 DeepSeek-V3/R1 NVFP4 FFN + FP8 Attn）\\
+Q4 & MXFP4 & MXFP4 & MXFP8 & 全线性层 FP4 方案（QuaRot / SpinQuant / Blackwell 全线性层 FP4 + FP8 Attn）\\
+Q5 & MXFP4 & MXFP4 & MXFP4 & 前沿全 FP4 探索上限（SageAttention2 等全模型低比特注意力前沿方案）\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{both_models_precision_mix_2x3.pdf}
+\caption{4K、32K 与 128K 三档上下文及 Q0–Q5 量化方案下两类代表模型的三精度 GEMM 计算量占比演化}
+\label{fig:mix}
+\end{figure}
+
+由图~\ref{fig:mix} 可见，两类注意力架构随上下文长度的负载演化呈现出根本性分化：
+\begin{itemize}
+  \item \textbf{Qwen3-32B（Full Attention）高度上下文敏感}：随预填充长度由 4K 增至 32K、128K，其全因果注意力核心占比由 \textbf{6.4\%} 飙升至 \textbf{35.5\%} 和 \textbf{68.8\%}。因此在 128K 长上下文下，即使 Q3、Q4 已将 FFN 与全部线性投影降至 FP4，仍有 \textbf{68.8\%–75.2\%} 的计算量停留在 FP8。
+  \item \textbf{DeepSeek-V4.1-Flash（Sparse+SWA）近似长度无关}：借助滑窗与稀疏注意力，其注意力核心占比在 4K、32K、128K 下始终被稳定压制在 \textbf{8.9\%–9.2\%}，线性层与 MoE 持续主导全网计算，使 FP4 计算量在 Q3、Q4 阶段便提前跃升至约 \textbf{61\%} 与 \textbf{91\%}。
+\end{itemize}
+
+\subsection{算子级 \texorpdfstring{$K$}{K} 维对齐评估与双模型算力配比收益分析}
+
+传统一阶模型直接用各精度总计算量除以峰值算力，会忽略不同模型算子形状与硬件原生规约长度之间的失配（例如在 Q5 全 FP4 下错误地得出“不同模型加速比完全相同”的失真结论）。为此，本文在性能评估器中引入\textbf{算子级 $K$ 维硬件对齐利用率} $\eta_K$：当算子 $o$ 的规约维度 $K_o$ 无法被硬件原生点积长度 $K_{\mathrm{ratio}}^{p_o}$ 整除（甚至 $K_o < K_{\mathrm{ratio}}^{p_o}$）时，末次规约迭代需补零填充，其有效利用率为式~(\ref{eq:etak})；逐算子累加求得配比在给定上下文 $S$ 与量化方案 $Q$ 下的总计算时延 $T_{\mathrm{ratio}}(S,Q)$ 及相对 \ratio{1}{2}{4} 的加速比 $\mathrm{Speedup}_{\mathrm{ratio}}(S,Q)$，见式~(\ref{eq:lat})–(\ref{eq:sp})：
+\begin{align}
+ \eta_K\!\left(K_o, K_{\mathrm{ratio}}^{p_o}\right) &= \frac{K_o}{\left\lceil \dfrac{K_o}{K_{\mathrm{ratio}}^{p_o}} \right\rceil \cdot K_{\mathrm{ratio}}^{p_o}}, \label{eq:etak}\\
+ T_{\mathrm{ratio}}(S,Q) &= \sum_{o\in\mathcal{O}(S)} \frac{\mathrm{FLOPs}_o(S)}{R_{\mathrm{eff,ratio}}^{p_o(Q)}\cdot \eta_K\!\left(K_o, K_{\mathrm{ratio}}^{p_o(Q)}\right)}, \label{eq:lat}\\
+ \mathrm{Speedup}_{\mathrm{ratio}}(S,Q) &= \frac{T_{1:2:4}(S,Q)}{T_{\mathrm{ratio}}(S,Q)}. \label{eq:sp}
+\end{align}
+
+图~\ref{fig:qwen_sp} 与图~\ref{fig:ds_sp} 分别展示了通过硬件准入筛选的 6 种配比在 Qwen3-32B 与 DeepSeek-V4.1-Flash 上跨 4K / 32K / 128K 与 Q0–Q5 的算子级加速比演化（图中虚线为忽略 $\eta_K$ 折损的理想曲线），表~\ref{tab:joint} 汇总了 128K 典型长上下文下关键量化方案（Q2、Q4、Q5）的定量对比。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{qwen3_32b_speedup_by_context.pdf}
+\caption{Qwen3-32B（Full Attention, $\mathrm{head\_dim}=128$）在 4K / 32K / 128K 上下文与 Q0–Q5 下的 6 种配比算子级加速比（虚线为未计 $\eta_K$ 的理想值）}
+\label{fig:qwen_sp}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{deepseek_v41_speedup_by_context.pdf}
+\caption{DeepSeek-V4.1-Flash（Sparse+SWA, $\mathrm{head\_dim}=512$）在 4K / 32K / 128K 上下文与 Q0–Q5 下的 6 种配比算子级加速比}
+\label{fig:ds_sp}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{128K 长上下文下 6 种筛选配比在典型量化方案（Q2 / Q4 / Q5）下的算子级加速比及 Q5 平均 $\eta_K$}
+\label{tab:joint}
+\zihao{6}\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{Qwen3-32B（128K，Full Attn）} & \multicolumn{4}{c}{DeepSeek-V4.1-Flash（128K，Sparse+SWA）}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+配比 & Q2 & Q4 & Q5（理论值） & Q5 $\eta_K$ & Q2 & Q4 & Q5（理论值） & Q5 $\eta_K$\\
+\midrule
+\ratio{1}{2}{4}  & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 100.0\% & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 100.0\%\\
+\ratio{1}{2}{6}  & 0.94$\times$ & 1.01$\times$ & 1.21$\times$ (1.42$\times$) & 85.1\%  & 0.94$\times$ & 1.27$\times$ & 1.35$\times$ (1.42$\times$) & 95.1\%\\
+\ratio{1}{2}{8}  & 0.89$\times$ & 0.98$\times$ & 1.78$\times$ & 100.0\% & 0.90$\times$ & 1.53$\times$ & 1.78$\times$ & 100.0\%\\
+\ratio{1}{2}{12} & 0.81$\times$ & 0.91$\times$ & 1.84$\times$ (2.17$\times$) & 85.1\%  & 0.81$\times$ & 1.65$\times$ & 2.06$\times$ (2.17$\times$) & 94.9\%\\
+\ratio{1}{4}{4}  & 1.33$\times$ & 1.21$\times$ & 0.86$\times$ & 100.0\% & 1.32$\times$ & 0.91$\times$ & 0.86$\times$ & 100.0\%\\
+\ratio{1}{4}{8}  & 1.28$\times$ & 1.33$\times$ & 1.61$\times$ & 100.0\% & 1.28$\times$ & 1.54$\times$ & 1.61$\times$ & 100.0\%\\
+\bottomrule
+\end{tabular*}
+\tabnote{注：加速比均相对各自的 \ratio{1}{2}{4} 基线计算；Q5 列括号内为未计 $K$ 维对齐折损（$\eta_K=100\%$）时的硬件有效算力理论上限。}
+\end{table}
+
+综合图~\ref{fig:qwen_sp}、图~\ref{fig:ds_sp} 与表~\ref{tab:joint}，可凝练出三条面向芯片架构师的定量设计洞见：
+\begin{enumerate}
+  \item \textbf{注意力机制决定上下文敏感度与低精度红利释放节奏}。在 Qwen3-32B 128K 长上下文下，由于注意力核心仍停留在 FP8，Q2–Q4 阶段纯扩 FP4 的 \ratio{1}{2}{8}（0.89$\times$–0.98$\times$）与 \ratio{1}{2}{12}（0.81$\times$–0.91$\times$）因物理核数缩减反较基线变慢，必须依赖扩展了 FP8 的 \ratio{1}{4}{8}（1.28$\times$–1.33$\times$）或 \ratio{1}{4}{4}（1.21$\times$–1.33$\times$）稳住性能；而在 DeepSeek-V4.1-Flash 上，稀疏与滑窗注意力使加速比曲线在 4K/32K/128K 间几乎不变，FP4 收益提前在 Q3/Q4 释放（\ratio{1}{2}{8} 在 Q4 即达 1.53$\times$，\ratio{1}{2}{12} 达 1.65$\times$）。
+  \item \textbf{算子 $K$ 维对齐限制了非 2 的幂超宽扩展的实得上限}。在 Q5 全 FP4、128K 下，Qwen3 的 \texttt{attn.qk}（$K_o=\mathrm{head\_dim}=128$，占总计算量 34.4\%）运行在非 2 的幂 \ratio{1}{2}{12}（$K_E=192$）与 \ratio{1}{2}{6}（$K_E=96$）上时，$\eta_K$ 骤降至 $128/192=66.7\%$，拉低整网平均 $\eta_K$ 至 \textbf{85.1\%}，使 \ratio{1}{2}{12} 的实得加速比由 2.17$\times$ 大幅回落至 \textbf{1.84$\times$}，仅领先零暗硅且 100\% 2 的幂对齐的 \ratio{1}{2}{8}（\textbf{1.78$\times$}）3.4\%，而代价却是 BF16/FP8 算力再跌 8 个百分点。相比之下，DeepSeek-V4.1 因 $\mathrm{head\_dim}=512$ 较大且注意力占比低，\ratio{1}{2}{12} 仍保留 94.9\% 的平均 $\eta_K$（2.06$\times$）。
+  \item \textbf{面向目标业务场景的芯片算力配比选型结论}。综合硬件物理约束与跨模型演进收益：面向\textbf{通用及长上下文全注意力生态}的芯片，首选均衡型 \textbf{\ratio{1}{4}{8}}，在两类模型及 Q2–Q5 全演进区间均稳定获得 1.28$\times$–1.61$\times$ 加速，进可攻 FP4、退可守 FP8；面向\textbf{稀疏注意力生态与未来低比特推理}的高性价比芯片，首选 \textbf{\ratio{1}{2}{8}}，兼具零暗硅、2 的幂全对齐（$\eta_K=100\%$）与 1.78$\times$ 峰值优势，且在传统精度下保留约 90\% 基线性能。
+\end{enumerate}
 
 \section{学位论文阶段性成果与下一阶段工作}
 \subsection{论文工作进展与阶段性成果}
 
-中期阶段已完成多精度可扩展 DP 的微架构设计、RTL 实现、数值精度标定、12\,nm 逻辑综合与门级真实负载功耗评估，并初步搭建了面向预填充阶段的芯片-模型联合分析框架。硬件侧通过 Lane–Group–DP 三层解耦与积木式专用 Group 扩展，完整构建了 11 种算力配比的真实电路成本数据；系统侧基于等面积、等功耗约束量化了暗硅效应对芯片有效算力的影响，并结合 Qwen3-32B 与 DeepSeek-V4.1-Flash 呈现了不同模型架构与精度迁移阶段下的算力配比收益权衡。
+中期阶段已完成多精度可扩展 DP 的微架构设计、RTL 实现、数值精度标定、12\,nm 逻辑综合与门级真实负载功耗评估，并构建了面向预填充阶段的软硬件联合算力配比分析框架（Throughput-Ratio DSE）。硬件侧通过 Lane–Group–DP 三层解耦与积木式专用 Group 扩展，完整构建了 11 种算力配比的真实电路 PPA 数据集；系统侧基于等面积、等功耗约束与硬件准入筛选量化了暗硅效应对芯片有效算力的制约，并基于统一算子模板、Q0–Q5 真实量化方案与算子级 $K$ 维对齐模型，在 Qwen3-32B 与 DeepSeek-V4.1-Flash 上完成了跨 4K / 32K / 128K 上下文的定量配比选型分析。
 
 相关工作已形成一作论文《DP-Puzzle: Exploring Throughput Ratios in Multi-Precision Tensor Cores with Composable Dot-Product Units》（投稿 DAC 2027，审稿中）；参与完成的 TensorGauge\cite{tensorgauge} 与 TensorForge 分别发表于 ARITH 2026 与 ICCAD 2026；申请发明专利《一种张量计算协处理器》（申请号 202511404187.6）已进入实质审查阶段。
 
 \subsection{与开题报告的聚焦调整及当前局限}
 
-相较于开题报告中兼顾精度、带宽与端到端时延的宽泛目标，本阶段将研究内容聚焦为相对独立的两条主线：先通过线性层量化实验确定硬件所需支持的数值格式，再在固定芯片预算下围绕预填充计算受限域建立一阶理论计算时延模型，以隔离并量化算力配比本身的硬件成本与计算收益。
+相较于开题报告中兼顾精度、带宽与端到端时延的宽泛目标，本阶段将研究内容聚焦为相对独立且环环相扣的两条主线：先通过线性层量化实验与微架构探索构建可复用的多精度可扩展 DP 及其真实 PPA 基准，再在固定芯片面积与功耗预算下围绕预填充计算受限域建立算子级理论计算时延模型，以清晰隔离并量化算力配比本身的硬件代价与计算收益。
 
-当前分析框架仍处于一阶解析阶段，存在两方面局限：其一，芯片级有效算力基于单 DP 实测 PPA 与典型核内占比 $(\alpha, \beta)$ 推算，尚未系统考察不同芯片架构下 $(\alpha, \beta)$ 扰动对结论边界的影响，亦未计入宽归约维度在小矩阵下的映射利用率折损；其二，负载评估聚焦预填充核心矩阵运算，未包含访存、通信及非矩阵算子开销，因此理论时延主要用于配比横向对比而非端到端绝对时延预测。
+当前分析框架仍聚焦于张量计算屋顶域，存在两方面局限：其一，芯片级有效算力基于单 DP 实测 PPA 与典型核内占比 $(\alpha, \beta)$ 推算，尚未引入片上 SRAM（L0/L1）随宽配比增长的面积功耗开销，亦未系统完成 $(\alpha, \beta)$ 二维扰动下的结论边界敏感性检验；其二，负载评估聚焦预填充阶段核心 GEMM 算子，尚未纳入 HBM 访存带宽受限的解码（Decode）阶段及执行于 Vector 单元的 Softmax/Norm 等非矩阵算子，因此当前理论时延主要用于配比横向对比而非端到端绝对时延预测。
 
 \subsection{下一阶段研究内容与工作计划}
 
-针对上述局限，下一阶段工作将围绕电路低功耗深化、联合建模细化与学位论文撰写有序推进：
+针对上述局限与中期实验发现，下一阶段工作将围绕电路低功耗深化、Roofline 全栈建模升级与学位论文撰写分阶段有序推进：
 
-2026 年 12 月至 2027 年 1 月，在电路侧针对 FP8 扩展路径探索更精细的操作数隔离与局部时钟门控优化，缓解高配比下的功耗墙压力；同步在建模侧开展 $(\alpha, \beta)$ 二维参数敏感性分析与宽归约维度利用率细化，拓展更多混合注意力架构模型。
+2026 年 12 月，紧扣本阶段发现的 MXFP8 功耗墙瓶颈，在电路侧针对 FP8 扩展路径探索更细粒度的操作数隔离与局部时钟门控优化，缓解高配比下的暗硅压力；同步深化 1.2–1.4\,GHz 高频流水划分、累加位宽与综合后物理特性验证，形成低功耗多精度 DP 完整 PPA 数据集。
 
-2027 年 2 月至 3 月，系统整合微架构实测数据与联合建模分析结果，规范全篇论文图表，完成学位论文初稿撰写。
+2027 年 1 月至 2027 年 2 月，在现有纯计算框架上引入片上 SRAM 面积/功耗开销与 HBM 带宽约束，将模型升级为 Roofline 级算力-访存联合框架，并系统开展 $(\alpha, \beta)$ 二维经验参数敏感性分析以验证选型边界稳健性；负载侧进一步纳入 Decode 阶段、Vector 非矩阵算子（Softmax/Norm）及线性注意力（如 Qwen4 DeltaNet）等前沿模型，构建跨场景多模型量化选型评价体系。
 
-2027 年 4 月，结合校企双导师意见反复修改完善，完成论文定稿、盲审送审及最终毕业答辩准备。
+2027 年 3 月至 2027 年 4 月，系统整合微架构实测数据与全栈 DSE 交叉验证结果，绘制规范学术图表，完成硕士学位论文初稿撰写、校企双导师审阅修改、盲审送审及最终毕业答辩准备。
 
 \clearpage
 \section{参考文献}

@@ -22,18 +22,19 @@ OUT_PATH = os.path.join(OUT_DIR, "面向LLM量化的多精度硬件架构设计�
 # Project figures & architecture diagrams
 FIG_DP_ARCH = os.path.join(ASSETS_DIR, "DP_architecture_1:2:4_wallace.png")
 FIG_DP_148 = os.path.join(ASSETS_DIR, "DP_architecture_1:4:8.png")
-FIG_DSE_ARCH = os.path.join(ASSETS_DIR, "dse_architecture_beta.png")
+FIG_DSE_ARCH = os.path.join(ASSETS_DIR, "dse_architecture_v3.png")
 FIG_WIDTH_SWEEP = os.path.join(REPO_DIR, "lab", "shift_width", "figures", "out", "s3_s6_width_sweep.png")
 FIG_DIMK_EFF = os.path.join(REPO_DIR, "figure", "dp_dimk_select", "out", "dp_top_dimk_area_efficiency_20261204.png")
 FIG_11_RATIOS = os.path.join(REPO_DIR, "figure", "DP_area_power", "out", "dp_area_power_11_ratios_20261204.png")
 
-# Latest midterm_dp6 DSE figures
+# Latest DAC-2027-styled operator-level DSE figures
+OP_DSE_DIR = os.path.join(REPO_DIR, "ratio_dse", "results", "operator_dse_v2")
 MIDTERM_DSE_DIR = os.path.join(REPO_DIR, "ratio_dse", "results", "midterm_dp6")
-FIG_DSE_11TO6 = os.path.join(MIDTERM_DSE_DIR, "hardware_11to6_screening.png")
-FIG_DSE_MIX = os.path.join(MIDTERM_DSE_DIR, "workload_precision_mix.png")
-FIG_QWEN3_CURVE = os.path.join(MIDTERM_DSE_DIR, "qwen3_32b", "speedup_curve.png")
+FIG_DSE_11TO6 = os.path.join(OP_DSE_DIR, "hardware_11to6_screening.png")
+FIG_DSE_MIX_2X3 = os.path.join(OP_DSE_DIR, "both_models_precision_mix_2x3.png")
+FIG_QWEN3_CTX = os.path.join(OP_DSE_DIR, "qwen3_32b_speedup_by_context.png")
+FIG_DS_CTX = os.path.join(OP_DSE_DIR, "deepseek_v41_speedup_by_context.png")
 FIG_QWEN3_PARETO = os.path.join(MIDTERM_DSE_DIR, "qwen3_32b", "pareto_strategy.png")
-FIG_DS_CURVE = os.path.join(MIDTERM_DSE_DIR, "deepseek_v41", "speedup_curve.png")
 FIG_DS_PARETO = os.path.join(MIDTERM_DSE_DIR, "deepseek_v41", "pareto_strategy.png")
 FIG_DSE_SENS = os.path.join(
     REPO_DIR, "ratio_dse", "results", "a0.327_g0.65_la1.0_lp1.0_dp6",
@@ -701,186 +702,191 @@ def build_deck():
     )
 
     # =========================================================================
-    # SLIDE 8: 三、芯片-模型联合建模框架总览 (35s) — New Diagram + I/O Description!
+    # SLIDE 8: 三、芯片-模型联合建模框架总览 (25s)
     # =========================================================================
     s8 = prs.slides.add_slide(layout_title_only)
     set_slide_title(s8, "芯片-模型联合建模框架：Throughput-Ratio DSE 总体架构")
     add_section_pill(s8, "三、软硬件联合建模")
 
-    # Left: User's crisp new Throughput-Ratio DSE diagram
-    add_card(s8, 0.35, 0.95, 7.85, 5.45, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
-    add_tag_bar(s8, 0.48, 1.06, 7.59, 0.34, "Throughput-Ratio DSE 软硬件联合建模框架架构图", fill_color=PURPLE, font_size=11.4)
-    add_picture_fit(s8, FIG_DSE_ARCH, 0.48, 1.50, 7.59, 4.76)
+    add_card(s8, 0.35, 0.95, 8.20, 5.45, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
+    add_tag_bar(s8, 0.48, 1.05, 7.94, 0.32, "Throughput-Ratio DSE 端到端软硬件联合分析框架", fill_color=PURPLE, font_size=11.2)
+    add_picture_fit(s8, FIG_DSE_ARCH, 0.44, 1.44, 8.02, 4.86)
 
-    # Right: Structured Input / Core Modeling / Output description
-    add_card(s8, 8.38, 0.95, 4.60, 5.45, fill_color=BG_LIGHT, border_color=BORDER_GRAY, border_pt=1.1)
-    add_tag_bar(s8, 8.51, 1.06, 4.34, 0.34, "框架输入、核心机制与输出说明", fill_color=DARK_PURPLE, font_size=11.2)
+    add_card(s8, 8.70, 0.95, 4.28, 5.45, fill_color=BG_LIGHT, border_color=BORDER_GRAY, border_pt=1.1)
+    add_tag_bar(s8, 8.82, 1.05, 4.04, 0.32, "输入、三模块链路与输出报告", fill_color=DARK_PURPLE, font_size=11.0)
 
     io_cards = [
-        ("1. 四类真实输入（硬件 + 业务）", ACCENT_BLUE, LIGHT_BLUE,
-         "• 硬件侧：12 nm 实测 11 配比 DP PPA + 芯片阵列规模及面积/功耗占比 (α, β)。\n• 负载侧：代表大模型核心 GEMM 描述 + 2,047 条真实 Agent Prefill Trace (1K–1M)。"),
-        ("2. 内部两大核心建模模块", PURPLE, LIGHT_PURPLE,
-         "• Hardware Model：在等面积、等功耗约束下求解物理核数、暗硅后激活核数与三精度有效算力。\n• Workload Model：按 P0–P5 精度迁移统计三精度平均 FLOPs，与有效算力联合求计算时间。"),
-        ("3. 两份量化分析输出报告", ACCENT_GREEN, LIGHT_GREEN,
-         "• Chip Throughput Report：不同算力配比在面积/功耗约束下的真实有效算力与暗硅分析。\n• Performance Report：不同模型与精度迁移场景下的计算收益（加速比折线图）分析。"),
+        ("1. 四类配置输入（硬件 + 负载）", ACCENT_BLUE, LIGHT_BLUE,
+         "• 硬件侧：12 nm 实测多配比 DP PPA + 芯片核数/阵列配置与占比参数 (α, β)。\n• 负载侧：模型 GEMM 描述 JSON + 离散典型 Prefill 长度 (4K / 32K / 128K)。"),
+        ("2. 三大核心建模模块", PURPLE, LIGHT_PURPLE,
+         "• Hardware Model：面积/功耗双约束求有效算力并自动筛选可行配比。\n• Workload Model：JSON 展开算子 + 真实量化配方 (Q0–Q5) 映射。\n• Operator Evaluator：融合 K 维填充效率 η_K 逐算子计算延时。"),
+        ("3. 三份定量分析输出", ACCENT_GREEN, LIGHT_GREEN,
+         "• Chip Throughput Report：物理核/暗硅与有效算力。\n• Workload Report：多精度计算量分布。\n• Performance Report：算子级加速比对比。"),
     ]
-    yio = 1.52
+    yio = 1.48
     for ititle, icol, ibg, ibody in io_cards:
-        add_card(s8, 8.51, yio, 4.34, 1.52, fill_color=ibg, border_color=icol, radius=0.06, border_pt=1.0)
-        add_textbox(s8, 8.62, yio + 0.06, 4.12, 0.28, [(ititle, "", icol, 10.6)])
-        add_textbox(s8, 8.62, yio + 0.34, 4.12, 1.12, [ibody], default_size=9.4, line_spacing=1.16)
-        yio += 1.62
+        add_card(s8, 8.82, yio, 4.04, 1.54, fill_color=ibg, border_color=icol, radius=0.06, border_pt=1.0)
+        add_textbox(s8, 8.92, yio + 0.05, 3.84, 0.26, [(ititle, "", icol, 10.2)])
+        add_textbox(s8, 8.92, yio + 0.31, 3.84, 1.18, [ibody], default_size=9.1, line_spacing=1.14)
+        yio += 1.63
 
-    add_bottom_banner(s8, "聚焦算力密集的 Prefill 阶段，以真实 N12 综合 PPA 替代粗粒度估算，打通“DP 硬件代价 → 芯片有效算力 → 模型收益选型”闭环。")
+    add_bottom_banner(s8, "以 12 nm 实测 PPA 替代粗粒度估算，打通“芯片硬件约束 → 模型算子展开 → K 维映射评估”端到端定量分析链路。")
     set_notes(
         s8,
-        "【第 8 页｜约 35 秒】\n"
-        "拿到单 DP 实测 PPA 后，我们搭建了如图所示的 Throughput-Ratio DSE 软硬件联合建模框架。\n\n"
-        "左侧接收双侧真实输入：上方是真实 Agent Prefill 请求 Trace 与大模型核心 GEMM 描述，下方是 12 nm 实测多配比点积 PPA 与芯片级约束参数；\n"
-        "中间由两大模块协同：下方面积-功耗约束算力模型负责把单 DP 代价折算为整芯片真实有效算力，上方性能模型结合 P0 到 P5 的精度迁移，"
-        "将各精度计算量与芯片有效算力耦合评估；\n"
-        "右侧直接输出芯片有效算力报告以及面向架构师的加速比与算力配比选型建议。"
+        "【第 8 页｜约 25 秒】\n"
+        "拿到 11 种配比的 N12 实测 PPA 后，我们搭建了面向大模型 Prefill 阶段的 Throughput-Ratio DSE 联合分析框架。\n\n"
+        "框架左侧接入四类输入：硬件侧为多配比实测 PPA 与芯片阵列、预算参数；负载侧为模型 GEMM 描述 JSON 与典型 Prefill 上下文长度。\n"
+        "中间由硬件约束模型、负载拆解模型和算子级性能评估器串联，右侧输出芯片有效算力、多精度负载分布和算子级加速比三份报告。"
     )
 
     # =========================================================================
-    # SLIDE 10: Case Study 1：面积/功耗约束与暗硅效应 (Chip Throughput Report)
+    # SLIDE 9: 核心建模方法论 — 硬件双约束 + JSON 算子展开 + K 维联合评估 (50s)
+    # =========================================================================
+    s9_m = prs.slides.add_slide(layout_title_only)
+    set_slide_title(s9_m, "联合建模方法：硬件有效算力、JSON 算子展开与 K 维映射评估", font_size=19.5)
+    add_section_pill(s9_m, "三、软硬件联合建模")
+
+    # Col 1: Hardware Model (with explicit array size D and frequency f!)
+    add_card(s9_m, 0.35, 0.94, 4.10, 5.50, fill_color=WHITE, border_color=PURPLE, border_pt=1.2)
+    add_tag_bar(s9_m, 0.47, 1.04, 3.86, 0.32, "① 硬件双约束与芯片有效算力模型", fill_color=PURPLE, font_size=10.6)
+    add_textbox(s9_m, 0.47, 1.44, 3.86, 4.92, [
+        ("输入参数：", "基线核数 N₀、单核阵列规模 D = N_arr·M·N、频率 f、II=1、阵列占比 (α, β) 与实测 (A_ratio, P_ratio^p, K_native^p)。", TEXT_DARK, 9.2),
+        ("• 面积限物理核数：", "N_phys = ⌊ N₀ / ((1−α) + α · A_ratio / A_1:2:4) ⌋", PURPLE, 9.4),
+        ("• 功耗限激活核数（暗硅等效）：", "N_act^p = min(N_phys, ⌊ N₀ / ((1−β) + β · P_ratio^p / P_1:2:4^FP8) ⌋)", ACCENT_ORANGE, 9.3),
+        ("• 芯片级真实有效算力（TFLOP/s）：", "R_ratio^p = N_act^p · D · (2 · K_native^p / II · f)", DARK_PURPLE, 9.6),
+        ("• 硬件侧自动筛选门禁（11→6）：", "过滤 BF16 有效算力 < 0.80× 或同族步进有效增益 < 15% 的重度暗硅配比，仅保留有效候选进入阶段二。", ACCENT_BLUE, 9.1),
+    ], line_spacing=1.22)
+
+    # Col 2: Workload Model (JSON -> Kernel FLOPs & K_o + Q0-Q5)
+    add_card(s9_m, 4.61, 0.94, 4.35, 5.50, fill_color=WHITE, border_color=ACCENT_GREEN, border_pt=1.2)
+    add_tag_bar(s9_m, 4.73, 1.04, 4.11, 0.32, "② 模型 JSON 算子展开与量化配方", fill_color=ACCENT_GREEN, font_size=10.6)
+    add_textbox(s9_m, 4.73, 1.42, 4.11, 2.38, [
+        ("双模式 JSON 负载描述（单 Batch 加速比等价）：", "", ACCENT_GREEN, 9.6),
+        ("• 标准 Transformer 模板：", "配置 L, H, heads, head_dim, FFN 等参数，自动展开 q/k/v/o_proj、attn.qk/pv、mlp.gate/up/down 算子。", TEXT_DARK, 9.0),
+        ("• 自定义 GEMM 模板：", "显式声明异构算子公式，如 dense (MoE)、swa_attn (window)、sparse_attn (topk)、causal_attn (indexer qk)。", TEXT_DARK, 9.0),
+        ("• 6 组真实已部署量化配方（Q0–Q5）：", "原生 BF16 → vLLM FP8 (Q1) → FA3 全 FP8 (Q2) → Blackwell NVFP4-FFN (Q3) → QuaRot (Q4) → SageAttn2 全 FP4 (Q5)。", TEXT_DARK, 9.0),
+    ], line_spacing=1.15)
+
+    t_js = s9_m.shapes.add_table(4, 4, Inches(4.73), Inches(3.86), Inches(4.11), Inches(2.44)).table
+    style_table(
+        t_js, [0.95, 1.18, 0.92, 1.06],
+        ["算子角色", "典型 Kernel", "规约维 K_o", "Q0→Q5 演进"],
+        [
+            ["FFN/MoE", "mlp / moe_ffn", "H, D_ffn\n(5120)", "Q1:FP8\nQ3:FP4"],
+            ["Attn Proj", "q/k/v/o_proj", "H, N_h·d_h\n(5120/8192)", "Q1:FP8\nQ4:FP4"],
+            ["Attn Core", "qk/pv, swa,\nsparse, idx", "head_dim\n(128/512)", "Q2:FP8\nQ5:FP4"],
+        ],
+        header_bg=ACCENT_GREEN, font_size=8.3, highlight_rows={2},
+    )
+    t_js.rows[0].height = Inches(0.32)
+    for ri in range(1, 4):
+        t_js.rows[ri].height = Inches(0.68)
+
+    # Col 3: Operator-Level Evaluator (eta_K + latency sum)
+    add_card(s9_m, 9.12, 0.94, 3.86, 5.50, fill_color=WHITE, border_color=ACCENT_BLUE, border_pt=1.2)
+    add_tag_bar(s9_m, 9.24, 1.04, 3.62, 0.32, "③ 算子级 K 映射与延时评估", fill_color=ACCENT_BLUE, font_size=10.6)
+    add_textbox(s9_m, 9.24, 1.44, 3.62, 4.92, [
+        ("摒弃“总 FLOP ÷ 峰值算力”粗粒度估算：", "按算子台账 O(S) 逐条耦合硬件 K 维扩展长度与算子真实规约维度 K_o。", TEXT_DARK, 9.3),
+        ("• K 维度填充利用率（向上取整）：", "η_K(K_o, K_native) = K_o / (⌈K_o / K_native⌉ · K_native)", ACCENT_BLUE, 9.4),
+        ("• 物理意义：", "当 K_o = head_dim = 128 映射到非 2 的幂 K_E = 96/192 时，需补零空转，η_K 跌至 66.7%。", ACCENT_ORANGE, 9.1),
+        ("• 算子级理想计算总延时：", "T_ratio(S, Q) = Σ_o  W_o / (R_ratio^{p(o,Q)} · η_K)", DARK_PURPLE, 9.4),
+        ("• 相对基线加速比输出：", "Speedup = T_1:2:4 / T_ratio（单 Batch 下 B 严格约掉），输出多上下文 × 多配方 Performance Report。", ACCENT_GREEN, 9.1),
+    ], line_spacing=1.22)
+
+    add_bottom_banner(s9_m, "串联“面积-功耗-阵列有效算力 → JSON 算子展开与真实量化配方 → 算子级 η_K 累加延时”，实现可复现的配比量化评估。")
+    set_notes(
+        s9_m,
+        "【第 9 页｜约 50 秒】\n"
+        "这一页具体说明框架内部三个模块怎么建：第一，硬件模型输入基线核数 N0、单核阵列规模 D、频率 f 和阵列面积功耗占比 α、β，"
+        "在等面积等功耗约束下求出物理核数和受暗硅限制的激活核数，乘以 D 和单 DP 峰值吞吐即可得到芯片级真实有效算力 R_ratio；"
+        "同时按 BF16 保底 80% 和同族步进增益不低于 15% 的门禁，先在硬件侧筛掉无效扩展。\n\n"
+        "第二，负载模型兼容标准 Transformer 参数 JSON 与自定义 GEMM 模板 JSON（可显式描述 SWA、Sparse、Indexer 等异构算子），"
+        "在 4K/32K/128K 典型长度下展开每个算子的计算量与真实 K 维度，并映射到 Q0 到 Q5 六组已落地的量化方案。\n\n"
+        "第三，联合评估器引入向上取整的 K 维度填充利用率 η_K，逐算子累加理想计算延时并与 1:2:4 对比，精准刻画 K 扩展微架构与算子形状的协同效率。"
+    )
+
+    # =========================================================================
+    # SLIDE 10: Case Study 1 — 芯片级面积-功耗约束与 11→6 自动筛选 (40s)
     # =========================================================================
     s9 = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s9, "Case Study 1：面积/功耗约束与暗硅效应（Chip Throughput Report）")
+    set_slide_title(s9, "Case Study 1：硬件双约束与有效算力筛选（Chip Throughput Report）", font_size=18.5)
     add_section_pill(s9, "三、软硬件联合建模")
 
-    add_card(s9, 0.35, 0.95, 4.35, 5.45, fill_color=BG_LIGHT, border_color=BORDER_PURPLE, border_pt=1.2)
-    add_tag_bar(s9, 0.48, 1.07, 4.09, 0.34, "核心级面积-功耗双约束与暗硅建模", fill_color=DARK_PURPLE, font_size=11.4)
+    add_card(s9, 0.35, 0.94, 4.10, 5.50, fill_color=BG_LIGHT, border_color=BORDER_PURPLE, border_pt=1.2)
+    add_tag_bar(s9, 0.47, 1.04, 3.86, 0.32, "案例配置与硬件侧核心发现", fill_color=DARK_PURPLE, font_size=11.0)
 
-    add_card(s9, 0.48, 1.50, 4.09, 1.72, fill_color=WHITE, border_color=PURPLE, radius=0.06, border_pt=1.0)
-    add_textbox(s9, 0.58, 1.56, 3.89, 1.60, [
-        ("案例参数：", "基线 1:2:4（N₀=36 核，256 DP/核）；α=32.7%（面积占比），β=65%（满载功耗占比）。", TEXT_DARK, 9.6),
-        ("• 面积限物理核：", "N_phys = ⌊ N₀ / (1 + α·(r − 1)) ⌋", PURPLE, 10.0),
-        ("• 功耗限激活核：", "N_act = min(N_phys, ⌊ N₀ / (1 + β·(q − 1)) ⌋)", ACCENT_ORANGE, 10.0),
-        ("暗硅等效：", "触发功耗墙时的 DVFS 降频降压，等效建模为部分核心无法同时激活（暗硅）。", TEXT_GRAY, 9.0),
+    add_card(s9, 0.47, 1.44, 3.86, 1.06, fill_color=WHITE, border_color=PURPLE, radius=0.06, border_pt=1.0)
+    add_textbox(s9, 0.57, 1.50, 3.66, 0.94, [
+        ("基线参数：", "1:2:4（N₀=36 核，D=256 DP/核，1 GHz）；α=32.7%（面积占比），β=65%（满载功耗占比），等面积等功耗约束。", TEXT_DARK, 9.3),
     ], line_spacing=1.18)
 
-    add_card(s9, 0.48, 3.34, 4.09, 1.38, fill_color=LIGHT_ORANGE, border_color=ACCENT_ORANGE, radius=0.06)
-    add_textbox(s9, 0.58, 3.40, 3.89, 1.26, [
-        ("发现 1：功耗墙严于面积墙（暗硅效应）", "", ACCENT_ORANGE, 10.4),
-        ("1:4:4 跑 FP8 暗硅 7 核（22.6%），2× 标称仅实得 1.33×；1:2:8 零暗硅满开 32 核，FP4 实得 1.78×。", "", TEXT_DARK, 9.7),
-    ], line_spacing=1.18)
-
-    add_card(s9, 0.48, 4.84, 4.09, 1.44, fill_color=LIGHT_PURPLE, border_color=PURPLE, radius=0.06)
-    add_textbox(s9, 0.58, 4.90, 3.89, 1.32, [
-        ("发现 2：3×/4× 高配比边际收益衰减", "", PURPLE, 10.4),
-        ("超宽配比暗硅达 29%–42%、BF16 跌至 0.58×（1:2:16 仅 +7.4%）；解释工业界为何多停在 2×–3× 以内，故后续聚焦 6 种有效配比。", "", TEXT_DARK, 9.5),
+    add_card(s9, 0.47, 2.60, 3.86, 1.24, fill_color=LIGHT_ORANGE, border_color=ACCENT_ORANGE, radius=0.06)
+    add_textbox(s9, 0.57, 2.66, 3.66, 1.12, [
+        ("发现 1：FP8 扩展撞功耗墙远重于 FP4", "", ACCENT_ORANGE, 10.2),
+        ("1:4:4 跑 FP8 暗硅关闭 7 核（22.6%），2× 标称仅实得 1.33×；1:2:8 零暗硅满开 32 核，FP4 实得达 1.78×。", "", TEXT_DARK, 9.3),
     ], line_spacing=1.16)
 
-    add_card(s9, 4.88, 0.95, 8.10, 5.45, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
-    add_tag_bar(s9, 5.02, 1.07, 7.82, 0.34, "11 种配比芯片级物理核/激活核（暗硅）与真实有效算力增益", fill_color=PURPLE, font_size=10.8)
-    add_picture_fit(s9, FIG_DSE_11TO6, 4.96, 1.48, 7.94, 4.82)
+    add_card(s9, 0.47, 3.94, 3.86, 1.24, fill_color=LIGHT_PURPLE, border_color=PURPLE, radius=0.06)
+    add_textbox(s9, 0.57, 4.00, 3.66, 1.12, [
+        ("发现 2：3×/4× 宽配比暗硅严峻、边际塌陷", "", PURPLE, 10.2),
+        ("1:8:16 仅开 13/21 核（暗硅 38%）、BF16 跌至 0.58×；1:2:12→1:2:16 标称 +33%，实得仅 +7.4%。", "", TEXT_DARK, 9.3),
+    ], line_spacing=1.16)
 
-    add_bottom_banner(s9, "硬件约束表明：功耗墙引发的暗硅与边际递减限制了 3×/4× 超宽扩展，印证工业界配比普遍聚焦在 2×–3× 以内。")
+    add_card(s9, 0.47, 5.28, 3.86, 1.06, fill_color=LIGHT_GREEN, border_color=ACCENT_GREEN, radius=0.06)
+    add_textbox(s9, 0.57, 5.34, 3.66, 0.94, [
+        ("自动筛选结论（11 → 6）：", "依据 BF16≥0.80× 且步进增益≥15%，保留 5 种主流工业配比 + 1:2:12 进入模型评估。", ACCENT_GREEN, 9.3),
+    ], line_spacing=1.16)
+
+    add_card(s9, 4.62, 0.94, 8.36, 5.50, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
+    add_tag_bar(s9, 4.74, 1.04, 8.12, 0.32, "(a) 物理核与三精度激活核（暗硅效应）   |   (b) 芯片级真实有效算力与 11→6 筛选边界", fill_color=PURPLE, font_size=10.4)
+    add_picture_fit(s9, FIG_DSE_11TO6, 4.70, 1.42, 8.20, 4.94)
+
+    add_bottom_banner(s9, "硬件约束定量解释了为何工业界配比普遍聚焦在 2×–3× 以内：超宽扩展的暗硅与边际递减抵消了标称算力增长。")
     set_notes(
         s9,
-        "【第 10 页｜约 50 秒】\n"
-        "下面看第一个 Case Study——硬件侧输出 Chip Throughput Report。在面积占比 α=32.7%、功耗占比 β=65%、基线 36 核配置下，"
-        "我们将触发功耗墙时的 DVFS 降频降压等效建模为减少同时激活的核心数，即体系结构中的暗硅（Dark Silicon）效应。\n\n"
-        "由此发现两点规律：第一，功耗墙对 FP8 远严于 FP4——1:4:4 跑 FP8 暗硅 7 核（22.6%），2 倍标称仅实得 1.33 倍；"
-        "而 1:2:8 零暗硅满开 32 核，FP4 有效算力达 1.78 倍。\n"
-        "第二，3 倍、4 倍超宽配比暗硅高达 29% 到 42%、BF16 跌至 0.58 倍，且从 1:2:12 到 1:2:16 有效 FP4 仅微增 7.4%。"
-        "这直观解释了为什么工业界芯片配比多停留在 2 到 3 倍以内，因此后续模型负载分析我们聚焦 5 种主流加 1:2:12 共 6 种配比。"
+        "【第 10 页｜约 40 秒】\n"
+        "来看第一个 Case Study——硬件侧输出 Chip Throughput Report。在 36 核、256 DP/核、α=32.7%、β=65% 约束下：\n"
+        "第一，FP8 扩展受功耗墙制约远重于 FP4：1:4:4 跑 FP8 被迫关闭 7 核，2 倍标称仅实得 1.33 倍；而 1:2:8 零暗硅满开 32 核，FP4 实得 1.78 倍。\n"
+        "第二，3 倍、4 倍超宽配比触发高达 38% 的暗硅且边际收益断崖下跌，例如 1:2:16 相比 1:2:12 有效算力仅增 7.4%。\n"
+        "因此硬件门禁自动将 11 种配比收敛为 6 种可行候选，也从物理层面印证了当前工业界的谨慎配比选择。"
     )
 
     # =========================================================================
-    # SLIDE 10: 负载精度迁移定义与双模型计算量分布 (35s) — P0-P5 + FLOPs Mix!
+    # SLIDE 11: Case Study 2 — 双模型多精度负载占比与算子级加速分析 (45s)
     # =========================================================================
     s10 = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s10, "负载建模：P0–P5 精度迁移范式与双模型三精度计算量分布")
+    set_slide_title(s10, "Case Study 2：双模型负载分布与算子级加速分析（4K / 32K / 128K）", font_size=19.2)
     add_section_pill(s10, "三、软硬件联合建模")
 
-    # Top-Left: Workload & Trace setup
-    add_card(s10, 0.35, 0.94, 4.75, 1.92, fill_color=BG_LIGHT, border_color=BORDER_PURPLE, radius=0.06, border_pt=1.1)
-    add_tag_bar(s10, 0.47, 1.02, 4.51, 0.28, "真实 Prefill 负载与两类代表注意力架构", fill_color=DARK_PURPLE, font_size=10.4)
-    add_textbox(s10, 0.47, 1.35, 4.51, 1.44, [
-        ("• 真实上下文分布：", "采集 2,047 条 Agent 首次 Prefill 请求（1K–1M 共 11 档加权），消除单点序列长度偏差。"),
-        ("• Full Attention 代表：", "Qwen3-32B（稠密全注意力，长上下文下 Attention Core 占总计算量 87.2%）。", ACCENT_ORANGE),
-        ("• Sparse+SWA 代表：", "DeepSeek-V4.1-Flash（稀疏+滑窗 MoE，Attention Core 占比大幅压低至 8.1%）。", ACCENT_GREEN),
-    ], default_size=9.3, line_spacing=1.16)
+    # Left: Workload Report (2x3 precision mix) + 3 concise insights below
+    add_card(s10, 0.35, 0.94, 6.22, 3.60, fill_color=WHITE, border_color=ACCENT_GREEN, border_pt=1.1)
+    add_tag_bar(s10, 0.46, 1.02, 6.00, 0.28, "Workload Report：Qwen3-32B vs DeepSeek-V4.1 三精度负载占比", fill_color=ACCENT_GREEN, font_size=10.0)
+    add_picture_fit(s10, FIG_DSE_MIX_2X3, 0.43, 1.34, 6.06, 3.14)
 
-    # Top-Right: P0-P5 Monotonic Migration Table
-    add_card(s10, 5.26, 0.94, 7.72, 1.92, fill_color=WHITE, border_color=BORDER_GRAY, radius=0.06)
-    add_tag_bar(s10, 5.38, 1.02, 7.48, 0.28, "P0–P5 单调递进低精度迁移场景定义（模拟未来 1–3 年算法量化演进）", fill_color=PURPLE, font_size=10.4)
-    tm = s10.shapes.add_table(7, 5, Inches(5.38), Inches(1.34), Inches(7.48), Inches(1.44)).table
-    style_table(
-        tm, [0.68, 1.32, 1.16, 1.16, 3.16],
-        ["场景", "FFN / MoE", "Attn 投影", "Attn Core", "对应量化部署演进阶段"],
-        [
-            ["P0", "原生", "原生", "原生", "当前基线（模型官方原生发布精度）"],
-            ["P1", "FP8",  "FP8",  "原生", "稳健混合精度：线性层全面 FP8，Attn 核保原生"],
-            ["P2", "FP8",  "FP8",  "FP8",  "全模型主流 FP8 推理（含 FP8 注意力）"],
-            ["P3", "FP4",  "FP8",  "FP8",  "混合 FP4 起步：耐量化的 FFN/MoE 率先下探 FP4"],
-            ["P4", "FP4",  "FP4",  "FP8",  "全线性层 FP4 + 注意力 FP8（近期混合低精度终局）"],
-            ["P5", "FP4",  "FP4",  "FP4",  "远期激进态：全模型核心 GEMM 全面进入 FP4"],
-        ],
-        header_bg=DARK_PURPLE, font_size=8.0, highlight_rows={3, 4},
-    )
-    tm.rows[0].height = Inches(0.24)
-    for ri in range(1, 7):
-        tm.rows[ri].height = Inches(0.20)
+    add_card(s10, 0.35, 4.64, 6.22, 1.80, fill_color=LIGHT_PURPLE, border_color=PURPLE, radius=0.06, border_pt=1.1)
+    add_textbox(s10, 0.47, 4.70, 5.98, 1.68, [
+        ("软硬件联合选型核心发现：", "", PURPLE, 10.2),
+        ("1. 注意力机制决定上下文敏感度：", "Qwen3 128K 下 Attn 达 68.8%，Q2–Q4 纯扩 FP4 反跑输基线（0.81×–0.98×），需 1:4:8（1.28×–1.33×）稳住；DeepSeek 稀疏化将 Attn 压至 ~9%，长度无关，Q3/Q4 提前释放 FP4 红利。", TEXT_DARK, 8.9),
+        ("2. K 维对齐决定全 FP4 实得上限：", "Q5 128K 下，Qwen3 head_dim=128 使非 2 的幂 1:2:12 (K_E=192) 跌至 1.84×（理论 2.17×），仅领先零暗硅且 100% 对齐的 1:2:8 (1.78×) 3.4%。", ACCENT_ORANGE, 8.9),
+    ], line_spacing=1.14)
 
-    # Bottom: Hero FLOPs Breakdown Figure (workload_precision_mix.png)
-    add_card(s10, 0.35, 2.96, 12.63, 3.48, fill_color=WHITE, border_color=BORDER_PURPLE, border_pt=1.2)
-    add_picture_fit(s10, FIG_DSE_MIX, 0.48, 3.02, 12.37, 3.36)
+    # Right: Performance Report (Qwen3 1x3 on top, DeepSeek 1x3 on bottom)
+    add_card(s10, 6.72, 0.94, 6.26, 2.70, fill_color=WHITE, border_color=ACCENT_ORANGE, border_pt=1.1)
+    add_tag_bar(s10, 6.83, 1.02, 6.04, 0.28, "Performance Report (上)：Qwen3-32B (Full Attn, head_dim=128)", fill_color=ACCENT_ORANGE, font_size=10.0)
+    add_picture_fit(s10, FIG_QWEN3_CTX, 6.80, 1.34, 6.10, 2.24)
 
-    add_bottom_banner(s10, "核心负载分化：Full Attention 在 P2–P4 仍将 87.2% 算力钉死在 FP8；Sparse+SWA 使 FP4 占比在 P3–P4 提前飙升至 65.5%–91.9%。")
+    add_card(s10, 6.72, 3.74, 6.26, 2.70, fill_color=WHITE, border_color=ACCENT_BLUE, border_pt=1.1)
+    add_tag_bar(s10, 6.83, 3.82, 6.04, 0.28, "Performance Report (下)：DeepSeek-V4.1 (Sparse+SWA, head_dim=512)", fill_color=ACCENT_BLUE, font_size=10.0)
+    add_picture_fit(s10, FIG_DS_CTX, 6.80, 4.14, 6.10, 2.24)
+
+    add_bottom_banner(s10, "兼顾 Full/Sparse 与 FP8→FP4 演进首选 1:4:8；面向稀疏或全 FP4 极致能效首选 1:2:8（零暗硅且 100% 匹配 head_dim=128）。")
     set_notes(
         s10,
-        "【第 10 页｜约 35 秒】\n"
-        "在负载侧，我们基于 2,047 条真实 Agent 长上下文 Prefill 请求，选取传统全注意力的 Qwen3-32B 与稀疏注意力的 DeepSeek-V4.1 Flash 两类代表架构。\n\n"
-        "如右上表所示，按算子对量化的敏感度由低到高，我们构造了 P0 到 P5 六档单调低精度迁移路径：从原生精度 P0，依次将 FFN、注意力投影和 Attention Core 推进至 FP8（P1–P2），再逐步下探至混合 FP4（P3–P4）直至全 FP4（P5）。\n\n"
-        "下方柱状图直观揭示了两种架构的根本分化：在全注意力的 Qwen3 上，即便把全部 FFN 和投影层都量化到 FP4，Attention Core 仍把 87.2% 的计算量钉死在 FP8；"
-        "而在稀疏注意力的 DeepSeek 上，Attention 占比被压到 8.1%，FP4 计算量在 P3、P4 就提前飙升至 65.5% 到 91.9%。"
-    )
-
-    # =========================================================================
-    # SLIDE 12: Case Study 2（联合收益）：多场景加速比折线图 (Performance Report)
-    # =========================================================================
-    s11 = prs.slides.add_slide(layout_title_only)
-    set_slide_title(s11, "Case Study 2：双模型多场景加速比折线图（Performance Report）", font_size=19.5)
-    add_section_pill(s11, "三、软硬件联合建模")
-
-    add_card(s11, 0.35, 0.94, 6.22, 3.68, fill_color=WHITE, border_color=ACCENT_ORANGE, border_pt=1.1)
-    add_tag_bar(s11, 0.48, 1.02, 5.96, 0.30, "Qwen3-32B（Full Attention）：P2–P4 靠 FP8，P5 才释放 FP4", fill_color=ACCENT_ORANGE, font_size=10.4)
-    add_picture_fit(s11, FIG_QWEN3_CURVE, 0.44, 1.36, 6.04, 3.20)
-
-    add_card(s11, 6.76, 0.94, 6.22, 3.68, fill_color=WHITE, border_color=ACCENT_GREEN, border_pt=1.1)
-    add_tag_bar(s11, 6.89, 1.02, 5.96, 0.30, "DeepSeek-V4.1-Flash（Sparse+SWA）：P3–P4 提前释放 FP4 红利", fill_color=ACCENT_GREEN, font_size=10.4)
-    add_picture_fit(s11, FIG_DS_CURVE, 6.85, 1.36, 6.04, 3.20)
-
-    rec_cards = [
-        ("1. 模型架构决定低精度红利释放节奏", ACCENT_ORANGE, LIGHT_ORANGE,
-         "• Full Attention（左）：P2–P4 仍以 FP8 为主，1:4:4 / 1:4:8 率先达 ~1.30×，纯扩 FP4 直到 P5 才陡升；\n• Sparse+SWA（右）：Attention 压至 8.1%，FP4 红利在 P3–P4 提前爆发（1.42×–1.73×）。"),
-        ("2. 不同业务押注对应清晰折线权衡", ACCENT_BLUE, LIGHT_BLUE,
-         "• 押注未来低精度且需传统场景保底 ≥90%：1:2:6（Qwen3 1.42×）/ 1:2:8（DeepSeek 1.78×）折中良好；\n• 极致 FP4 峰值探索：1:2:12 可达 2.17×，但需承受 P0–P2 约 16%–19% 回落。"),
-        ("3. 跨模型与全周期的均衡走势", PURPLE, LIGHT_PURPLE,
-         "• 横向对比左右两张折线图，1:4:8 在两类架构及 P2–P5 全周期均保持在 1.28×–1.61× 较高区间；\n• 曲线整体波动最小，在 FP8 过渡期与 FP4 远期之间适应面最广。"),
-    ]
-    rx = 0.35
-    rw = 4.09
-    rgap = 0.18
-    for rtitle, rcol, rbg, rbody in rec_cards:
-        add_card(s11, rx, 4.74, rw, 1.72, fill_color=rbg, border_color=rcol, radius=0.06, border_pt=1.2)
-        add_tag_bar(s11, rx + 0.10, 4.82, rw - 0.20, 0.30, rtitle, fill_color=rcol, text_color=WHITE, font_size=10.2)
-        add_textbox(s11, rx + 0.12, 5.18, rw - 0.24, 1.22, [rbody], default_size=9.5, line_spacing=1.18)
-        rx += rw + rgap
-
-    add_bottom_banner(s11, "折线图直观呈现不同配比在多场景下的收益与代价权衡；当前建模仍较初步，后续将深化参数校准与敏感性分析。")
-    set_notes(
-        s11,
-        "【第 12 页｜约 45 秒】\n"
-        "将前页的真实 FLOPs 分布与硬件有效算力结合，得到左右两张 Performance Report 加速比折线图。我们不强行下单一最优结论，而是直接从曲线走势观察规律：\n\n"
-        "第一，模型架构直接决定低精度红利的释放节奏：左图 Qwen3 在 P2 到 P4 仍由 FP8 主导，1:4:4 和 1:4:8 拿到约 1.3 倍加速；"
-        "右图 DeepSeek 因 Attention 仅占 8.1%，FP4 红利在 P3、P4 就提前爆发。\n"
-        "第二，不同业务押注对应清晰权衡：希望传统场景保住 90% 以上同时吃低精度收益，可关注 1:2:6 和 1:2:8；追求极致 FP4 峰值可关注 1:2:12（2.17 倍）；"
-        "横向看，1:4:8 的曲线在两类模型及全周期均处高位，适应面最广。\n\n"
-        "当然，我们也坦诚当前的联合建模还比较粗糙，例如面积功耗占比参数取了固定典型值、模型样本也有限，这正是下一阶段的重点优化方向。"
+        "【第 11 页｜约 45 秒】\n"
+        "第二个 Case Study 展示 Qwen3-32B（全注意力）与 DeepSeek-V4.1（稀疏+滑窗）在 4K、32K、128K 下的负载分布与算子级加速比。\n\n"
+        "左侧负载图清晰揭示：Qwen3 随上下文增至 128K，Attention 占比从 6.4% 飙升至 68.8%；而 DeepSeek 始终稳定在 9% 左右。\n"
+        "对应到右侧加速比曲线，我们得到两条直接指导选型的结论：第一，在 Qwen3 128K 的 Q2 到 Q4 区间，FP8 Attention 占主导，纯扩 FP4 配比反而跑输基线，只有 1:4:8 在两类模型全阶段保持 1.28 到 1.61 倍稳健正加速；\n"
+        "第二，即使到全 FP4 的 Q5，由于引入了算子级 K 维填充利用率，非 2 的幂扩展的 1:2:12 在 Qwen3 head_dim=128 上出现显著折损，128K 实得从理论 2.17 倍跌至 1.84 倍，仅比零暗硅、100% 对齐的 1:2:8（1.78 倍）高 3.4%，因此 1:2:8 是性价比最高的 FP4 倾斜方案。"
     )
 
     # =========================================================================

@@ -287,8 +287,40 @@ def template_prefill_work(seq_len, config: GemmTemplateConfig):
                 n = int(spec[cap_field])
                 pairs = _capped_causal_pairs(seq_len, n)
             m = seq_len
+            single_flops = 2 * heads * head_dim * pairs * total_repeat
+            if qk_pv_count == 2:
+                # 拆分为 QK (K=head_dim) 和 PV (K=有效上下文窗口 n)，总 FLOP 不变但各自 K 维度精确。
+                operators.append({
+                    'phase': 'prefill',
+                    'segment': 'template',
+                    'layer_id': operator_index,
+                    'batch': 1,
+                    'kernel': f"{spec['name']}.qk",
+                    'role': spec['role'],
+                    'precision': spec['precision'],
+                    'm': m,
+                    'n': n,
+                    'k': head_dim,
+                    'repeat': total_repeat,
+                    'flops': single_flops,
+                })
+                operators.append({
+                    'phase': 'prefill',
+                    'segment': 'template',
+                    'layer_id': operator_index,
+                    'batch': 1,
+                    'kernel': f"{spec['name']}.pv",
+                    'role': spec['role'],
+                    'precision': spec['precision'],
+                    'm': m,
+                    'n': head_dim,
+                    'k': n,
+                    'repeat': total_repeat,
+                    'flops': single_flops,
+                })
+                continue
             k = head_dim
-            flops = 2 * heads * head_dim * pairs * qk_pv_count * total_repeat
+            flops = single_flops * qk_pv_count
 
         else:
             raise ValueError(f'Unsupported formula {formula!r} for operator {spec["name"]}')
